@@ -1703,10 +1703,18 @@ export async function construireRapportActivite(
     const plafond = getNum('maintenance.maxRapportsPdf', 200);
     const total = await prisma.maintenance.count({ where });
     if (total === 0) throw new AppError('Aucune intervention ne correspond à ces critères.', 404);
-    if (total > plafond) {
+    // LE RAPPORT D'UN MOIS N'EST JAMAIS BLOQUÉ. C'est la pièce de facturation
+    // d'un lot d'un prestataire : elle ne se découpe pas, et le plafond la
+    // faisait échouer en silence à l'archivage (lots de plus de 200
+    // interventions non publiés en novembre 2026). Son poids ne suit d'ailleurs
+    // pas le nombre d'interventions : une page par site, photos bornées par
+    // page, et l'envoi passe en lien au-delà de rapport.tailleMaxPieceJointeMo.
+    // Le plafond ne garde que l'extraction libre (deux dates), qui peut couvrir
+    // une année entière.
+    if (!moisCible && total > plafond) {
       throw new AppError(
-        `${total} interventions correspondent, au-delà du plafond de ${plafond} : le document deviendrait intransmissible. `
-        + 'Resserrez la période, ou filtrez par région, prestataire ou lot.',
+        `${total} interventions correspondent, au-delà du plafond de ${plafond} pour une extraction libre. `
+        + 'Resserrez la période, ou choisissez un mois : le rapport mensuel n\'a pas de plafond.',
         422,
       );
     }

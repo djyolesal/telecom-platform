@@ -110,7 +110,7 @@ export function settingsCatalog(): SettingMeta[] {
     // se déclenche que si un PAQUET de sites se reconnaît reconnecté au même
     // passage, signature du rebond. Une reconnexion isolée clôture aussitôt.
     { key: 'oss.stabiliteRetablissementMin', label: 'Attente avant clôture lors d\'un rebond régional (0 = clôture immédiate)', groupe: 'Supervision', unite: 'min', defaut: 20 },
-    { key: 'maintenance.maxRapportsPdf', label: 'Interventions maximum dans un recueil PDF', groupe: 'Maintenance', unite: 'interventions', defaut: 200 },
+    { key: 'maintenance.maxRapportsPdf', label: 'Interventions maximum dans un recueil PDF sur deux dates (le rapport d\'un mois n\'a pas de plafond)', groupe: 'Maintenance', unite: 'interventions', defaut: 200 },
     { key: 'maintenance.verificationLocaleCloture', label: 'Exiger la vérification d\'identité (empreinte/visage/code) avant de clôturer une intervention (1 = oui)', groupe: 'Maintenance', unite: '0/1', defaut: 1 },
     // La liaison téléphone-compte ne se fait qu'au LOGIN, or la session mobile
     // dure 30 jours et le terrain se reconnecte rarement : un technicien qui met
