@@ -1434,6 +1434,9 @@ export async function getStocksMensuels(req: Request, res: Response, next: NextF
           livraisonManquante: lignes.reduce((s, l) => s + l.livraisonManquante, 0),
           livraisonManquanteAConfirmer: lignes.reduce((s, l) => s + litresManquants(l.hausses, 'A_CONFIRMER'), 0),
           sitesLivraisonManquante: lignes.filter((l) => l.livraisonManquante > 0).length,
+          livraisonsDeclarees: lignes.reduce((s, l) => s + (l.livraisonsDeclarees ?? 0), 0),
+          livraisonsSansDeclaration: lignes.reduce((s, l) => s + l.livraisonsSansDeclaration, 0),
+          ecartDeclare: lignes.reduce((s, l) => s + (l.ecartDeclare ?? 0), 0),
         },
       },
     });
@@ -1464,6 +1467,8 @@ export async function exportStocksMensuels(req: Request, res: Response, next: Ne
           { header: 'Stock au 1er (L)', key: 'debut', width: 15 },
           { header: 'Stock fin de mois (L)', key: 'fin', width: 18 },
           { header: 'Livraisons (L)', key: 'liv', width: 13 },
+          { header: 'Livraisons déclarées BL (L)', key: 'declare', width: 22 },
+          { header: 'Mesuré - déclaré (L)', key: 'ecartDeclare', width: 18 },
           { header: 'Transferts / purges (L)', key: 'mvt', width: 20 },
           { header: 'Livraison manquante probable (L)', key: 'manquante', width: 28 },
           { header: 'Hausse de jauge', key: 'hausse', width: 34 },
@@ -1477,6 +1482,9 @@ export async function exportStocksMensuels(req: Request, res: Response, next: Ne
         ],
         rows: lignes.map((l) => ({
           site: l.site, region: l.region, debut: l.stockDebut, fin: l.stockFin, liv: l.livraisons,
+          declare: l.livraisonsDeclarees == null ? ''
+            : l.livraisonsSansDeclaration ? `${l.livraisonsDeclarees} (+ ${l.livraisonsSansDeclaration} sans déclaration)` : l.livraisonsDeclarees,
+          ecartDeclare: l.ecartDeclare ?? '',
           mvt: l.mouvements || '', manquante: l.livraisonManquante || '',
           hausse: l.hausses.filter((h) => h.statut !== 'SAISIE').map((h) =>
             `entre le ${fmtJour(h.depuis)} et le ${fmtJour(h.date)}${h.statut === 'A_CONFIRMER' ? ' (à confirmer)' : ''}`).join(' · '),

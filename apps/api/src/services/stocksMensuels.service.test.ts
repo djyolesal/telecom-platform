@@ -1,4 +1,4 @@
-import { bilanMensuelSite, ReleveStockLite, LivraisonLite, MouvementLite, debitLisse } from './stocksMensuels.service';
+import { bilanMensuelSite, ReleveStockLite, LivraisonLite, MouvementLite, debitLisse, livraisonsDeclareesDuMois } from './stocksMensuels.service';
 
 const d = (iso: string) => new Date(iso);
 const rel = (date: string, volume: number | null, index: number | null = null): ReleveStockLite =>
@@ -293,5 +293,37 @@ describe('contre-épreuve : indépendante de ce qui suit le mois', () => {
     expect(avecSuite.gasoilInexplique).toBe(seul.gasoilInexplique);
     expect(avecSuite.debitLh).toBe(seul.debitLh);
     expect(avecSuite.consoFenetre).toBe(seul.consoFenetre);
+  });
+});
+
+describe('livraisonsDeclareesDuMois - volume annoncé au BL', () => {
+  const serie = (livraisons: LivraisonLite[]) => ({ releves: [], livraisons, mouvements: [] });
+  const livA = (date: string, litres: number, annonce: number | null): LivraisonLite => ({ date: d(date), litres, annonce });
+
+  it('somme les déclarations du mois et compare au mesuré', () => {
+    const r = livraisonsDeclareesDuMois(serie([
+      livA('2026-11-05T10:00:00Z', 2950, 3000),
+      livA('2026-11-20T10:00:00Z', 4000, 4000),
+      livA('2026-10-28T10:00:00Z', 1000, 1000), // autre mois
+    ]), 2026, 11);
+    expect(r).toEqual({ livraisonsDeclarees: 7000, livraisonsSansDeclaration: 0, ecartDeclare: -50 });
+  });
+
+  it('livraison sans déclaration : comptée à part, hors écart', () => {
+    const r = livraisonsDeclareesDuMois(serie([
+      livA('2026-11-05T10:00:00Z', 3000, 3000),
+      livA('2026-11-20T10:00:00Z', 2000, null),
+    ]), 2026, 11);
+    expect(r).toEqual({ livraisonsDeclarees: 3000, livraisonsSansDeclaration: 1, ecartDeclare: 0 });
+  });
+
+  it('aucune déclaration : écart inconnu (null), pas 0', () => {
+    const r = livraisonsDeclareesDuMois(serie([livA('2026-11-05T10:00:00Z', 3000, null)]), 2026, 11);
+    expect(r).toEqual({ livraisonsDeclarees: 0, livraisonsSansDeclaration: 1, ecartDeclare: null });
+  });
+
+  it('aucune livraison dans le mois : null', () => {
+    expect(livraisonsDeclareesDuMois(serie([]), 2026, 11))
+      .toEqual({ livraisonsDeclarees: null, livraisonsSansDeclaration: 0, ecartDeclare: null });
   });
 });

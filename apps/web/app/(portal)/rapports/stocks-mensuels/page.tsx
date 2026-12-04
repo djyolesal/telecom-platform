@@ -28,7 +28,15 @@ interface Ligne {
   /** Hausses de jauge sans livraison révélées dans le mois. */
   hausses: { depuis: string; date: string; litres: number; statut: 'PROBABLE' | 'A_CONFIRMER' | 'SAISIE' }[];
   livraisonManquante: number;
+  /** Volume déclaré au BL/bordereau pour les livraisons du mois (null : aucune livraison). */
+  livraisonsDeclarees: number | null;
+  livraisonsSansDeclaration: number;
+  /** Mesuré - déclaré, sur les seules livraisons déclarées. Négatif : moins reçu que déclaré. */
+  ecartDeclare: number | null;
 }
+
+/** En deçà, l'écart mesuré - déclaré relève de la précision de jauge. */
+const ECART_DECLARE_SIGNIFICATIF_L = 50;
 
 const fmtJour = (d: string) => new Date(d).toLocaleDateString('fr-FR', { timeZone: 'Africa/Lome' });
 
@@ -59,7 +67,7 @@ export default function StocksMensuelsPage() {
     queryKey: ['stocks-mensuels', annee, mois, region],
     queryFn: () => api.get('/rapports/stocks-mensuels', {
       params: { annee, mois, region: region || undefined },
-    }).then((r) => r.data.data as { lignes: Ligne[]; totaux: { sites: number; stockDebut: number; stockFin: number; livraisons: number; mouvements: number; conso: number; anomalies: number; sitesSaisiesSignalees: number; provisoires: number; livraisonManquante: number; livraisonManquanteAConfirmer: number; sitesLivraisonManquante: number } }),
+    }).then((r) => r.data.data as { lignes: Ligne[]; totaux: { sites: number; stockDebut: number; stockFin: number; livraisons: number; mouvements: number; conso: number; anomalies: number; sitesSaisiesSignalees: number; provisoires: number; livraisonManquante: number; livraisonManquanteAConfirmer: number; sitesLivraisonManquante: number; livraisonsDeclarees: number; livraisonsSansDeclaration: number; ecartDeclare: number } }),
   });
 
   const cols: Column<Ligne>[] = [
@@ -72,6 +80,32 @@ export default function StocksMensuelsPage() {
       </span>
     ) },
     { key: 'livraisons', header: 'Livraisons (L)', align: 'right', render: (l) => fmtNumber(l.livraisons) },
+    {
+      // DÉCLARÉ au BL ou bordereau, à côté du MESURÉ au dépotage. Information :
+      // le bilan matière reste fondé sur le volume mesuré.
+      key: 'declarees', header: 'Déclarées BL (L)', align: 'right',
+      render: (l) => {
+        if (l.livraisonsDeclarees == null) return <span className="text-gray-300">-</span>;
+        const ecart = l.ecartDeclare;
+        const significatif = ecart != null && Math.abs(ecart) > ECART_DECLARE_SIGNIFICATIF_L;
+        return (
+          <span title={[
+            ecart != null ? `Mesuré au dépotage - déclaré au BL : ${ecart > 0 ? '+' : ''}${fmtNumber(ecart)} L${ecart < 0 ? ' (moins reçu que déclaré)' : ''}` : null,
+            l.livraisonsSansDeclaration ? `${l.livraisonsSansDeclaration} livraison(s) sans volume déclaré : somme partielle` : null,
+          ].filter(Boolean).join(' · ') || undefined}>
+            {l.livraisonsDeclarees || l.livraisonsSansDeclaration === 0 ? fmtNumber(l.livraisonsDeclarees) : <span className="text-gray-300">-</span>}
+            {significatif && (
+              <span className={`block text-[11px] whitespace-nowrap ${ecart! < 0 ? 'font-semibold text-red-600' : 'text-gray-500'}`}>
+                écart {ecart! > 0 ? '+' : ''}{fmtNumber(ecart!)}
+              </span>
+            )}
+            {l.livraisonsSansDeclaration > 0 && (
+              <span className="block text-[11px] text-amber-700 whitespace-nowrap">{l.livraisonsSansDeclaration} sans décl.</span>
+            )}
+          </span>
+        );
+      },
+    },
     {
       // Colonne à part, et non fondue dans les livraisons : un transfert ou une
       // purge sort de la cuve sans passer par le moteur. Les confondre revenait
@@ -160,7 +194,10 @@ export default function StocksMensuelsPage() {
         <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-3 min-[1800px]:grid-cols-6">
           <StatCard title="Stock au 1er" value={`${fmtNumber(t.stockDebut)} L`} subtitle={`${t.sites} sites`} icon={Fuel} color="bg-[rgb(var(--brand))]" />
           <StatCard title="Stock fin de mois" value={`${fmtNumber(t.stockFin)} L`} subtitle={t.provisoires ? `${t.provisoires} site(s) provisoire(s)` : 'début du mois suivant'} icon={Fuel} color="bg-[rgb(var(--accent))]" />
-          <StatCard title="Livraisons" value={`${fmtNumber(t.livraisons)} L`} subtitle={t.mouvements ? `dépotages · ${fmtNumber(t.mouvements)} L transférés/purgés` : 'dépotages du mois'} icon={Fuel} color="bg-[rgb(var(--brand-light))]" />
+          <StatCard title="Livraisons" value={`${fmtNumber(t.livraisons)} L`} subtitle={[
+              `déclarées BL : ${fmtNumber(t.livraisonsDeclarees)} L${t.livraisonsSansDeclaration ? ` (${t.livraisonsSansDeclaration} sans décl.)` : ''}`,
+              t.mouvements ? `${fmtNumber(t.mouvements)} L transférés/purgés` : null,
+            ].filter(Boolean).join(' · ')} icon={Fuel} color="bg-[rgb(var(--brand-light))]" />
           <StatCard title="Consommation" value={`${fmtNumber(t.conso)} L`} subtitle={t.livraisonManquante ? 'sans doute sous-estimée : livraisons manquantes' : 'début + livraisons - fin'} icon={Fuel} color="bg-[#7D3C98]" />
           <StatCard title="Livraisons manquantes" value={`${fmtNumber(t.livraisonManquante)} L`}
             subtitle={t.livraisonManquante ? `${t.sitesLivraisonManquante} site(s)${t.livraisonManquanteAConfirmer ? ` · dont ${fmtNumber(t.livraisonManquanteAConfirmer)} L à confirmer` : ''}` : 'aucune hausse inexpliquée'}
@@ -180,6 +217,7 @@ export default function StocksMensuelsPage() {
           <p className="mt-2 text-xs text-gray-400">
             Méthode : le stock de chaque changement de mois est estimé entre les deux relevés qui l&apos;encadrent, livraisons comptées ; la fin d&apos;un mois est donc exactement le début du suivant, et conso = début + livraisons + transferts/purges - fin.
             « Provisoire » : aucun relevé après la fin du mois, la fin est estimée au rythme récent et sera fixée par le prochain relevé.
+            « Déclarées BL » : volume annoncé sur le bon de livraison ou le bordereau, à côté du volume mesuré au dépotage ; l&apos;écart affiché (au-delà de 50 L) compare les seules livraisons déclarées, et le bilan reste fondé sur le mesuré.
             « Livraison manquante probable » : la jauge monte d&apos;au moins 100 L sans livraison ni transfert enregistré ; le volume est déduit des jauges, il n&apos;est pas ajouté à la conso, qui est donc sans doute sous-estimée.
             « Non expliqué » compare la conso des derniers relevés (fenêtre d&apos;au moins 10 jours) aux heures de marche du GE × son débit habituel - un écart fort signale un vol, une fuite ou un index bloqué.
           </p>

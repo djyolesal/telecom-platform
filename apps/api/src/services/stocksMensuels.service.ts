@@ -38,7 +38,8 @@ export interface ReleveStockLite {
   index: number | null;       // index heures GE (compteur)
   groupeId: string | null;
 }
-export interface LivraisonLite { date: Date; litres: number }
+/** `annonce` : volume DÉCLARÉ au BL ou bordereau pour ce dépotage (null si non saisi). */
+export interface LivraisonLite { date: Date; litres: number; annonce?: number | null }
 /**
  * Mouvement de cuve DÉJÀ SIGNÉ (transfert entrant +, sortant et purge −).
  * Sans lui, un transfert ou une purge - du gasoil qui quitte la cuve sans
@@ -72,6 +73,12 @@ export interface LigneStockMensuel {
   hausses: HausseSansLivraison[];
   /** Litres probablement livrés sans être enregistrés : la conso du mois est sous-estimée d'autant. JAMAIS ajoutés à la conso. */
   livraisonManquante: number;
+  /** Volume DÉCLARÉ au BL/bordereau pour les livraisons du mois (null : aucune livraison). Information, n'entre pas dans le bilan. */
+  livraisonsDeclarees: number | null;
+  /** Livraisons du mois sans volume déclaré : la somme déclarée est alors partielle. */
+  livraisonsSansDeclaration: number;
+  /** Mesuré − déclaré sur les seules livraisons qui ont une déclaration (null : aucune). Négatif = moins reçu que déclaré. */
+  ecartDeclare: number | null;
 }
 
 const JOUR_MS = 86_400_000;
@@ -263,7 +270,7 @@ export function bilanMensuelSite(opts: {
   jauges?: JaugeDepotageLite[];     // jauges avant/après des dépotages : précisent les frontières
   annee: number;
   mois: number;                     // 1-12
-}): Omit<LigneStockMensuel, 'siteId' | 'site' | 'region' | 'hausses' | 'livraisonManquante'> | null {
+}): Omit<LigneStockMensuel, 'siteId' | 'site' | 'region' | 'hausses' | 'livraisonManquante' | 'livraisonsDeclarees' | 'livraisonsSansDeclaration' | 'ecartDeclare'> | null {
   const { annee, mois } = opts;
   const mvts = opts.mouvements ?? [];
   const premier = new Date(Date.UTC(annee, mois - 1, 1));
@@ -390,7 +397,7 @@ export async function chargerSeries(siteIds: string[]): Promise<Map<string, Seri
     }),
     prisma.depotage.findMany({
       where: { siteId: { in: siteIds } },
-      select: { siteId: true, dateDepotage: true, volumeLitres: true, stockAvantLitres: true, stockApresLitres: true },
+      select: { siteId: true, dateDepotage: true, volumeLitres: true, volumeAnnonceLitres: true, stockAvantLitres: true, stockApresLitres: true },
     }),
     // SEULS les mouvements VALIDÉS bougent le stock : une déclaration du
     // terrain encore en attente ne doit pas effacer un écart (même règle que
@@ -421,7 +428,7 @@ export async function chargerSeries(siteIds: string[]): Promise<Map<string, Seri
   for (const d of depots) {
     const serie = de(d.siteId);
     const litres = Number(d.volumeLitres);
-    serie.livraisons.push({ date: d.dateDepotage, litres });
+    serie.livraisons.push({ date: d.dateDepotage, litres, annonce: d.volumeAnnonceLitres != null ? Number(d.volumeAnnonceLitres) : null });
     (serie.jauges ??= []).push({
       date: d.dateDepotage, litres,
       avant: d.stockAvantLitres != null ? Number(d.stockAvantLitres) : null,
@@ -456,6 +463,28 @@ export function fluxDuMois(serie: SerieCarburant | undefined, annee: number, moi
   };
 }
 
+/**
+ * LIVRAISONS DÉCLARÉES du mois : ce que le BL ou le bordereau annonçait pour
+ * chaque dépotage, sur la même fenêtre que les livraisons mesurées. Pure
+ * information : le bilan matière reste fondé sur le volume mesuré au dépotage.
+ * L'écart ne compare que des livraisons qui ont une déclaration.
+ */
+export function livraisonsDeclareesDuMois(serie: SerieCarburant | undefined, annee: number, mois: number):
+  Pick<LigneStockMensuel, 'livraisonsDeclarees' | 'livraisonsSansDeclaration' | 'ecartDeclare'> {
+  const premier = new Date(Date.UTC(annee, mois - 1, 1));
+  const suivant = new Date(Date.UTC(annee, mois, 1));
+  const duMois = (serie ?? SERIE_VIDE).livraisons.filter((l) => l.date > premier && l.date <= suivant);
+  if (!duMois.length) return { livraisonsDeclarees: null, livraisonsSansDeclaration: 0, ecartDeclare: null };
+  const declarees = duMois.filter((l) => l.annonce != null);
+  const somme = declarees.reduce((s, l) => s + l.annonce!, 0);
+  const mesure = declarees.reduce((s, l) => s + l.litres, 0);
+  return {
+    livraisonsDeclarees: Math.round(somme),
+    livraisonsSansDeclaration: duMois.length - declarees.length,
+    ecartDeclare: declarees.length ? Math.round(mesure - somme) : null,
+  };
+}
+
 /** Déroule la méthode sur les séries déjà chargées. */
 export function bilanMensuelSerie(serie: SerieCarburant | undefined, annee: number, mois: number) {
   const s = serie ?? SERIE_VIDE;
@@ -479,7 +508,10 @@ export async function stocksMensuels(opts: { annee: number; mois: number; region
     const drapeaux = hausses.some((h) => h.statut === 'SAISIE')
       ? [...bilan.drapeaux, 'jauge isolée (hausse annulée avant ou après) - saisie à vérifier']
       : bilan.drapeaux;
-    out.push({ siteId: s.id, site: s.nom, region: s.region, ...bilan, drapeaux, hausses, livraisonManquante: litresManquants(hausses) });
+    out.push({
+      siteId: s.id, site: s.nom, region: s.region, ...bilan, drapeaux, hausses, livraisonManquante: litresManquants(hausses),
+      ...livraisonsDeclareesDuMois(serie, opts.annee, opts.mois),
+    });
   }
   return out.sort((a, b) => a.site.localeCompare(b.site));
 }
