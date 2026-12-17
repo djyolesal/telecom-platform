@@ -117,7 +117,7 @@ export default function ReapprovisionnementPage() {
             <ExportButtons base="/rapports/reapprovisionnement/export"
               name="Sites à réapprovisionner"
               // Mêmes filtres que l'écran. Sans l'horizon, le serveur prenait
-              // celui des paramètres et le document ignorait le choix 7/14/30 j.
+              // celui des paramètres et le document ignorait le choix fait ici.
               query={`horizon=${horizon}${region ? `&region=${encodeURIComponent(region)}` : ''}`} />
             <Button icon={Sparkles} loading={synthese.isPending} onClick={() => synthese.mutate()}>Synthèse intelligente</Button>
           </>
@@ -144,7 +144,7 @@ export default function ReapprovisionnementPage() {
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="w-48"><Select value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Toutes régions" options={regionOptions} /></div>
-        <div className="w-36"><Select value={horizon} onChange={(e) => setHorizon(e.target.value)} options={[{ value: '7', label: '7 jours' }, { value: '14', label: '14 jours' }, { value: '30', label: '30 jours' }]} /></div>
+        <div className="w-36"><Select value={horizon} onChange={(e) => setHorizon(e.target.value)} options={[{ value: '7', label: '7 jours' }, { value: '14', label: '14 jours' }, { value: '30', label: '30 jours' }, { value: '60', label: '60 jours' }]} /></div>
       </div>
 
       <div className="flex gap-1 border-b border-gray-200 mb-4">

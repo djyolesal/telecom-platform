@@ -1,4 +1,4 @@
-import { suggestTournees, SiteForecast } from './replenishment.service';
+import { prioriteAppro, suggestTournees, SiteForecast } from './replenishment.service';
 
 let seq = 0;
 function site(p: Partial<SiteForecast>): SiteForecast {
@@ -166,5 +166,20 @@ describe('mediane', () => {
     expect(mediane([3, 1, 2])).toBe(2);
     expect(mediane([1, 2, 3, 10])).toBe(2.5);
     expect(mediane([])).toBeNull();
+  });
+});
+
+describe('prioriteAppro', () => {
+  it('seuil critique 6 j (cas général) : urgent de 6 à 11 j', () => {
+    expect([6, 6.1, 11, 11.1].map((a) => prioriteAppro(a, 6, 5))).toEqual(['CRITIQUE', 'URGENT', 'URGENT', 'A_PLANIFIER']);
+  });
+
+  it('seuil critique 8 j (GE permanent) : urgent de 8 à 13 j, la tranche existe', () => {
+    expect([8, 8.1, 13, 13.1].map((a) => prioriteAppro(a, 8, 5))).toEqual(['CRITIQUE', 'URGENT', 'URGENT', 'A_PLANIFIER']);
+  });
+
+  it('marge à 0 : plus de tranche urgente ; cuve vide critique', () => {
+    expect(prioriteAppro(6.1, 6, 0)).toBe('A_PLANIFIER');
+    expect(prioriteAppro(0, 6, 5)).toBe('CRITIQUE');
   });
 });

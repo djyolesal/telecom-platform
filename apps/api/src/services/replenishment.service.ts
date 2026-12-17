@@ -282,6 +282,21 @@ export function forecastSites(opts: { region?: string; horizonJours?: number; al
   return memo(key, 60_000, () => forecastSitesImpl(opts));
 }
 
+/**
+ * Priorité d'un site selon son autonomie :
+ *   CRITIQUE    jusqu'au seuil (délai + sécurité, + marge GE permanent) ;
+ *   URGENT      les `margeUrgent` jours qui suivent ;
+ *   A_PLANIFIER au-delà.
+ * La limite d'URGENT était la moitié de l'horizon des paramètres : avec 14 j et
+ * un seuil critique de 6 j, la tranche ne durait qu'un jour, et un GE permanent
+ * (seuil 8 j) n'était jamais urgent. Elle part désormais du seuil critique.
+ */
+export function prioriteAppro(autonomieJours: number, seuilCritique: number, margeUrgent: number): SiteForecast['priorite'] {
+  if (autonomieJours <= seuilCritique) return 'CRITIQUE';
+  if (autonomieJours <= seuilCritique + Math.max(0, margeUrgent)) return 'URGENT';
+  return 'A_PLANIFIER';
+}
+
 async function forecastSitesImpl(opts: { region?: string; horizonJours?: number; all?: boolean }): Promise<SiteForecast[]> {
   const horizon = opts.horizonJours ?? getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const leadSec = getNum('appro.leadTimeJours', env.APPRO_LEAD_TIME_JOURS) + getNum('appro.securiteJours', env.APPRO_STOCK_SECURITE_JOURS);
@@ -426,10 +441,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     // avec quelques jours d'avance (réglable, 0 = désactivé).
     const rang = rangEnergie(site.powerConfig, site.statutGE);
     const margeGasoil = rang === 0 ? getNum('appro.margeGePermanentJours', 2) : 0;
-    const priorite: SiteForecast['priorite'] =
-      joursAvantLivraison <= 0 || autonomieJours <= leadSec + margeGasoil ? 'CRITIQUE'
-      : autonomieJours <= horizon / 2 ? 'URGENT'
-      : 'A_PLANIFIER';
+    const priorite = prioriteAppro(autonomieJours, leadSec + margeGasoil, getNum('appro.margeUrgentJours', 5));
 
     out.push({
       siteId: site.id, code: site.code, nom: site.nom, region: site.region,

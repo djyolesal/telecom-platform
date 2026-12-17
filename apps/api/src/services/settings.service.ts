@@ -163,6 +163,7 @@ export function settingsCatalog(): SettingMeta[] {
     // Carburant — réapprovisionnement
     { key: 'appro.leadTimeJours', label: 'Délai d’approvisionnement', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_LEAD_TIME_JOURS },
     { key: 'appro.securiteJours', label: 'Stock de sécurité', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_STOCK_SECURITE_JOURS },
+    { key: 'appro.margeUrgentJours', label: 'Durée de la priorité « Urgent » après le seuil critique', groupe: 'Carburant - réappro', unite: 'j', defaut: 5 },
     { key: 'appro.horizonJours', label: 'Horizon de planification', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_HORIZON_JOURS },
     { key: 'appro.camionCapaciteLitres', label: 'Capacité camion', groupe: 'Carburant - réappro', unite: 'L', defaut: env.CAMION_CAPACITE_LITRES },
     // SLA prestataires (engagements contractuels + pénalités)
