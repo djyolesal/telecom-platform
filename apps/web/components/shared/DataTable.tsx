@@ -16,6 +16,8 @@ export interface Column<T> {
   sortValue?: (row: T) => unknown;
   /** true = masquée au premier affichage (activable via le sélecteur « Colonnes »). */
   defaultHidden?: boolean;
+  /** true = reste visible à gauche pendant le défilement horizontal (tableaux larges). */
+  epinglee?: boolean;
 }
 
 /** Comparateur tolérant : numérique quand les deux valeurs le sont, sinon texte (fr). */
@@ -220,6 +222,7 @@ export function DataTable<T>({
                     className={cn(
                       'sticky top-0 z-10 bg-gray-50/95 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide backdrop-blur',
                       actif ? 'text-[rgb(var(--brand))]' : 'text-gray-500',
+                      c.epinglee && 'left-0 z-20',
                       triable && 'cursor-pointer select-none hover:text-gray-700',
                       c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
                       c.className
@@ -250,6 +253,7 @@ export function DataTable<T>({
                     key={c.key}
                     className={cn(
                       cellPad, 'text-gray-700',
+                      c.epinglee && 'sticky left-0 z-[5] bg-white',
                       c.align === 'right' ? 'text-right tabular-nums' : c.align === 'center' ? 'text-center' : 'text-left',
                       c.className
                     )}

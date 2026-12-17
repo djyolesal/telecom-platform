@@ -56,7 +56,8 @@ function styliserFeuille(ws: ExcelJS.Worksheet, nbCols: number): void {
       }
       // Une Date JS devient une VRAIE cellule date (triable/filtrable),
       // affichée au format français — pas un texte.
-      if (cell.value instanceof Date) cell.numFmt = 'dd/mm/yyyy hh:mm';
+      // Minuit pile = un jour sans heure : « 00:00 » n'y apprendrait rien.
+      if (cell.value instanceof Date) cell.numFmt = cell.value.getTime() % 86_400_000 === 0 ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm';
     }
   }
 }

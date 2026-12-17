@@ -32,6 +32,7 @@ import * as prestatairesCtrl from '../controllers/prestataires.controller';
 import * as lotsCtrl from '../controllers/lots.controller';
 import * as tachesCtrl from '../controllers/taches.controller';
 import * as configCtrl from '../controllers/config.controller';
+import * as vueParcCtrl from '../controllers/vueParc.controller';
 import * as carburantCtrl from '../controllers/carburantLogistique.controller';
 import * as refTransportCtrl from '../controllers/referentielTransport.controller';
 import * as mouvementsCtrl from '../controllers/mouvementsCarburant.controller';
@@ -455,6 +456,10 @@ router.get('/rapports/correlation-carburant', carburantCtrl.getCorrelationCarbur
 // ── Réapprovisionnement prédictif ─────────────────────────────
 router.get('/rapports/reapprovisionnement', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR']), carburantCtrl.getReapprovisionnement);
 router.get('/rapports/reapprovisionnement/export/:format(xlsx|pdf)', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR']), carburantCtrl.exportReapprovisionnement);
+// Vue du parc : OUVERTE aux prestataires, bornée à leurs sites par le contrôleur
+// (colonnes d'approvisionnement et de contrôle des saisies retirées).
+router.get('/rapports/vue-parc', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vueParcCtrl.getVueParc);
+router.get('/rapports/vue-parc/export/:format(xlsx|pdf)', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vueParcCtrl.exportVueParc);
 router.get('/rapports/stocks-mensuels', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR', 'DIRECTION']), carburantCtrl.getStocksMensuels);
 router.get('/rapports/stocks-mensuels/export/:format(xlsx|pdf)', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR', 'DIRECTION']), carburantCtrl.exportStocksMensuels);
 router.get('/rapports/anomalies-conso', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR']), carburantCtrl.getAnomaliesConso);
