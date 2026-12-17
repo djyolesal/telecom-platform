@@ -5,6 +5,7 @@ import { AppError } from '../utils/AppError';
 import { auditLog } from '../services/audit.service';
 import { sendTabular } from '../utils/exporter';
 import { getNum } from '../services/settings.service';
+import { roleAPoser } from '../utils/coherenceEnergie';
 
 /** Vue unifiée d'un actif (GE ou équipement) pour le registre. */
 interface ActifDTO {
@@ -240,7 +241,11 @@ export async function createActif(req: Request, res: Response, next: NextFunctio
       // Au dépôt : numéro sentinel 0 (le vrai numéro est attribué à la pose).
       // Sur un site : prochain numéro libre.
       let numero = 0;
+      let statut = roleAPoser(null, b.statut as string | undefined);
       if (siteId) {
+        const site = await prisma.site.findUnique({ where: { id: siteId }, select: { powerConfig: true } });
+        if (!site) throw new AppError('Site introuvable', 404);
+        statut = roleAPoser(site.powerConfig, b.statut as string | undefined);
         const agg = await prisma.groupeElectrogene.aggregate({ where: { siteId }, _max: { numero: true } });
         numero = (agg._max.numero ?? 0) + 1;
       }
@@ -249,7 +254,7 @@ export async function createActif(req: Request, res: Response, next: NextFunctio
           siteId,
           numero,
           puissanceKva: b.puissanceKva != null ? Number(b.puissanceKva) : 0,
-          statut: (b.statut as never) ?? 'GE_SECOURS',
+          statut,
           numeroSerie: b.numeroSerie ? String(b.numeroSerie) : null,
           marque: b.marque ? String(b.marque).trim() : null,
           statutActif,

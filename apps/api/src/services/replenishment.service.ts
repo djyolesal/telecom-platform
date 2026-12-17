@@ -380,8 +380,12 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   // les coupures CEET sont corrélées géographiquement — meilleure hypothèse que
   // les 8 h/j forfaitaires pour un site secours sans historique propre.
   const heuresParRegion = new Map<string, number[]>();
+  // Sites raccordés à la CEET seulement : sur un hybride solaire + GE, le groupe
+  // relaie le soleil, pas le secteur - ses heures ne disent rien des coupures.
+  const secouruCEET = (s: { powerConfig: string; statutGE: string }) =>
+    s.statutGE === 'GE_SECOURS' && (s.powerConfig === 'CEET_GE' || s.powerConfig === 'HYBRIDE_CEET_GE');
   for (const site of sites) {
-    if (site.statutGE !== 'GE_SECOURS') continue;
+    if (!secouruCEET(site)) continue;
     const lite = toLite(parSite.get(site.id) ?? []);
     const hj = heuresJourDepuisIndex(lite) ?? heuresJourDeclarees(lite);
     if (hj != null) {
@@ -443,7 +447,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       releves: toLite(hist),
       litresParHeureTheorique: litresParHeure,
       heuresJourTheorique,
-      heuresJourRegion: site.statutGE === 'GE_SECOURS' ? mediane(heuresParRegion.get(site.region) ?? []) : null,
+      heuresJourRegion: secouruCEET(site) ? mediane(heuresParRegion.get(site.region) ?? []) : null,
     });
     let consoJour = est.consoJour;
     const { source, tendance } = est;

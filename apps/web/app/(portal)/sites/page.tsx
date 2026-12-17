@@ -8,6 +8,7 @@ import { Plus, Download, MapPin, Upload, FileDown, X, CheckCircle2, AlertTriangl
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
 import { ExportButtons } from '@/components/shared/ExportButtons';
+import { CoherenceEnergieBloc } from '@/components/shared/CoherenceEnergieBloc';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
@@ -154,6 +155,7 @@ function SitesPageInner() {
 
       {showImport && <ImportSitesModal onClose={() => setShowImport(false)} />}
 
+      {peutCreer && <CoherenceEnergieBloc />}
       <CouvertureCuvesBloc />
 
       <FilterBar
@@ -250,7 +252,7 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
 
         <p className="mb-3 text-sm text-gray-600">
           Fichier <b>.xlsx</b> avec les colonnes : <code className="text-xs">code, nom, region, ville, adresse, latitude, longitude, powerConfig, statutGE, puissanceGEkva, lot, typePylone, climatiseur, extincteurs, cuveVolumeLitres, formeCuve, cuveDimensions, puissanceGE2, statutGE2</code>.
-          L&apos;import met à jour les sites existants (par <b>code</b>) et crée les nouveaux. La colonne <b>lot</b> (code du lot) rattache le site au prestataire. Renseignez <b>puissanceGE2</b> / <b>statutGE2</b> pour un 2ᵉ groupe électrogène (le GE n°1 = <code className="text-xs">statutGE/puissanceGEkva</code>).
+          L&apos;import met à jour les sites existants (par <b>code</b>) et crée les nouveaux. La colonne <b>lot</b> (code du lot) rattache le site au prestataire. Renseignez <b>puissanceGE2</b> / <b>statutGE2</b> pour un 2ᵉ groupe électrogène (le GE n°1 = <code className="text-xs">statutGE/puissanceGEkva</code>). Le rôle du GE se déduit de <b>powerConfig</b> : laissez <b>statutGE</b> vide, ou mettez une valeur compatible (une ligne contradictoire est refusée).
         </p>
 
         <button

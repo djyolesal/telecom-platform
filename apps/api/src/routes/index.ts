@@ -44,6 +44,7 @@ import * as dbAdminCtrl from '../controllers/dbAdmin.controller';
 import * as exclusionsCtrl from '../controllers/exclusions.controller';
 import * as modelesCuveCtrl from '../controllers/modelesCuve.controller';
 import * as zonesCtrl from '../controllers/zonesMaintenance.controller';
+import * as coherenceEnergieCtrl from '../controllers/coherenceEnergie.controller';
 import * as inaccessCtrl from '../controllers/inaccessibilites.controller';
 
 export const router = Router();
@@ -252,6 +253,9 @@ router.get('/rapports/fiches-validation/batch', rbac(['SUPERVISEUR', 'MANAGER', 
 router.post('/sites', rbac(['MANAGER','ADMIN']), sitesCtrl.createSite);
 // Campagne « cuves calculables » : couverture + sites restant à configurer.
 router.get('/sites/cuves/couverture', rbac(['NOC','SUPERVISEUR','MANAGER','ADMIN','DIRECTION']), sitesCtrl.getCouvertureCuves);
+// Fiches dont la configuration énergie et le rôle du GE se contredisent.
+router.get('/sites/energie/coherence', rbac(['MANAGER','ADMIN']), coherenceEnergieCtrl.getCoherenceEnergie);
+router.post('/sites/energie/coherence', rbac(['MANAGER','ADMIN']), coherenceEnergieCtrl.alignerRolesGE);
 router.get('/sites/:id', sitesCtrl.getSiteById);
 router.put('/sites/:id', rbac(['MANAGER','ADMIN']), sitesCtrl.updateSite);
 router.put('/sites/:id/baremage', rbac(['MANAGER','ADMIN']), sitesCtrl.replaceBaremage);

@@ -8,14 +8,15 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FormCard, Field, Input, Select } from '@/components/shared/Form';
 import { Button } from '@/components/shared/Button';
-import { regionOptions, STATUTS_GE, POWER_CONFIGS, TYPES_PYLONE, FORMES_CUVE, OUI_NON, ACCES_OPTIONS } from '@/lib/constants';
+import { regionOptions, POWER_CONFIGS, TYPES_PYLONE, FORMES_CUVE, OUI_NON, ACCES_OPTIONS } from '@/lib/constants';
+import { explicationEnergie, libelleRoleGE, roleGE } from '@/lib/energie';
 
 export default function NouveauSitePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     code: '', nom: '', region: '', ville: '', adresse: '',
-    powerConfig: 'CEET_GE', statutGE: 'GE_SECOURS', puissanceGEkva: '0',
+    powerConfig: 'CEET_GE', puissanceGEkva: '0',
     latitude: '', longitude: '', lotId: '',
     hasClimatiseur: 'false', hasExtincteurs: 'false', typePylone: '',
     accesPickup: 'false',
@@ -31,6 +32,9 @@ export default function NouveauSitePage() {
   const [error, setError] = useState('');
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  // Le rôle du GE découle de la configuration : il s'affiche, il ne se choisit pas.
+  const role = roleGE(form.powerConfig);
+  const avecGE = role !== 'PAS_DE_GE';
 
   const { data: typesPylone } = useQuery({
     queryKey: ['types-pylone'],
@@ -47,8 +51,8 @@ export default function NouveauSitePage() {
     mutationFn: () =>
       api.post('/sites', {
         code: form.code, nom: form.nom, region: form.region, ville: form.ville || undefined,
-        adresse: form.adresse || undefined, powerConfig: form.powerConfig, statutGE: form.statutGE,
-        puissanceGEkva: Number(form.puissanceGEkva) || 0,
+        adresse: form.adresse || undefined, powerConfig: form.powerConfig,
+        puissanceGEkva: avecGE ? Number(form.puissanceGEkva) || 0 : 0,
         latitude: form.latitude ? Number(form.latitude) : undefined,
         longitude: form.longitude ? Number(form.longitude) : undefined,
         lotId: form.lotId || undefined,
@@ -63,7 +67,7 @@ export default function NouveauSitePage() {
         societeGardiennage: form.societeGardiennage || undefined,
         gardiennagePrestataireId: form.gardiennagePrestataireId || undefined,
         telephoneSite: form.telephoneSite || undefined,
-        marqueGE: form.marqueGE || undefined,
+        marqueGE: (avecGE && form.marqueGE) || undefined,
       }),
     onSuccess: (r) => {
       queryClient.invalidateQueries({ queryKey: ['sites'] });
@@ -93,17 +97,17 @@ export default function NouveauSitePage() {
           <Field label="Ville">
             <Input value={form.ville} onChange={(e) => set('ville', e.target.value)} />
           </Field>
-          <Field label="Configuration énergie" required>
+          <Field label="Configuration énergie" required hint={explicationEnergie(form.powerConfig)}>
             <Select value={form.powerConfig} onChange={(e) => set('powerConfig', e.target.value)} options={POWER_CONFIGS} />
           </Field>
-          <Field label="Statut GE" required>
-            <Select value={form.statutGE} onChange={(e) => set('statutGE', e.target.value)} options={STATUTS_GE} />
+          <Field label="Rôle du GE" hint="Déduit de la configuration énergie.">
+            <Input value={libelleRoleGE(role)} disabled readOnly />
           </Field>
           <Field label="Puissance GE (kVA)">
-            <Input type="number" step="0.01" value={form.puissanceGEkva} onChange={(e) => set('puissanceGEkva', e.target.value)} />
+            <Input type="number" step="0.01" disabled={!avecGE} value={avecGE ? form.puissanceGEkva : ''} onChange={(e) => set('puissanceGEkva', e.target.value)} />
           </Field>
           <Field label="Marque du GE">
-            <Input value={form.marqueGE} onChange={(e) => set('marqueGE', e.target.value)} placeholder="ex: CATERPILLAR" />
+            <Input disabled={!avecGE} value={avecGE ? form.marqueGE : ''} onChange={(e) => set('marqueGE', e.target.value)} placeholder="ex: CATERPILLAR" />
           </Field>
           <Field label="Lot (rattachement / prestataire)">
             <Select value={form.lotId} onChange={(e) => set('lotId', e.target.value)} options={lotOptions} placeholder="Aucun lot" />

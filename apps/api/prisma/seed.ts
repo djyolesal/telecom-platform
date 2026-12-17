@@ -38,7 +38,7 @@ const LNG = { min: 0.0, max: 1.8 };
 
 function statutForConfig(cfg: PowerConfig): StatutGE {
   if (cfg === 'CEET_UNIQUEMENT' || cfg === 'SOLAIRE_UNIQUEMENT') return 'PAS_DE_GE';
-  if (cfg === 'GE_UNIQUEMENT' || cfg === 'HYBRIDE_GE') return 'GE_PERMANENT';
+  if (cfg === 'GE_UNIQUEMENT') return 'GE_PERMANENT'; // hybrides : le GE relaie, il est secours
   return 'GE_SECOURS';
 }
 

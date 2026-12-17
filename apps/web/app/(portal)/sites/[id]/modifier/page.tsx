@@ -10,7 +10,8 @@ import { FormCard, Field, Input, Select } from '@/components/shared/Form';
 import { Button } from '@/components/shared/Button';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { Loading, ErrorState } from '@/components/shared/states';
-import { regionOptions, STATUTS_GE, POWER_CONFIGS, TYPES_PYLONE, FORMES_CUVE, OUI_NON, ACCES_OPTIONS } from '@/lib/constants';
+import { regionOptions, POWER_CONFIGS, TYPES_PYLONE, FORMES_CUVE, OUI_NON, ACCES_OPTIONS } from '@/lib/constants';
+import { explicationEnergie, libelleRoleGE, roleGE, rolesSupplementaires } from '@/lib/energie';
 import { useTypesLiaison } from '@/lib/liaisons';
 import { volumeMaxLitres, resoudreConfigCuve, LIBELLES_SOURCE_CUVE, type ConfigCuve, type PointBaremage } from '@/lib/cuve';
 import { useZonesMaintenance } from '@/lib/zones';
@@ -21,7 +22,7 @@ export default function ModifierSitePage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     code: '', nom: '', region: '', ville: '', adresse: '',
-    powerConfig: 'CEET_GE', statutGE: 'GE_SECOURS', puissanceGEkva: '0',
+    powerConfig: 'CEET_GE', puissanceGEkva: '0',
     latitude: '', longitude: '', lotId: '', lotSolaireId: '',
     hasClimatiseur: 'false', hasExtincteurs: 'false', typePylone: '', typeSite: '', dateMiseEnService: '',
     accesPickup: 'false',
@@ -114,7 +115,6 @@ export default function ModifierSitePage() {
       ville: site.ville ?? '',
       adresse: site.adresse ?? '',
       powerConfig: site.powerConfig ?? 'CEET_GE',
-      statutGE: site.statutGE ?? 'GE_SECOURS',
       puissanceGEkva: site.puissanceGEkva != null ? String(site.puissanceGEkva) : '0',
       latitude: site.latitude != null ? String(site.latitude) : '',
       longitude: site.longitude != null ? String(site.longitude) : '',
@@ -168,6 +168,22 @@ export default function ModifierSitePage() {
     ...(['HYBRIDE_GE', 'HYBRIDE_CEET_GE', 'SOLAIRE_UNIQUEMENT'].includes(v) ? {} : { lotSolaireId: '' }),
   }));
 
+  // Le rôle du GE découle de la configuration : il s'affiche, il ne se choisit
+  // pas. Seul un groupe supplémentaire d'un site 100 % GE garde un choix.
+  const role = roleGE(form.powerConfig);
+  const avecGE = role !== 'PAS_DE_GE';
+  const rolesExtra = rolesSupplementaires(form.powerConfig);
+  const roleExtra = (statut: string) => (rolesExtra.some((r) => r.value === statut) ? statut : rolesExtra[0]?.value ?? 'GE_SECOURS');
+  // Ce que l'enregistrement va changer au groupe, dit AVANT de cliquer : une
+  // fiche contradictoire peut l'être par sa configuration.
+  const groupesEnregistres = (site?.groupes ?? []) as { numero: number; statut: string }[];
+  const changementGE = !site ? null
+    : !avecGE && groupesEnregistres.length
+      ? `Cette configuration ne comporte pas de GE : ${groupesEnregistres.length > 1 ? `les ${groupesEnregistres.length} groupes enregistrés seront retirés` : 'le groupe enregistré sera retiré'} du site (historique conservé). Si un groupe est bien sur place, choisissez une configuration avec GE.`
+      : avecGE && site.statutGE !== role
+        ? `Cette fiche indique « ${libelleRoleGE(site.statutGE)} ». Avec cette configuration, l'enregistrement passera à « ${libelleRoleGE(role)} ». Si ce n'est pas le cas sur le terrain, corrigez la configuration.`
+        : null;
+
   // Points de barème valides (lignes vides ignorées) pour l'API et l'aperçu.
   // La hauteur 0 est un point LÉGITIME (« cuve vide → volume résiduel ») : le
   // moteur de conversion et l'API l'acceptent, le formulaire aussi. Les lignes
@@ -217,8 +233,8 @@ export default function ModifierSitePage() {
     mutationFn: async () => {
       await api.put(`/sites/${id}`, {
         code: form.code, nom: form.nom, region: form.region, ville: form.ville || null,
-        adresse: form.adresse || null, powerConfig: form.powerConfig, statutGE: form.statutGE,
-        puissanceGEkva: Number(form.puissanceGEkva) || 0,
+        adresse: form.adresse || null, powerConfig: form.powerConfig,
+        puissanceGEkva: avecGE ? Number(form.puissanceGEkva) || 0 : 0,
         latitude: form.latitude ? Number(form.latitude) : null,
         longitude: form.longitude ? Number(form.longitude) : null,
         lotId: form.lotId || null,
@@ -249,10 +265,10 @@ export default function ModifierSitePage() {
       });
       // Synchronise la liste des GE : n°1 = champs ci-dessus, n°2+ = liste supplémentaire.
       const groupes: { numero: number; puissanceKva: number; statut: string; marque?: string }[] = [];
-      if (form.statutGE !== 'PAS_DE_GE') {
-        groupes.push({ numero: 1, puissanceKva: Number(form.puissanceGEkva) || 0, statut: form.statutGE, marque: form.marqueGE || undefined });
+      if (avecGE) {
+        groupes.push({ numero: 1, puissanceKva: Number(form.puissanceGEkva) || 0, statut: role, marque: form.marqueGE || undefined });
+        extraGEs.forEach((g, i) => groupes.push({ numero: i + 2, puissanceKva: Number(g.puissanceKva) || 0, statut: roleExtra(g.statut), marque: g.marque || undefined }));
       }
-      extraGEs.forEach((g, i) => groupes.push({ numero: i + 2, puissanceKva: Number(g.puissanceKva) || 0, statut: g.statut, marque: g.marque || undefined }));
       await api.put(`/sites/${id}/groupes`, { groupes });
       // Barémage : remplacement complet (lignes vides ignorées).
       await api.put(`/sites/${id}/baremage`, { points: pointsBareme() });
@@ -260,6 +276,7 @@ export default function ModifierSitePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site', id] });
       queryClient.invalidateQueries({ queryKey: ['sites'] });
+      queryClient.invalidateQueries({ queryKey: ['coherence-energie'] });
       router.push(`/sites/${id}`);
     },
     onError: (e: { response?: { data?: { error?: string } } }) => setError(e.response?.data?.error || 'Erreur lors de la mise à jour'),
@@ -300,14 +317,17 @@ export default function ModifierSitePage() {
           <Field label="Ville">
             <Input value={form.ville} onChange={(e) => set('ville', e.target.value)} />
           </Field>
-          <Field label="Configuration énergie" required>
+          <Field label="Configuration énergie" required hint={explicationEnergie(form.powerConfig)}>
             <Select value={form.powerConfig} onChange={(e) => onPowerConfigChange(e.target.value)} options={POWER_CONFIGS} />
           </Field>
-          <Field label="Statut GE n°1" required>
-            <Select value={form.statutGE} onChange={(e) => set('statutGE', e.target.value)} options={STATUTS_GE} />
+          <Field label="Rôle du GE n°1" hint="Déduit de la configuration énergie.">
+            <Input value={libelleRoleGE(role)} disabled readOnly />
           </Field>
+          {changementGE && (
+            <div className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{changementGE}</div>
+          )}
           <Field label="Puissance GE n°1 (kVA)">
-            <Input type="number" step="0.01" value={form.puissanceGEkva} onChange={(e) => set('puissanceGEkva', e.target.value)} />
+            <Input type="number" step="0.01" disabled={!avecGE} value={avecGE ? form.puissanceGEkva : ''} onChange={(e) => set('puissanceGEkva', e.target.value)} />
           </Field>
           <Field label="Lot (rattachement / prestataire)">
             <Select value={form.lotId} onChange={(e) => set('lotId', e.target.value)} options={lotOptions} placeholder="Aucun lot" />
@@ -491,17 +511,19 @@ export default function ModifierSitePage() {
           <div className="md:col-span-2 mt-2 border-t border-gray-100 pt-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-semibold text-gray-700">Groupes électrogènes supplémentaires</span>
-              <button type="button" onClick={() => setExtraGEs((g) => [...g, { puissanceKva: '0', statut: 'GE_SECOURS', marque: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un GE</button>
+              {avecGE && <button type="button" onClick={() => setExtraGEs((g) => [...g, { puissanceKva: '0', statut: 'GE_SECOURS', marque: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un GE</button>}
             </div>
-            {extraGEs.length === 0 ? (
+            {!avecGE ? (
+              <p className="text-xs text-gray-400">Configuration sans groupe électrogène.</p>
+            ) : extraGEs.length === 0 ? (
               <p className="text-xs text-gray-400">Le GE n°1 est défini ci-dessus. Ajoutez un GE n°2, 3… pour les sites multi-générateurs (cuve partagée).</p>
             ) : (
               <div className="space-y-2">
                 {extraGEs.map((g, i) => (
                   <div key={i} className="flex items-end gap-2">
                     <span className="pb-2 text-xs font-medium text-gray-500 w-12">n°{i + 2}</span>
-                    <Field label="Statut" className="flex-1">
-                      <Select value={g.statut} onChange={(e) => setExtraGEs((arr) => arr.map((x, j) => j === i ? { ...x, statut: e.target.value } : x))} options={STATUTS_GE} />
+                    <Field label="Rôle" className="flex-1">
+                      <Select value={roleExtra(g.statut)} disabled={rolesExtra.length < 2} onChange={(e) => setExtraGEs((arr) => arr.map((x, j) => j === i ? { ...x, statut: e.target.value } : x))} options={rolesExtra} />
                     </Field>
                     <Field label="Puissance (kVA)" className="flex-1">
                       <Input type="number" step="0.01" value={g.puissanceKva} onChange={(e) => setExtraGEs((arr) => arr.map((x, j) => j === i ? { ...x, puissanceKva: e.target.value } : x))} />

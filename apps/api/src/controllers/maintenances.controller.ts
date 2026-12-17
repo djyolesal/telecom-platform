@@ -33,6 +33,7 @@ import { AppError } from '../utils/AppError';
 import { pick } from '../utils/pick';
 import { dateBornee } from '../utils/dates';
 import { sourcesForConfig } from '../utils/energy';
+import { roleAPoser } from '../utils/coherenceEnergie';
 import { paginate } from '../utils/paginator';
 import { triListe } from '../utils/triListe';
 import { configCuveDuSite, litresPourHauteur } from '../services/cuve.service';
@@ -143,7 +144,11 @@ async function applyMouvementActif(
   if (isGE) {
     const agg = await tx.groupeElectrogene.aggregate({ where: { siteId: m.siteId }, _max: { numero: true } });
     const numero = (agg._max.numero ?? 0) + 1; // collision éventuelle → retry P2002 au niveau transaction
-    await tx.groupeElectrogene.update({ where: { id: m.actifId }, data: { siteId: m.siteId, numero, statutActif: 'EN_SERVICE', isActive: true } });
+    // Le rôle d'un groupe est celui du site qui le reçoit, pas celui du site d'où
+    // il vient : un permanent posé sur un site CEET y devient un secours.
+    const dest = await tx.site.findUniqueOrThrow({ where: { id: m.siteId }, select: { powerConfig: true } });
+    const statut = roleAPoser(dest.powerConfig);
+    await tx.groupeElectrogene.update({ where: { id: m.actifId }, data: { siteId: m.siteId, numero, statut, statutActif: 'EN_SERVICE', isActive: true } });
   } else {
     await tx.equipementActif.update({ where: { id: m.actifId }, data: { siteId: m.siteId, statutActif: 'EN_SERVICE', isActive: true } });
   }

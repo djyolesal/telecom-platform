@@ -23,6 +23,7 @@ import { validerPointsBareme } from '../utils/baremeSaisi';
 import { SELECT_MODELE_CUVE, configPropre, configsModeles, cuveEffective } from '../services/cuve.service';
 import { prestataireDe, responsableVisible } from './zonesMaintenance.controller';
 import { filtreZone } from '../utils/filtreZone';
+import { roleGE, roleGroupeVerifie, roleVerifie } from '../utils/coherenceEnergie';
 import { publicFileUrl } from '../services/storage.service';
 import { memo } from '../utils/memo';
 
@@ -593,9 +594,11 @@ export async function createSite(req: Request, res: Response, next: NextFunction
     ]);
     normaliserChampsFormulaire(data);
     await appliquerModeleCuve(data, null);
-    if (!data.nom || !data.code || !data.region || !data.powerConfig || !data.statutGE) {
-      throw new AppError('Nom, code, région, configuration énergie et statut GE sont requis.', 400);
+    if (!data.nom || !data.code || !data.region || !data.powerConfig) {
+      throw new AppError('Nom, code, région et configuration énergie sont requis.', 400);
     }
+    // Le rôle du GE découle de la configuration (voir coherenceEnergie).
+    data.statutGE = roleVerifie(data.powerConfig as PowerConfig, data.statutGE);
     // Éligibilité solaire : un lot solaire ne peut porter qu'un site hybride
     // ou solaire (config avec panneaux). Le rattachement passif (lotId) reste
     // libre — un site peut être dans les deux à la fois.
@@ -638,6 +641,11 @@ export async function updateSite(req: Request, res: Response, next: NextFunction
     // Vaut aussi quand on retire le photovoltaïque d'un site déjà solaire :
     // il faut d'abord le détacher du lot solaire.
     const configApres = (data.powerConfig as PowerConfig | undefined) ?? site.powerConfig;
+    // Le rôle du GE suit la configuration. Une requête qui ne touche ni l'un ni
+    // l'autre laisse la fiche telle quelle : rien ne se corrige en silence.
+    if ('powerConfig' in data || 'statutGE' in data) {
+      data.statutGE = roleVerifie(configApres, data.statutGE as string | undefined);
+    }
     const lotSolaireApres = 'lotSolaireId' in data ? data.lotSolaireId : site.lotSolaireId;
     if (lotSolaireApres && !estConfigSolaire(configApres)) {
       throw new AppError(
@@ -667,7 +675,7 @@ export async function updateSite(req: Request, res: Response, next: NextFunction
 export async function replaceSiteGroupes(req: Request, res: Response, next: NextFunction) {
   try {
     const siteId = req.params.id;
-    const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true } });
+    const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, powerConfig: true } });
     if (!site) throw new AppError('Site introuvable', 404);
 
     const groupes = (Array.isArray(req.body) ? req.body : req.body?.groupes) as
@@ -675,14 +683,24 @@ export async function replaceSiteGroupes(req: Request, res: Response, next: Next
       | undefined;
     if (!Array.isArray(groupes)) throw new AppError('Liste de groupes électrogènes attendue.', 422);
 
-    const STATUTS = Object.values(StatutGE) as string[];
+    // Tout est vérifié AVANT la première écriture : une liste refusée à moitié
+    // laissait les premiers groupes déjà modifiés.
     const numeros: number[] = [];
     for (const g of groupes) {
       const numero = Number(g.numero);
       if (!Number.isInteger(numero) || numero < 1) throw new AppError('Numéro de GE invalide.', 422);
       if (numeros.includes(numero)) throw new AppError(`Numéro de GE en double : ${numero}.`, 422);
       numeros.push(numero);
-      const statut = (g.statut && STATUTS.includes(g.statut) ? g.statut : 'GE_SECOURS') as StatutGE;
+    }
+    const role = roleGE(site.powerConfig);
+    if (!groupes.length && role !== 'PAS_DE_GE') {
+      throw new AppError('La configuration énergie de ce site comporte un groupe électrogène : déclarez-le, ou changez la configuration.', 422);
+    }
+    const premier = Math.min(...numeros);
+    const roles = groupes.map((g) => roleGroupeVerifie(site.powerConfig, Number(g.numero) === premier, g.statut));
+    for (const [i, g] of groupes.entries()) {
+      const numero = Number(g.numero);
+      const statut = roles[i];
       const puissanceKva = Number(g.puissanceKva) || 0;
       const marque = g.marque?.trim() ? g.marque.trim() : null;
       await prisma.groupeElectrogene.upsert({
@@ -698,12 +716,10 @@ export async function replaceSiteGroupes(req: Request, res: Response, next: Next
     });
 
     // Synchronise le GE principal du site (compat stock/listes/filtres).
-    const principal = groupes.find((g) => Number(g.numero) === 1) ?? groupes[0];
+    const principal = groupes.find((g) => Number(g.numero) === premier);
     await prisma.site.update({
       where: { id: siteId },
-      data: principal
-        ? { statutGE: ((principal.statut as StatutGE) ?? 'GE_SECOURS'), puissanceGEkva: Number(principal.puissanceKva) || 0 }
-        : { statutGE: 'PAS_DE_GE', puissanceGEkva: 0 },
+      data: { statutGE: role, puissanceGEkva: Number(principal?.puissanceKva) || 0 },
     });
 
     await auditLog(req.user!.id, 'UPDATE', 'sites', siteId, { groupes }, req);
@@ -778,7 +794,7 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
     // Tous les sites existants en UNE requête (clé : code) — l'import faisait
     // 5 à 6 allers-retours SQL par ligne, soit ~90 s et un état à moitié
     // importé en cas d'échec à 5 000 sites.
-    const tousSites = await prisma.site.findMany({ select: { id: true, code: true, modeleCuveId: true } });
+    const tousSites = await prisma.site.findMany({ select: { id: true, code: true, modeleCuveId: true, powerConfig: true, puissanceGEkva: true } });
     const codesExistants = new Map(tousSites.map((x) => [x.code, x]));
 
     const POWER = Object.values(PowerConfig) as string[];
@@ -850,10 +866,21 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
         if (!nom) throw new Error('Colonne « Nom » vide');
         if (!region) throw new Error('Colonne « Région » vide');
 
-        const powerConfig = cellText(row, 'powerConfig') || 'CEET_GE';
+        // Cellule vide = configuration inchangée : un fichier sans cette colonne
+        // ramenait tous les sites à « CEET + GE ».
+        const powerConfig = cellText(row, 'powerConfig') || codesExistants.get(code)?.powerConfig || 'CEET_GE';
         if (!POWER.includes(powerConfig)) throw new Error(`Configuration énergie inconnue « ${powerConfig} » (valeurs acceptées : ${POWER.join(', ')})`);
-        const statutGE = cellText(row, 'statutGE') || 'GE_SECOURS';
-        if (!STATUT.includes(statutGE)) throw new Error(`Statut GE inconnu « ${statutGE} » (valeurs acceptées : ${STATUT.join(', ')})`);
+        // Rôle du GE : déduit de la configuration. Une valeur contradictoire refuse
+        // la ligne - on ne devine pas lequel des deux champs est faux.
+        const statutGElu = cellText(row, 'statutGE');
+        if (statutGElu && !STATUT.includes(statutGElu)) throw new Error(`Statut GE inconnu « ${statutGElu} » (valeurs acceptées : ${STATUT.join(', ')})`);
+        const statutGE = roleVerifie(powerConfig as PowerConfig, statutGElu);
+        // GE n°2 optionnel, vérifié avant toute écriture de la ligne.
+        const statutGE2lu = cellText(row, 'statutGE2');
+        const puissGE2 = numOrNull(cellText(row, 'puissanceGE2'));
+        if (statutGE2lu && !STATUT.includes(statutGE2lu)) throw new Error(`statutGE2 invalide « ${statutGE2lu} » (attendu : ${STATUT.join(', ')})`);
+        const sansGE2 = statutGE2lu === 'PAS_DE_GE' || (!statutGE2lu && (puissGE2 == null || (statutGE === 'PAS_DE_GE' && puissGE2 === 0)));
+        const statutGE2 = sansGE2 ? null : roleGroupeVerifie(powerConfig as PowerConfig, false, statutGE2lu);
 
         // Rattachement au lot (optionnel). Colonne vide → lotId inchangé (préservé en update).
         let lotId: string | undefined;
@@ -910,8 +937,11 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
           latitude: numOrNull(cellText(row, 'latitude')),
           longitude: numOrNull(cellText(row, 'longitude')),
           powerConfig: powerConfig as PowerConfig,
-          statutGE: statutGE as StatutGE,
-          puissanceGEkva: numOrNull(cellText(row, 'puissanceGEkva')) ?? 0,
+          statutGE,
+          puissanceGEkva: statutGE === 'PAS_DE_GE' ? 0
+            : numOrNull(cellText(row, 'puissanceGEkva'))
+              // Colonne absente du fichier = puissance inchangée, comme les autres champs.
+              ?? (colByField.puissanceGEkva == null ? Number(existant?.puissanceGEkva ?? 0) : 0),
           lotId,
           typePylone,
           formeCuve,
@@ -955,7 +985,7 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
           siteId = cre.id;
           // Ajouté à l'index : un même code répété plus bas dans le fichier doit
           // être traité comme une mise à jour, pas comme une seconde création.
-          codesExistants.set(code, { id: cre.id, code, modeleCuveId: cre.modeleCuveId });
+          codesExistants.set(code, { id: cre.id, code, modeleCuveId: cre.modeleCuveId, powerConfig: cre.powerConfig, puissanceGEkva: cre.puissanceGEkva });
           results.created++;
         }
         // Synchronise le GE n°1 depuis statut/puissance (table dédiée).
@@ -967,21 +997,19 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
               ...(colByField.marqueGE != null ? { marque: cellText(row, 'marqueGE') || null } : {}) },
           });
         } else {
-          await prisma.groupeElectrogene.updateMany({ where: { siteId, numero: 1 }, data: { isActive: false } });
+          await prisma.groupeElectrogene.updateMany({ where: { siteId, isActive: true }, data: { isActive: false } });
         }
         // GE n°2 optionnel (colonnes puissanceGE2 / statutGE2).
-        const statutGE2raw = cellText(row, 'statutGE2');
-        const puissGE2 = numOrNull(cellText(row, 'puissanceGE2'));
-        if (statutGE2raw || puissGE2 != null) {
-          const statutGE2 = statutGE2raw || 'GE_SECOURS';
-          if (!STATUT.includes(statutGE2)) throw new Error(`statutGE2 invalide « ${statutGE2} » (attendu : ${STATUT.join(', ')})`);
+        if (statutGE2) {
           await prisma.groupeElectrogene.upsert({
             where: { siteId_numero: { siteId, numero: 2 } },
-            create: { siteId, numero: 2, puissanceKva: puissGE2 ?? 0, statut: statutGE2 as StatutGE, isActive: true, marque: cellText(row, 'marqueGE2') || null },
-            update: { puissanceKva: puissGE2 ?? 0, statut: statutGE2 as StatutGE, isActive: true,
+            create: { siteId, numero: 2, puissanceKva: puissGE2 ?? 0, statut: statutGE2, isActive: true, marque: cellText(row, 'marqueGE2') || null },
+            update: { puissanceKva: puissGE2 ?? 0, statut: statutGE2, isActive: true,
               ...(colByField.marqueGE2 != null ? { marque: cellText(row, 'marqueGE2') || null } : {}) },
           });
-        } else {
+        } else if (colByField.statutGE2 != null || colByField.puissanceGE2 != null) {
+          // Colonnes présentes mais vides = pas de second groupe ; colonnes
+          // absentes = on ne touche pas à celui qui est enregistré.
           await prisma.groupeElectrogene.updateMany({ where: { siteId, numero: 2 }, data: { isActive: false } });
         }
       } catch (e) {
