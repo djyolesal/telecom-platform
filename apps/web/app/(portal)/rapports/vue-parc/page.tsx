@@ -14,6 +14,8 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, ErrorState } from '@/components/shared/states';
 import { cn, fmtNumber } from '@/lib/utils';
+import { BOUTON, CHAMP, usePanneau } from './panneau';
+import { CLES_ETAT, EtatVue, VuesEnregistrees } from './VuesEnregistrees';
 
 type TypeColonne = 'texte' | 'nombre' | 'date' | 'booleen';
 type Valeur = string | number | boolean | null;
@@ -25,7 +27,7 @@ interface Reponse {
 }
 
 const COLONNES_DEFAUT = 'region,energie,stockEstime,autonomie,dateRupture,dernierDepotage,indexGE,heuresAvantVidange,derniereMaintenance,joursSansVisite,incidentsOuverts';
-const FILTRES_DEFAUT = { cols: COLONNES_DEFAUT, f: '', tri: '', search: '', region: '', zone: '', prestataire: '', energie: '' };
+const FILTRES_DEFAUT = { cols: COLONNES_DEFAUT, f: '', tri: '', search: '', region: '', zone: '', prestataire: '', energie: '', vue: '' };
 type Filtres = typeof FILTRES_DEFAUT;
 
 /** Vues prêtes à l'emploi : elles fixent colonnes, filtres et tri, pas la région ni la zone choisies. */
@@ -76,22 +78,6 @@ function afficher(c: ColonneParc, v: Valeur | undefined): string {
   if (c.type === 'nombre') return fmtNumber(Number(v));
   return String(v);
 }
-
-/** Panneau fermé au clic extérieur. */
-function usePanneau() {
-  const [ouvert, setOuvert] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!ouvert) return;
-    const clic = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOuvert(false); };
-    document.addEventListener('mousedown', clic);
-    return () => document.removeEventListener('mousedown', clic);
-  }, [ouvert]);
-  return { ouvert, setOuvert, ref };
-}
-
-const BOUTON = 'inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50';
-const CHAMP = 'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-[rgb(var(--brand-light))]';
 
 function ChoixColonnes({ colonnes, choisies, onChange }: {
   colonnes: ColonneParc[]; choisies: string[]; onChange: (cles: string[]) => void;
@@ -204,6 +190,8 @@ function VueParc() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
+  const etat = useMemo(() => Object.fromEntries(CLES_ETAT.map((k) => [k, valeurs[k]])) as EtatVue, [valeurs]);
+
   // Une adresse nue rouvre la dernière vue de ce navigateur ; une adresse qui
   // porte déjà des choix (lien reçu, retour d'une fiche) prime.
   const restauree = useRef(false);
@@ -214,13 +202,15 @@ function VueParc() {
         const brut = window.location.search ? null : localStorage.getItem(CLE_MEMOIRE);
         if (brut) {
           const memo = JSON.parse(brut) as Partial<Filtres>;
-          appliquer({ cols: memo.cols || COLONNES_DEFAUT, f: memo.f ?? '', tri: memo.tri ?? '' });
+          appliquer({ ...memo, cols: memo.cols || COLONNES_DEFAUT });
           return;
         }
       }
-      localStorage.setItem(CLE_MEMOIRE, JSON.stringify({ cols: valeurs.cols, f: valeurs.f, tri: valeurs.tri }));
+      // Région, zone… ne sont retenues qu'avec une vue enregistrée, dont elles font partie.
+      const { cols, f, tri } = etat;
+      localStorage.setItem(CLE_MEMOIRE, JSON.stringify(valeurs.vue ? { ...etat, vue: valeurs.vue } : { cols, f, tri }));
     } catch { /* stockage indisponible : vue par défaut */ }
-  }, [valeurs.cols, valeurs.f, valeurs.tri, appliquer]);
+  }, [etat, valeurs.vue, appliquer]);
 
   // Colonnes hors requête : en cocher une n'interroge pas le serveur.
   const params = useMemo(() => {
@@ -265,6 +255,9 @@ function VueParc() {
     return `${c.header} : ${o?.label ?? op}${o?.sansValeur ? '' : ` ${valeur}${o?.unite ? ` ${o.unite}` : ''}`}`;
   };
 
+  // Vue partagée ou lien reçu : le serveur écarte un filtre sur une colonne masquée, on le dit.
+  const filtresIgnores = data ? filtres.filter((f) => !catalogue.some((c) => c.key === f.split('~')[0])).length : 0;
+
   const [cleTri, sensTri] = valeurs.tri.split(':');
   const exporter = (format: 'xlsx' | 'pdf') => {
     const q = new URLSearchParams({ ...params, colonnes: ['nom', ...choisies].join(',') });
@@ -293,11 +286,12 @@ function VueParc() {
         }
       />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      {/* `relative` : sous 1280 px, les panneaux des vues s'ancrent à cette ligne pour ne pas déborder. */}
+      <div className="relative mb-3 flex flex-wrap items-center gap-2">
         {VUES.map((v) => {
-          const active = v.etat.cols === valeurs.cols && v.etat.f === valeurs.f && v.etat.tri === valeurs.tri;
+          const active = !valeurs.vue && v.etat.cols === valeurs.cols && v.etat.f === valeurs.f && v.etat.tri === valeurs.tri;
           return (
-            <button key={v.nom} type="button" title={v.aide} aria-pressed={active} onClick={() => appliquer(v.etat)}
+            <button key={v.nom} type="button" title={v.aide} aria-pressed={active} onClick={() => appliquer({ ...v.etat, vue: '' })}
               className={cn('rounded-full border px-3 py-1 text-sm font-medium', active
                 ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white'
                 : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50')}>
@@ -305,6 +299,7 @@ function VueParc() {
             </button>
           );
         })}
+        <VuesEnregistrees etat={etat} vueId={valeurs.vue} onOuvrir={appliquer} />
       </div>
 
       <FilterBar search={recherche} onSearch={setRecherche} searchPlaceholder="Rechercher un site ou une ville…" filters={selects} />
@@ -321,6 +316,11 @@ function VueParc() {
             </span>
           );
         })}
+        {filtresIgnores > 0 && (
+          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs text-amber-800">
+            {filtresIgnores > 1 ? `${filtresIgnores} filtres portent` : '1 filtre porte'} sur une colonne fermée à votre profil : la liste peut être plus longue que prévu
+          </span>
+        )}
         <button type="button" className="inline-flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-gray-700"
           onClick={() => { setRecherche(''); reinitialiser(); }}>
           <RotateCcw size={13} /> Réinitialiser

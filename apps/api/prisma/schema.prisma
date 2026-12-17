@@ -165,6 +165,7 @@ model User {
   notifications             Notification[]
   exclusionsCreees          ExclusionContractuelle[] @relation("ExclusionsCreees")
   inaccessibilitesDeclarees InaccessibiliteSite[]    @relation("InaccessibilitesDeclarees")
+  vuesParc                  VueParc[]
 
   @@index([prestataireId])
   @@index([appareilId])
@@ -1467,4 +1468,23 @@ model AnomalieSaisie {
   @@index([code], map: "anomalies_saisie_code_idx")
   @@index([statut], map: "anomalies_saisie_statut_idx")
   @@map("anomalies_saisie")
+}
+
+/// Vue enregistrée de la page « Vue du parc » : colonnes, filtres et tri nommés.
+/// Jamais de donnée de site ici, les lignes sont recalculées à l'ouverture.
+model VueParc {
+  id             String   @id @default(uuid())
+  nom            String   @db.VarChar(60)
+  /// { cols, f, tri, region, zone, prestataire, energie } : cf. normaliserEtat.
+  etat           Json
+  /// Visible des comptes de la même société que le propriétaire.
+  partagee       Boolean  @default(false)
+  proprietaireId String   @map("proprietaire_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  proprietaire User @relation(fields: [proprietaireId], references: [id], onDelete: Cascade)
+
+  @@unique([proprietaireId, nom])
+  @@map("vues_parc")
 }

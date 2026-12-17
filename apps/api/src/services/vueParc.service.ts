@@ -156,6 +156,26 @@ export function lireFiltres(brut: unknown, colonnes: ColonneParc[]): FiltreParc[
   return out;
 }
 
+/** Ce qu'une vue enregistrée retient : les mêmes clés que l'adresse de la page. */
+export interface EtatVue { cols: string; f: string; tri: string; region: string; zone: string; prestataire: string; energie: string }
+
+/**
+ * Nettoie l'état d'une vue avant de l'enregistrer : colonnes inconnues ou
+ * interdites à l'auteur retirées, filtres illisibles écartés, tri vérifié.
+ */
+export function normaliserEtat(brut: unknown, colonnes: ColonneParc[]): EtatVue {
+  const b = (brut && typeof brut === 'object' ? brut : {}) as Record<string, unknown>;
+  const texte = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
+  const voulues = new Set(typeof b.cols === 'string' ? b.cols.split(',') : []);
+  const [cle, sens] = typeof b.tri === 'string' ? b.tri.split(':') : [];
+  return {
+    cols: colonnes.filter((c) => c.key !== 'nom' && voulues.has(c.key)).map((c) => c.key).join(','),
+    f: lireFiltres(b.f, colonnes).map((x) => `${x.cle}~${x.op}~${x.valeur.slice(0, 120)}`).join('|'),
+    tri: colonnes.some((c) => c.key === cle) ? `${cle}:${sens === 'desc' ? 'desc' : 'asc'}` : '',
+    region: texte(b.region), zone: texte(b.zone), prestataire: texte(b.prestataire), energie: texte(b.energie),
+  };
+}
+
 /** Minuscules sans accents : « lome » trouve « Lomé ». */
 const plat = (v: unknown) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

@@ -1,4 +1,4 @@
-import { alertesDe, colonnesPermises, filtrer, LigneParc, lireFiltres, passeFiltre, trier, Valeur } from './vueParc.service';
+import { alertesDe, colonnesPermises, filtrer, LigneParc, lireFiltres, normaliserEtat, passeFiltre, trier, Valeur } from './vueParc.service';
 
 jest.mock('../config/database', () => ({ prisma: {} }));
 
@@ -99,5 +99,21 @@ describe('alertesDe', () => {
   it('priorité critique : rouge sur stock, autonomie et rupture', () => {
     const a = alertesDe({ joursSansVisite: 1 }, 'CRITIQUE', s, MAINTENANT);
     expect([a.stockEstime, a.autonomie, a.dateRupture]).toEqual(['rouge', 'rouge', 'rouge']);
+  });
+});
+
+describe('normaliserEtat (vue enregistrée)', () => {
+  it('garde les choix valides, dans l\'ordre du catalogue', () => {
+    expect(normaliserEtat({ cols: 'autonomie,region,nom', f: 'autonomie~max~14|gardien~oui~', tri: 'dateRupture:desc', region: ' Kara ' }, admin))
+      .toEqual({ cols: 'region,autonomie', f: 'autonomie~max~14|gardien~oui~', tri: 'dateRupture:desc', region: 'Kara', zone: '', prestataire: '', energie: '' });
+  });
+  it('retire ce que l\'auteur ne peut pas voir', () => {
+    const e = normaliserEtat({ cols: 'code,region', f: 'code~contient~TG|autonomie~max~5', tri: 'code:asc' }, colonnesPermises('MANAGER', false));
+    expect(e).toMatchObject({ cols: 'region', f: 'autonomie~max~5', tri: '' });
+  });
+  it('contenu illisible : état vide, jamais une exception', () => {
+    for (const x of [null, 'abc', 3, { cols: 4, f: {}, tri: [] }]) {
+      expect(normaliserEtat(x, admin)).toEqual({ cols: '', f: '', tri: '', region: '', zone: '', prestataire: '', energie: '' });
+    }
   });
 });

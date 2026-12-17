@@ -33,6 +33,7 @@ import * as lotsCtrl from '../controllers/lots.controller';
 import * as tachesCtrl from '../controllers/taches.controller';
 import * as configCtrl from '../controllers/config.controller';
 import * as vueParcCtrl from '../controllers/vueParc.controller';
+import * as vuesParcCtrl from '../controllers/vuesParc.controller';
 import * as carburantCtrl from '../controllers/carburantLogistique.controller';
 import * as refTransportCtrl from '../controllers/referentielTransport.controller';
 import * as mouvementsCtrl from '../controllers/mouvementsCarburant.controller';
@@ -464,6 +465,11 @@ router.get('/rapports/reapprovisionnement/export/:format(xlsx|pdf)', rbac(['MANA
 // (colonnes d'approvisionnement et de contrôle des saisies retirées).
 router.get('/rapports/vue-parc', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vueParcCtrl.getVueParc);
 router.get('/rapports/vue-parc/export/:format(xlsx|pdf)', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vueParcCtrl.exportVueParc);
+// Vues enregistrées : chacun gère les siennes ; partagée = lue par la même société.
+router.get('/rapports/vue-parc/vues', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vuesParcCtrl.listVues);
+router.post('/rapports/vue-parc/vues', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vuesParcCtrl.createVue);
+router.put('/rapports/vue-parc/vues/:id', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vuesParcCtrl.updateVue);
+router.delete('/rapports/vue-parc/vues/:id', rbac(['SUPERVISEUR', 'MANAGER', 'ADMIN', 'DIRECTION']), vuesParcCtrl.deleteVue);
 router.get('/rapports/stocks-mensuels', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR', 'DIRECTION']), carburantCtrl.getStocksMensuels);
 router.get('/rapports/stocks-mensuels/export/:format(xlsx|pdf)', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR', 'DIRECTION']), carburantCtrl.exportStocksMensuels);
 router.get('/rapports/anomalies-conso', rbac(['MANAGER', 'ADMIN', 'SUPERVISEUR']), carburantCtrl.getAnomaliesConso);
