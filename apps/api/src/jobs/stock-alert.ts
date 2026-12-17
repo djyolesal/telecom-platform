@@ -1,10 +1,8 @@
 import { prisma } from '../config/database';
 import { L_NIVEAU_STOCK, libelle } from '../utils/libelles';
-import { calculerStockSite } from '../utils/calculator';
-import { geParams } from '../services/settings.service';
 import { notificationService } from '../services/notifications.service';
 import { logger } from '../utils/logger';
-import { stockEtDates } from '../services/stockCourant.service';
+import { etatsCarburant } from '../services/stockSite.service';
 
 /**
  * Vérifie le stock de carburant de chaque site et notifie les superviseurs
@@ -14,18 +12,21 @@ import { stockEtDates } from '../services/stockCourant.service';
 export async function stockAlertJob(): Promise<void> {
   const sites = await prisma.site.findMany({ where: { isActive: true } });
 
-  // Même stock que la page « Stock carburant » et le tableau de bord (source
-  // unique) : dernière mesure - relevé ou jauge après livraison - + dépotages
-  // et mouvements postérieurs. Ce job en gardait une copie qui ignorait les
-  // jauges de dépotage et les transferts.
-  const { stock: stockMap } = await stockEtDates();
+  // Même état que « Stock carburant » et le tableau de bord (source unique) :
+  // niveau jugé sur le stock ESTIMÉ ce matin, pas sur la dernière jauge.
+  const etats = await etatsCarburant(sites);
 
   const alertes = sites
-    // Un site JAMAIS relevé (aucun stock connu) ne doit pas générer un faux
-    // « VIDE » quotidien : on ne l'évalue que si une mesure de cuve existe.
-    .filter((site) => stockMap.has(site.id))
-    .map((site) => ({ site, stock: calculerStockSite(site, { volumeGasoilLitres: stockMap.get(site.id)! }, geParams()) }))
-    .filter(({ stock }) => ['CRITIQUE', 'VIDE'].includes(stock.niveauAlerte));
+    // Un site JAMAIS relevé est « NA » : pas de faux « VIDE » quotidien.
+    .map((site) => ({ site, stock: etats.get(site.id)! }))
+    .filter(({ stock }) => ['CRITIQUE', 'VIDE'].includes(stock.niveauAlerte))
+    // Le texte est coupé à 250 caractères : les plus courtes autonomies d'abord.
+    .sort((a, b) => (a.stock.autonomieJours ?? Infinity) - (b.stock.autonomieJours ?? Infinity)
+      || a.stock.stockLitres - b.stock.stockLitres);
+
+  // Personne n'a VU la cuve vide si le niveau est déduit de la consommation.
+  const niveau = (s: (typeof alertes)[number]['stock']) =>
+    libelle(L_NIVEAU_STOCK, s.niveauAlerte) + (s.estime && s.stockLitres < (s.stockConnu ?? 0) ? ', estimé' : '');
 
   if (!alertes.length) {
     logger.info('[stock-alert] Aucun site en alerte');
@@ -55,7 +56,7 @@ export async function stockAlertJob(): Promise<void> {
     await notificationService.sendToRoleInRegion('SUPERVISEUR', region, {
       type: 'STOCK_ALERT',
       title: `⛽ ${list.length} site(s) en alerte carburant - ${region}`,
-      body: list.map((a) => `${a.site.nom} (${libelle(L_NIVEAU_STOCK, a.stock.niveauAlerte)})`).join(', ').slice(0, 250),
+      body: list.map((a) => `${a.site.nom} (${niveau(a.stock)})`).join(', ').slice(0, 250),
       data: { kind: 'stock_alert', region },
     });
   }

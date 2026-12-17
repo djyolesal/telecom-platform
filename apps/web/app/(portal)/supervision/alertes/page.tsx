@@ -49,14 +49,14 @@ export default function AlertesPage() {
             <EmptyState title="Aucune alerte carburant" />
           ) : (
             <div className="space-y-2">
-              {sitesAlerte.map((s: { siteId: string; code: string; nom: string; region: string; stockLitres: number; autonomieJours: number | null; niveauAlerte: string }) => (
+              {sitesAlerte.map((s: { siteId: string; code: string; nom: string; region: string; stockLitres: number; estime: boolean; autonomieJours: number | null; niveauAlerte: string }) => (
                 <button key={s.siteId} onClick={() => router.push(`/sites/${s.siteId}`)} className="w-full text-left bg-white rounded-xl border border-gray-100 p-3 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-gray-800 text-sm">{s.nom}</span>
                     <NiveauStockBadge value={s.niveauAlerte} />
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {s.region} · {fmtNumber(s.stockLitres)} L {s.autonomieJours != null && `· autonomie ${s.autonomieJours} j`}
+                    {s.region} · {fmtNumber(Math.round(s.stockLitres))} L{s.estime ? ' estimés' : ''} {s.autonomieJours != null && `· autonomie ${s.autonomieJours} j`}
                   </p>
                 </button>
               ))}

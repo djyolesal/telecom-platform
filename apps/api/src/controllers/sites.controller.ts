@@ -9,6 +9,7 @@ import { paginate } from '../utils/paginator';
 import { triListe } from '../utils/triListe';
 import { auditLog } from '../services/audit.service';
 import { cacheService } from '../services/cache.service';
+import { etatsCarburant } from '../services/stockSite.service';
 import { calculerStockSite } from '../utils/calculator';
 import { geParams, getNum, typesLiaison } from '../services/settings.service';
 import { forecastSites } from '../services/replenishment.service';
@@ -1192,13 +1193,11 @@ export async function getSiteStock(req: Request, res: Response, next: NextFuncti
     const site = await prisma.site.findUnique({ where: { id: req.params.id } });
     if (!site) throw new AppError('Site introuvable', 404);
 
-    const dernierReleve = await prisma.releveEnergie.findFirst({
-      where: { siteId: req.params.id, source: 'GE' },
-      orderBy: { dateReleve: 'desc' },
-    });
-
-    const stock = calculerStockSite(site, dernierReleve, geParams());
-    res.json({ success: true, data: stock });
+    // Même état que « Stock carburant ». Cette route ne lisait que le dernier
+    // relevé : elle ignorait les livraisons, et affichait 0 L quand ce relevé
+    // ne portait pas de niveau de cuve.
+    const etat = (await etatsCarburant([site])).get(site.id)!;
+    res.json({ success: true, data: etat });
   } catch (err) { next(err); }
 }
 

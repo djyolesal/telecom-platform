@@ -3,8 +3,7 @@ import { startOfMonth, endOfMonth, subMonths, addMonths, format } from 'date-fns
 import { prisma } from '../config/database';
 import { SITES_AVEC_CARBURANT, SITES_SANS_CARBURANT } from '../utils/perimetreCarburant';
 import { auditLog } from '../services/audit.service';
-import { calculerStockSite } from '../utils/calculator';
-import { geParams, getNum, dateReferenceTaches } from '../services/settings.service';
+import { getNum, dateReferenceTaches } from '../services/settings.service';
 import { generateMonthlyReportPdf, MonthlyReportData } from '../services/pdf.service';
 import { computeManquants } from '../services/manquants.service';
 import { calculerDuParSite, tachesCataloguePassif, StatutTacheMois } from '../services/conformiteTaches.service';
@@ -21,18 +20,10 @@ import { sendEmail } from '../services/email.service';
 import { AppError } from '../utils/AppError';
 import { sitePerimetre, isRestreint, estPrestataire } from '../utils/perimetre';
 import { sourcesForConfig, libellePowerConfig, libelleStatutGE } from '../utils/energy';
-import { stockCourantParSite, stockEtDates } from '../services/stockCourant.service';
+import { etatsCarburant } from '../services/stockSite.service';
 import { bucketsHoraires, compterParHeure, niveauAgitation } from '../utils/pouls';
 import { anomaliesCarburantParSite } from '../services/anomaliesCarburantSite.service';
 import { verdictPertes } from '../services/verdictPertes.service';
-
-/**
- * Stock par site — délégué à la SOURCE UNIQUE (relevé + dépotages postérieurs).
- * Cette fonction ne lisait que les relevés : un site livré après son dernier
- * relevé restait affiché « critique » ici alors que le job d'alerte et le
- * réappro le considéraient servi.
- */
-const dernierStockParSite = stockCourantParSite;
 
 // ── Dashboard principal ──────────────────────────────────────
 export async function getDashboard(req: Request, res: Response, next: NextFunction) {
@@ -50,20 +41,19 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
     const siteScope: Record<string, unknown> = { ...(region ? { region } : {}), ...perimetre };
     const siteWhere: Record<string, unknown> = { isActive: true, ...siteScope };
 
-    const [sites, incidentsOuverts, incidentsCritiques, stockMap] = await Promise.all([
+    const [sites, incidentsOuverts, incidentsCritiques] = await Promise.all([
       prisma.site.findMany({ where: siteWhere }),
       prisma.incident.count({ where: { statut: { in: ['OUVERT', 'EN_COURS'] }, site: siteScope } }),
       prisma.incident.count({ where: { statut: { in: ['OUVERT', 'EN_COURS'] }, severite: 'CRITIQUE', site: siteScope } }),
-      dernierStockParSite(),
     ]);
 
-    // Stock & autonomie par site
-    const stocks = sites.map((site) => {
-      const volume = stockMap.get(site.id) ?? 0;
-      return { site, stock: calculerStockSite(site, { volumeGasoilLitres: volume }, geParams()) };
-    });
+    // Stock & autonomie par site : même état que « Stock carburant » et que
+    // l'alerte de 8 h (un site jamais mesuré n'est pas compté comme vide).
+    const etats = await etatsCarburant(sites);
+    const stocks = sites.map((site) => ({ site, stock: etats.get(site.id)! }));
 
-    const stockTotalLitres = stocks.reduce((s, x) => s + x.stock.stockLitres, 0);
+    // Total sur le dernier stock CONNU : c'est celui du bilan conso & stock.
+    const stockTotalLitres = stocks.reduce((s, x) => s + (x.stock.stockConnu ?? 0), 0);
     const sitesCritiques = stocks.filter((x) => ['CRITIQUE', 'VIDE'].includes(x.stock.niveauAlerte)).length;
     const sitesFaibles = stocks.filter((x) => x.stock.niveauAlerte === 'FAIBLE').length;
     const sitesOk = stocks.filter((x) => x.stock.niveauAlerte === 'OK').length;
@@ -76,7 +66,7 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
 
     // Stock par région
     const parRegion: Record<string, number> = {};
-    stocks.forEach((x) => { parRegion[x.site.region] = (parRegion[x.site.region] || 0) + x.stock.stockLitres; });
+    stocks.forEach((x) => { parRegion[x.site.region] = (parRegion[x.site.region] || 0) + (x.stock.stockConnu ?? 0); });
     const stockParRegion = Object.entries(parRegion).map(([reg, stock]) => ({ region: reg, stock })).sort((a, b) => b.stock - a.stock);
 
     // Conso mensuelle 6 mois (GE vs CEET)
@@ -252,7 +242,7 @@ export async function getStockCarburant(req: Request, res: Response, next: NextF
       prisma.site.findMany({ where: { ...base, ...concerne }, orderBy: { code: 'asc' } }),
       prisma.site.count({ where: { ...base, ...horsPerimetre } }),
     ]);
-    const { stock: stockMap, dates: datesStock } = await stockEtDates();
+    const etats = await etatsCarburant(sites);
     // Au-delà de ce délai, la mesure ne dit plus l'état d'aujourd'hui : le
     // chiffre reste juste (c'est la dernière mesure connue), mais l'écran ne
     // doit pas laisser croire qu'il est frais.
@@ -263,17 +253,14 @@ export async function getStockCarburant(req: Request, res: Response, next: NextF
     const anomalies = await anomaliesCarburantParSite({ siteIds: sites.map((x) => x.id) });
 
     const data = sites.map((site) => {
-      // `null` et non `?? 0` : stockCourantParSite OMET volontairement les sites
-      // sans aucune mesure (« on ne suppose pas un stock nul »), et les
-      // réintroduire à 0 annulait précisément cette précaution.
-      const mesure = stockMap.has(site.id);
-      const stock = calculerStockSite(site, mesure ? { volumeGasoilLitres: stockMap.get(site.id)! } : null, geParams());
-      const dateStock = datesStock.get(site.id) ?? null;
+      // Autonomie et niveau sur le stock ESTIMÉ, comme « Réapprovisionnement » ;
+      // un site sans aucune mesure reste « non mesuré », jamais à 0.
+      const stock = etats.get(site.id)!;
+      const { dateStock } = stock;
       const ageJours = dateStock ? Math.floor((Date.now() - dateStock.getTime()) / 86_400_000) : null;
       return {
         siteId: site.id, code: site.code, nom: site.nom, region: site.region, statutGE: site.statutGE,
         ...stock,
-        dateStock,
         ageJours,
         perimee: ageJours != null && ageJours > seuilJours,
         saisiesSignalees: anomalies.get(site.id) ?? null,
@@ -285,7 +272,7 @@ export async function getStockCarburant(req: Request, res: Response, next: NextF
       // Sites MESURÉS seulement : additionner des zéros « inconnus » à des
       // niveaux réels donnait un total de parc qui ne pouvait pas correspondre
       // à celui du bilan conso & stock, lequel écarte les sites non mesurés.
-      totalLitres: data.reduce((s, x) => s + (x.mesure ? x.stockLitres : 0), 0),
+      totalLitres: data.reduce((s, x) => s + (x.stockConnu ?? 0), 0),
       nbSitesMesures: data.filter((x) => x.mesure).length,
       nbSites: data.length,
       totalLitresMois: data.reduce((s, x) => s + x.litresMois, 0),

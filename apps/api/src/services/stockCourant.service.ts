@@ -34,11 +34,6 @@ export async function datesStockParSite(): Promise<Map<string, Date>> {
   return dates;
 }
 
-export async function stockCourantParSite(): Promise<Map<string, number>> {
-  const { stock } = await stockEtDates();
-  return stock;
-}
-
 /** Un niveau de cuve connu à une date. */
 export interface PointStock { date: Date; litres: number }
 

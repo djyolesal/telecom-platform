@@ -20,7 +20,11 @@ interface SiteStock {
   code: string;
   nom: string;
   region: string;
+  /** Estimé aujourd'hui si `estime`, sinon dernier stock connu. */
   stockLitres: number;
+  estime: boolean;
+  /** Dernier stock connu : mesure, plus les livraisons et mouvements depuis. */
+  stockConnu: number | null;
   /** Faux = aucun relevé connu : « - », jamais « 0 L ». */
   mesure: boolean;
   /** Date du dernier événement qui a bougé ce stock (relevé ou livraison). */
@@ -64,28 +68,35 @@ export default function StockCarburantPage() {
     { key: 'code', header: 'Site', render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
     { key: 'region', header: 'Région' },
     {
-      key: 'stockLitres', header: 'Stock (L)', align: 'right',
+      key: 'stockLitres', header: 'Stock estimé (L)', align: 'right',
       render: (s) => s.mesure
-        ? fmtNumber(s.stockLitres)
+        ? (
+          <span title={s.estime ? 'Dernier stock connu, moins la consommation écoulée depuis' : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
+            {fmtNumber(Math.round(s.stockLitres))}
+            <span className="block whitespace-nowrap text-[11px] text-gray-400">
+              {s.estime ? `connu : ${fmtNumber(s.stockConnu)}` : 'dernier connu, non estimé'}
+            </span>
+          </span>
+        )
         : <span className="text-gray-300" title="Aucun relevé de cuve sur ce site : le stock est inconnu, pas nul.">-</span>,
     },
     {
       // LA FRAÎCHEUR FAIT PARTIE DU CHIFFRE. Un niveau relevé il y a six mois
       // reste la dernière mesure connue, mais ce n'est pas l'état du jour -
       // et c'est pourtant sur lui que reposent l'autonomie et l'alerte.
-      key: 'dateStock', header: 'Mesuré le', align: 'right',
+      key: 'dateStock', header: 'Connu le', align: 'right',
       render: (s) => !s.dateStock
         ? <span className="text-gray-300">-</span>
         : (
           <span className={`whitespace-nowrap text-xs ${s.perimee ? 'font-semibold text-amber-700' : 'text-gray-500'}`}
-            title={s.perimee ? 'Mesure trop ancienne : le stock affiché ne décrit plus l’état du jour.' : undefined}>
+            title={s.perimee ? 'Mesure trop ancienne : l’estimation est à vérifier sur place.' : undefined}>
             {fmtDate(s.dateStock)}{s.ageJours != null && <span className="ml-1 text-gray-400">({s.ageJours} j)</span>}
           </span>
         ),
     },
     { key: 'autonomieJours', header: 'Autonomie', align: 'right', render: (s) => (s.autonomieJours != null ? `${s.autonomieJours} j` : '-') },
-    // Théorique assumé : cette page lit la formule kVA (budget), pas la mesure.
-    // La conso MESURÉE par site est sur « Réapprovisionnement » avec sa source.
+    // Théorique assumé : budget mensuel (formule kVA). L'autonomie, elle, vient
+    // de la conso réelle du site, comme sur « Réapprovisionnement ».
     { key: 'litresMois', header: 'Conso/mois théorique (L)', align: 'right', render: (s) => fmtNumber(s.litresMois) },
     { key: 'coutMoisFCFA', header: 'Coût/mois', align: 'right', render: (s) => fmtFCFA(s.coutMoisFCFA) },
     { key: 'niveauAlerte', header: 'Niveau', align: 'center', render: (s) => <NiveauStockBadge value={s.niveauAlerte} /> },
@@ -119,7 +130,7 @@ export default function StockCarburantPage() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard title="Stock total" value={`${fmtNumber(Math.round((resume.totalLitres ?? 0) / 1000))}k L`}
+        <StatCard title="Dernier stock connu" value={`${fmtNumber(Math.round((resume.totalLitres ?? 0) / 1000))}k L`}
           subtitle={resume.nbSites
             ? `${resume.nbSitesMesures ?? 0} / ${resume.nbSites} mesurés${resume.nbSitesPerimes ? ` · ${resume.nbSitesPerimes} périmés` : ''}`
             : undefined}
@@ -139,6 +150,10 @@ export default function StockCarburantPage() {
           {resume.nbSitesHorsPerimetre} site(s) sans groupe électrogène ni cuve ne figurent pas ici : ils n&apos;ont pas de stock à suivre.
         </p>
       )}
+
+      <p className="mb-3 text-xs text-gray-500">
+        L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Même calcul que « Réapprovisionnement ».
+      </p>
 
       <FilterBar
         filters={[
