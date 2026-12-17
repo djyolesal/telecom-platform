@@ -1,4 +1,4 @@
-import { prioriteAppro, suggestTournees, SiteForecast } from './replenishment.service';
+import { prioriteAppro, sitesHorsTournees, suggestTournees, SiteForecast } from './replenishment.service';
 
 let seq = 0;
 function site(p: Partial<SiteForecast>): SiteForecast {
@@ -7,7 +7,7 @@ function site(p: Partial<SiteForecast>): SiteForecast {
     siteId: p.siteId ?? `s${seq}`, code: p.code ?? `S${seq}`, nom: p.nom ?? `Site ${seq}`,
     region: p.region ?? 'Maritime',
     latitude: p.latitude ?? null, longitude: p.longitude ?? null,
-    capaciteCuve: 10000, stockActuel: 0,
+    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0,
     consoJour: 100, consoTheoriqueJour: 100, tendance: 'STABLE', source: 'historique',
     derniereMesure: null, heuresGEJour: null,
     autonomieJours: 5, dateRupture: null, dateLivraisonCible: null, joursAvantLivraison: 5,
@@ -181,5 +181,30 @@ describe('prioriteAppro', () => {
   it('marge à 0 : plus de tranche urgente ; cuve vide critique', () => {
     expect(prioriteAppro(6.1, 6, 0)).toBe('A_PLANIFIER');
     expect(prioriteAppro(0, 6, 5)).toBe('CRITIQUE');
+  });
+});
+
+describe('tournées par pas de 1 000 L', () => {
+  const quantites = (t: ReturnType<typeof suggestTournees>) => t.flatMap((x) => x.sites.map((s) => s.quantite)).sort((a, b) => b - a);
+
+  it('arrondit chaque site au millier inférieur, totaux compris', () => {
+    const t = suggestTournees([site({ quantiteRecommandee: 2740 }), site({ quantiteRecommandee: 3999 }), site({ quantiteRecommandee: 1000 })], 10000, 1000);
+    expect(quantites(t)).toEqual([3000, 2000, 1000]);
+    expect(t[0].total).toBe(6000);
+  });
+
+  it('camion de capacité non ronde : parts multiples de 1 000, jamais au-delà du camion', () => {
+    const t = suggestTournees([site({ quantiteRecommandee: 20300 })], 16500, 1000);
+    expect(quantites(t)).toEqual([16000, 4000]);
+  });
+
+  it('besoin sous 1 000 L ou cuve non renseignée : hors tournée, mais signalé', () => {
+    const sites = [
+      site({ nom: 'Petit', quantiteRecommandee: 999 }),
+      site({ nom: 'Sans cuve', quantiteRecommandee: 5000, capaciteCuve: null }),
+      site({ nom: 'Plein', quantiteRecommandee: 0 }),
+    ];
+    expect(suggestTournees(sites, 10000, 1000)).toHaveLength(0);
+    expect(sitesHorsTournees(sites, 1000).map((h) => [h.nom, h.motif])).toEqual([['Petit', 'SOUS_PAS'], ['Sans cuve', 'SANS_CUVE']]);
   });
 });

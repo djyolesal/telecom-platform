@@ -41,7 +41,8 @@ const DEPENDANCE: Record<number, { label: string; classe: string; aide: string }
 };
 interface Anomalie { siteId: string; code: string; nom: string; region: string; consoReelleJour: number; consoTheoriqueJour: number; ecartPct: number; type: string; tendance: string; manquantAssocie: boolean; severite: string }
 interface Tournee { region: string; sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number }>; total: number; capacite: number; distanceKm: number; tauxRemplissage: number }
-interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; params: { horizonJours: number; capaciteCamion: number }; totaux: { nbSites: number; nbCritiques: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
+interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' }
+interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbCritiques: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
 interface BCOption { id: string; numero: string }
 
 export default function ReapprovisionnementPage() {
@@ -167,7 +168,24 @@ export default function ReapprovisionnementPage() {
             <span>≈ <b>{fmtNumber(t?.totalKm ?? 0)}</b> km au total</span>
             <span>remplissage moyen <b>{t?.tauxRemplissageMoyen ?? 0} %</b></span>
             <span className="text-xs text-gray-400">(regroupement par balayage géographique + 2-opt)</span>
+            {(data?.params.pasTourneeLitres ?? 0) > 1 && (
+              <span className="text-xs text-gray-400">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.</span>
+            )}
           </div>
+
+          {/* Un site à livrer absent des tournées doit se voir, surtout s'il est critique. */}
+          {(['SOUS_PAS', 'SANS_CUVE'] as const).map((motif) => {
+            const hors = (data?.horsTournees ?? []).filter((h) => h.motif === motif);
+            if (!hors.length) return null;
+            return (
+              <p key={motif} className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <b>{hors.length} site(s) hors tournée</b> - {motif === 'SOUS_PAS'
+                  ? `besoin inférieur à ${fmtNumber(data!.params.pasTourneeLitres)} L`
+                  : 'capacité de cuve non renseignée sur la fiche du site'} : {hors.map((h) =>
+                    `${h.nom} (${fmtNumber(h.quantite)} L${h.priorite === 'CRITIQUE' ? ', critique' : ''})`).join(', ')}
+              </p>
+            );
+          })}
 
           <div className="flex flex-wrap items-center gap-3 mb-4 rounded-lg bg-gray-50 border border-gray-200 p-3">
             <span className="text-sm font-medium text-gray-600">Pour créer les brouillons :</span>

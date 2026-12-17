@@ -58,6 +58,32 @@ export interface Tournee {
   tauxRemplissage: number;   // % de la capacité camion utilisée
 }
 
+const pasTournee = () => getNum('appro.pasTourneeLitres', 1000);
+
+/** Arrondi au multiple INFÉRIEUR du pas (pas ≤ 1 : litre près). */
+export function auPas(litres: number, pas: number): number {
+  return pas > 1 ? Math.floor(litres / pas) * pas : Math.round(litres);
+}
+
+/**
+ * Pourquoi un site à livrer n'entre dans aucune tournée : pas de capacité de
+ * cuve renseignée (le plan de livraison le refuserait), ou besoin inférieur à
+ * un pas de livraison. Null : il y entre, ou il n'a besoin de rien.
+ */
+function motifHorsTournee(f: SiteForecast, pas: number): 'SANS_CUVE' | 'SOUS_PAS' | null {
+  if (f.quantiteRecommandee <= 0) return null;
+  if (!(f.capaciteCuve != null && f.capaciteCuve > 0)) return 'SANS_CUVE';
+  return auPas(f.quantiteRecommandee, pas) <= 0 ? 'SOUS_PAS' : null;
+}
+
+/** Sites à livrer laissés hors des tournées, à montrer : un site critique ne doit pas disparaître en silence. */
+export function sitesHorsTournees(forecasts: SiteForecast[], pas = pasTournee()) {
+  return forecasts.flatMap((f) => {
+    const motif = motifHorsTournee(f, pas);
+    return motif ? [{ siteId: f.siteId, nom: f.nom, quantite: f.quantiteRecommandee, priorite: f.priorite, motif }] : [];
+  });
+}
+
 // Demande unitaire ≤ capacité camion (part d'un site, avec son n° de passage).
 type Demande = SiteForecast & { _part: number; _passage: number; _nbPassages: number };
 
@@ -65,15 +91,23 @@ type Demande = SiteForecast & { _part: number; _passage: number; _nbPassages: nu
  * Découpe chaque besoin en demandes livrables par UN camion : un site nécessitant
  * plus que la capacité génère plusieurs demandes (ex. 15 000 L / camion 10 000 →
  * 10 000 + 5 000). Le surplus n'est plus perdu — il part sur un autre passage.
+ *
+ * Quantités PAR PAS de `pas` litres (on livre par milliers), arrondies au pas
+ * INFÉRIEUR : le besoin remplit déjà la cuve, arrondir au-dessus la ferait
+ * déborder. Les sites ainsi écartés sont rendus par `sitesHorsTournees`.
  */
-function explodeDemandes(forecasts: SiteForecast[], capacite: number): Demande[] {
+function explodeDemandes(forecasts: SiteForecast[], capacite: number, pas: number): Demande[] {
   const out: Demande[] = [];
+  // Part maximale d'un camion, elle aussi multiple du pas (16 500 L → 16 000 L).
+  const partMax = auPas(capacite, pas) || capacite;
   for (const f of forecasts) {
-    if (f.quantiteRecommandee <= 0) continue;
-    const nb = Math.max(1, Math.ceil(f.quantiteRecommandee / capacite));
-    let reste = f.quantiteRecommandee;
+    if (motifHorsTournee(f, pas)) continue;
+    const besoin = auPas(f.quantiteRecommandee, pas);
+    if (besoin <= 0) continue;
+    const nb = Math.max(1, Math.ceil(besoin / partMax));
+    let reste = besoin;
     for (let i = 0; i < nb; i++) {
-      const part = Math.min(reste, capacite);
+      const part = Math.min(reste, partMax);
       reste -= part;
       out.push({ ...f, quantiteRecommandee: part, _part: part, _passage: i + 1, _nbPassages: nb });
     }
@@ -482,10 +516,10 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
  * camions (regroupement capacitaire par balayage angulaire « sweep ») et les
  * KILOMÈTRES (ordre intra-tournée par plus-proche-voisin puis amélioration 2-opt).
  */
-export function suggestTournees(forecasts: SiteForecast[], capacite = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES)): Tournee[] {
+export function suggestTournees(forecasts: SiteForecast[], capacite = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES), pas = pasTournee()): Tournee[] {
   // Découpe d'abord les besoins en demandes ≤ capacité (gros site = plusieurs
   // passages), PUIS regroupe — le surplus n'est plus jamais perdu.
-  const dus = explodeDemandes(forecasts, capacite);
+  const dus = explodeDemandes(forecasts, capacite, pas);
   const parRegion = new Map<string, Demande[]>();
   for (const f of dus) {
     const arr = parRegion.get(f.region) ?? [];

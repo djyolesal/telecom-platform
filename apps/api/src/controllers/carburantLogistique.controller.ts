@@ -22,7 +22,7 @@ import { rapprochementBc } from '../services/rapprochement.service';
 import { resoudreVehicule, resoudreChauffeur, depassementCiterne } from '../services/referentielTransport.service';
 import { nomUtilisable, statutJaugeage } from '../utils/referentielTransport';
 import { verrouSiteCarburant } from '../services/verrou.service';
-import { forecastSites, suggestTournees } from '../services/replenishment.service';
+import { forecastSites, sitesHorsTournees, suggestTournees } from '../services/replenishment.service';
 import { detectAnomalies, generateSynthese } from '../services/intelligence.service';
 import { getNum } from '../services/settings.service';
 import { clearMemo } from '../utils/memo';
@@ -1558,10 +1558,12 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
       data: {
         sites,
         tournees,
+        horsTournees: sitesHorsTournees(sites),
         params: {
           leadTimeJours: getNum('appro.leadTimeJours', env.APPRO_LEAD_TIME_JOURS),
           securiteJours: getNum('appro.securiteJours', env.APPRO_STOCK_SECURITE_JOURS),
           horizonJours: horizon ? parseInt(horizon) : getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS),
+          pasTourneeLitres: getNum('appro.pasTourneeLitres', 1000),
           capaciteCamion: getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES),
         },
         totaux: {
