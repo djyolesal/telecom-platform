@@ -7,7 +7,7 @@ function site(p: Partial<SiteForecast>): SiteForecast {
     siteId: p.siteId ?? `s${seq}`, code: p.code ?? `S${seq}`, nom: p.nom ?? `Site ${seq}`,
     region: p.region ?? 'Maritime',
     latitude: p.latitude ?? null, longitude: p.longitude ?? null,
-    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0,
+    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0, stockMesure: 0,
     consoJour: 100, consoTheoriqueJour: 100, tendance: 'STABLE', source: 'historique',
     derniereMesure: null, heuresGEJour: null,
     autonomieJours: 5, dateRupture: null, dateLivraisonCible: null, joursAvantLivraison: 5,

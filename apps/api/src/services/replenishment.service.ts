@@ -3,7 +3,8 @@ import { env } from '../config/env';
 import { calculerStockSite, litresMoisGE, litresParHeureGE } from '../utils/calculator';
 import { getNum, geParams } from './settings.service';
 import { memo } from '../utils/memo';
-import { depotageLite, stockDepuisMesure } from './stockCourant.service';
+import { depotageLite, estimerStockAu, stockDepuisMesure } from './stockCourant.service';
+import { mouvementsSignesParSite } from './mouvementsCarburant.service';
 
 const n = (v: unknown): number => (v == null ? 0 : Number(v));
 const DAY = 86_400_000;
@@ -12,7 +13,10 @@ export interface SiteForecast {
   siteId: string; code: string; nom: string; region: string;
   latitude: number | null; longitude: number | null;
   capaciteCuve: number | null;
+  /** Stock ESTIMÉ aujourd'hui : dernier stock connu moins la conso écoulée depuis. */
   stockActuel: number;
+  /** Dernier stock CONNU (mesure + livraisons et mouvements depuis), comme sur « Stock carburant ». */
+  stockMesure: number;
   consoJour: number;
   consoTheoriqueJour: number;       // attendu selon la config GE
   tendance: 'HAUSSE' | 'STABLE' | 'BAISSE';
@@ -23,6 +27,7 @@ export interface SiteForecast {
   derniereMesure: string | null;    // date de la dernière mesure de cuve, relevé ou jauge après livraison (ISO), ou null
   heuresGEJour: number | null;       // temps de marche estimé du GE (h/jour)
   autonomieJours: number | null;
+  /** Passée si la cuve a déjà dû se vider depuis la dernière mesure. */
   dateRupture: string | null;
   dateLivraisonCible: string | null;
   joursAvantLivraison: number | null;
@@ -398,6 +403,8 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     depotsBySite.set(d.siteId, arr);
   }
 
+  const mouvements = await mouvementsSignesParSite(ids, fenetre);
+
   const gp = geParams();
   const out: SiteForecast[] = [];
   for (const site of sites) {
@@ -411,17 +418,13 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       if (hist[i].volumeGasoilLitres != null) { dernier = hist[i]; break; }
     }
 
-    // Stock actuel = dernière MESURE (relevé ou jauge après un dépotage
+    // Dernier stock CONNU = dernière MESURE (relevé ou jauge après un dépotage
     // crédible) + dépotages POSTÉRIEURS : même règle que la page « Stock
     // carburant » (stockDepuisMesure). Sans mesure, on part des dépotages de
     // la fenêtre (meilleure estimation que 0).
-    const etat = stockDepuisMesure(
-      dernier ? { date: dernier.dateReleve, litres: n(dernier.volumeGasoilLitres) } : null,
-      (depotsBySite.get(site.id) ?? []).map(depotageLite),
-    );
-    const stockActuel = etat?.litres ?? 0;
-    // Vrai relevé de cuve (même 0 L) OU dépotage = donnée de niveau exploitable.
-    const aVuStock = etat != null;
+    const depotsSite = (depotsBySite.get(site.id) ?? []).map(depotageLite);
+    const releveCuve = dernier ? { date: dernier.dateReleve, litres: n(dernier.volumeGasoilLitres) } : null;
+    const etat = stockDepuisMesure(releveCuve, depotsSite);
 
     // Conso théorique = somme des GE actifs (multi-GE) ; sinon repli sur la puissance agrégée.
     const consoTheoriqueJour = (site.groupes.length
@@ -449,10 +452,22 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     if (consoJour <= 0) continue; // pas de GE / pas de conso → pas concerné
     // Aucune donnée de niveau (jamais de relevé de cuve ni de dépotage) → stock inconnu,
     // on ne peut pas prévoir. Un relevé mesurant 0 L, lui, reste classé (cuve vide réelle).
-    if (!aVuStock) continue;
+    if (!etat) continue;
+
+    // Stock ESTIMÉ aujourd'hui : le dernier stock connu, moins la conso écoulée
+    // depuis la mesure. L'autonomie et la date de rupture en découlent.
+    const depuisRef = [...depotsSite, ...(mouvements.get(site.id) ?? [])].filter((e) => e.date > etat.reference);
+    const stockMesure = etat.litres + (mouvements.get(site.id) ?? [])
+      .filter((m) => m.date > etat.reference).reduce((s, m) => s + m.litres, 0);
+    // Niveau AU JOUR de la référence (etat.litres compte déjà les livraisons suivantes).
+    const litresReference = etat.litres - depotsSite.filter((d) => d.date > etat.reference).reduce((s, d) => s + d.litres, 0);
+    const { litres: stockActuel, videDepuis } = estimerStockAu(
+      { date: etat.reference, litres: litresReference }, depuisRef, consoJour, new Date(now),
+    );
 
     const autonomieJours = Math.round((stockActuel / consoJour) * 10) / 10;
-    const dateRupture = now + autonomieJours * DAY;
+    // Cuve déjà vide selon l'estimation : la rupture est PASSÉE, à sa date.
+    const dateRupture = videDepuis ? videDepuis.getTime() : now + autonomieJours * DAY;
     const dateLivraison = dateRupture - leadSec * DAY;
 
     // Temps de marche du GE (h/jour) : mesuré si disponible, sinon dérivé du débit.
@@ -483,6 +498,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       longitude: site.longitude != null ? n(site.longitude) : null,
       capaciteCuve: capacite,
       stockActuel: Math.round(stockActuel),
+      stockMesure: Math.round(stockMesure),
       consoJour: Math.round(consoJour * 10) / 10,
       consoTheoriqueJour: Math.round(consoTheoriqueJour * 10) / 10,
       tendance,

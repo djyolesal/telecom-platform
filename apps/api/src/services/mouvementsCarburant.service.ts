@@ -83,6 +83,27 @@ export async function soldeMouvementsParSite(
   return out;
 }
 
+/** Mouvements VALIDÉS depuis une date, par site, volumes signés (entrée +, sortie -). */
+export async function mouvementsSignesParSite(
+  siteIds: string[], depuis: Date, db: Db = prisma,
+): Promise<Map<string, { date: Date; litres: number }[]>> {
+  const mvts = await db.mouvementCarburant.findMany({
+    where: {
+      siteId: { in: siteIds }, dateMouvement: { gte: depuis }, statut: 'VALIDE',
+      type: { in: ['TRANSFERT_SORTIE', 'TRANSFERT_ENTREE', 'PURGE'] },
+    },
+    select: { siteId: true, type: true, volumeLitres: true, dateMouvement: true },
+  });
+  const out = new Map<string, { date: Date; litres: number }[]>();
+  for (const m of mvts) {
+    if (!m.siteId) continue;
+    const arr = out.get(m.siteId) ?? [];
+    arr.push({ date: m.dateMouvement, litres: signeMouvement(m.type) * n(m.volumeLitres) });
+    out.set(m.siteId, arr);
+  }
+  return out;
+}
+
 /** Volume repris par le fournisseur sur un bon de commande (avoirs). */
 export async function avoirsBonCommande(bonCommandeId: string, db: Db = prisma): Promise<number> {
   const r = await db.mouvementCarburant.aggregate({

@@ -87,6 +87,52 @@ export function stockDepuisMesure(
   return { litres, reference: ref.date, dernierEvenement: dernier, mesure: true };
 }
 
+/**
+ * Stock ESTIMÉ à une date : la dernière mesure, MOINS la consommation écoulée
+ * depuis (fonction pure).
+ *
+ * `stockDepuisMesure` donne le dernier niveau CONNU. S'en servir comme d'un
+ * niveau d'aujourd'hui faisait compter l'autonomie à partir de maintenant :
+ * 1 000 L mesurés il y a 20 jours à 50 L/jour annonçaient une rupture dans
+ * 20 jours, sur une cuve sans doute déjà vide.
+ *
+ * Les entrées et sorties postérieures sont rejouées dans l'ordre, sans jamais
+ * descendre sous zéro : une cuve vide ne consomme plus, la livraison suivante
+ * repart de 0 et non d'un niveau négatif.
+ *
+ * `videDepuis` : date à laquelle la cuve a dû se vider, null s'il reste du stock.
+ */
+export function estimerStockAu(
+  depart: PointStock,
+  evenements: PointStock[],
+  consoJour: number,
+  maintenant: Date,
+): { litres: number; videDepuis: Date | null } {
+  let litres = Math.max(0, depart.litres);
+  let date = depart.date.getTime();
+  let videDepuis: Date | null = litres > 0 ? null : depart.date;
+  const avancer = (jusqua: number) => {
+    const jours = Math.max(0, jusqua - date) / 86_400_000;
+    if (litres > 0 && consoJour > 0) {
+      const tenue = litres / consoJour;
+      if (tenue <= jours) videDepuis = new Date(date + tenue * 86_400_000);
+      litres = Math.max(0, litres - consoJour * jours);
+    }
+    date = Math.max(date, jusqua);
+  };
+  const suite = evenements
+    .filter((e) => e.date > depart.date && e.date <= maintenant)
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  for (const e of suite) {
+    avancer(e.date.getTime());
+    litres = Math.max(0, litres + e.litres);
+    if (litres > 0) videDepuis = null;
+    else if (!videDepuis) videDepuis = e.date;
+  }
+  avancer(maintenant.getTime());
+  return { litres, videDepuis: litres > 0 ? null : videDepuis };
+}
+
 /** Dépotage tel que lu en base, converti pour stockDepuisMesure. */
 export function depotageLite(d: {
   dateDepotage: Date; volumeLitres: unknown; stockAvantLitres?: unknown; stockApresLitres?: unknown;
@@ -100,7 +146,11 @@ export function depotageLite(d: {
 }
 
 /** Stock ET date de l'événement le plus récent qui le fonde, en une passe. */
-export async function stockEtDates(): Promise<{ stock: Map<string, number>; dates: Map<string, Date> }> {
+export async function stockEtDates(): Promise<{
+  stock: Map<string, number>; dates: Map<string, Date>;
+  /** Date de la MESURE de départ ; absente si le site n'a que des livraisons. */
+  mesures: Map<string, Date>;
+}> {
   // `distinct` : une ligne par site au lieu de tout l'historique GE.
   const releves = await prisma.releveEnergie.findMany({
     where: { source: 'GE', volumeGasoilLitres: { not: null } },
@@ -128,11 +178,13 @@ export async function stockEtDates(): Promise<{ stock: Map<string, number>; date
   const stock = new Map<string, number>();
   const reference = new Map<string, Date>();
   const dates = new Map<string, Date>();
+  const mesures = new Map<string, Date>();
   for (const siteId of new Set([...releveParSite.keys(), ...depotsParSite.keys()])) {
     const r = stockDepuisMesure(releveParSite.get(siteId) ?? null, depotsParSite.get(siteId) ?? []);
     if (!r) continue;
     stock.set(siteId, r.litres);
     reference.set(siteId, r.reference);
+    if (r.mesure) mesures.set(siteId, r.reference);
     // La date publiée est celle du dernier ÉVÉNEMENT qui a bougé le stock -
     // relevé, jauge ou dépotage -, pas celle du seul relevé.
     dates.set(siteId, r.dernierEvenement);
@@ -145,5 +197,5 @@ export async function stockEtDates(): Promise<{ stock: Map<string, number>; date
   for (const [siteId, delta] of solde) {
     stock.set(siteId, (stock.get(siteId) ?? 0) + delta);
   }
-  return { stock, dates };
+  return { stock, dates, mesures };
 }

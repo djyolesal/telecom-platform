@@ -29,7 +29,7 @@ const SOURCES_CONSO: Record<string, { label: string; classe: string; aide: strin
   theorique:  { label: 'Théorique',  classe: 'bg-gray-200 text-gray-600',   aide: 'Formule kVA × facteur de charge - aucune mesure terrain disponible' },
 };
 
-interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number }
+interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number }
 
 // Dépendance au gasoil (ordre exploitant) : plus le rang est bas, plus la
 // panne sèche est grave — départage l'ordre à urgence temporelle égale.
@@ -87,7 +87,16 @@ export default function ReapprovisionnementPage() {
   const cols: Column<SiteForecast>[] = [
     { key: 'nom', header: 'Site', render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
     { key: 'region', header: 'Région' },
-    { key: 'stockActuel', header: 'Stock (L)', align: 'right', render: (s) => fmtNumber(s.stockActuel) },
+    // Stock ESTIMÉ aujourd'hui ; dessous, le dernier niveau connu et sa date,
+    // pour juger de ce que vaut l'estimation (une mesure ancienne pèse moins).
+    { key: 'stockActuel', header: 'Stock estimé (L)', align: 'right', render: (s) => (
+      <span title="Dernier stock connu, moins la consommation écoulée depuis">
+        {fmtNumber(s.stockActuel)}
+        <span className="block whitespace-nowrap text-[11px] text-gray-400">
+          {s.derniereMesure ? `${fmtNumber(s.stockMesure)} L le ${fmtDate(s.derniereMesure)}` : `${fmtNumber(s.stockMesure)} L livrés, jamais mesuré`}
+        </span>
+      </span>
+    ) },
     { key: 'consoJour', header: 'Conso/j (L)', align: 'right', render: (s) => fmtNumber(s.consoJour) },
     // La SOURCE du chiffre, en clair : un manager doit voir d'un coup d'œil si
     // la conso d'un site est MESURÉE (compteur horaire), déduite de l'historique,
@@ -102,6 +111,11 @@ export default function ReapprovisionnementPage() {
       return d ? <Badge className={d.classe}><span title={d.aide}>{d.label}</span></Badge> : '-';
     } },
     { key: 'autonomie', header: 'Autonomie', align: 'right', render: (s) => s.autonomieJours != null ? `${s.autonomieJours} j` : '-' },
+    { key: 'dateRupture', header: 'Rupture', render: (s) => {
+      if (!s.dateRupture) return '-';
+      const passee = new Date(s.dateRupture) <= new Date();
+      return <span className={passee ? 'font-medium text-red-600' : ''} title={passee ? 'D\'après la consommation, la cuve a déjà dû se vider : à vérifier sur place' : undefined}>{fmtDate(s.dateRupture)}</span>;
+    } },
     { key: 'livraison', header: 'À livrer le', render: (s) => s.dateLivraisonCible ? <span className={(s.joursAvantLivraison ?? 1) <= 0 ? 'text-red-600 font-medium' : ''}>{fmtDate(s.dateLivraisonCible)}</span> : '-' },
     { key: 'quantite', header: 'Quantité reco (L)', align: 'right', render: (s) => <span className="font-semibold text-gray-800">{fmtNumber(s.quantiteRecommandee)}</span> },
     { key: 'priorite', header: 'Priorité', align: 'center', render: (s) => <Badge className={PRIO_COLORS[s.priorite] || ''}>{PRIO_LABEL[s.priorite] || s.priorite}</Badge> },
@@ -158,7 +172,7 @@ export default function ReapprovisionnementPage() {
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
-            <p className="text-xs text-gray-400 mt-2">La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail.</p></>
+            <p className="text-xs text-gray-400 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail.</p></>
         : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi." />)}
 
       {tab === 'tournees' && (

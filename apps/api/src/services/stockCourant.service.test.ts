@@ -1,4 +1,4 @@
-import { stockDepuisMesure } from './stockCourant.service';
+import { estimerStockAu, stockDepuisMesure } from './stockCourant.service';
 
 /**
  * Stock courant d'un site : la mesure de départ est la plus récente entre le
@@ -57,5 +57,34 @@ describe('stockDepuisMesure', () => {
 
   it('un relevé à 0 L reste une mesure (cuve vide réelle)', () => {
     expect(stockDepuisMesure(releve(1, 0), [])).toEqual({ litres: 0, reference: j(1), dernierEvenement: j(1), mesure: true });
+  });
+});
+
+describe('estimerStockAu', () => {
+  it('retire la conso écoulée depuis la mesure', () => {
+    const r = estimerStockAu(releve(1, 1000), [], 50, j(11));
+    expect(r).toEqual({ litres: 500, videDepuis: null });
+  });
+
+  it('1 000 L mesurés il y a 25 jours à 50 L/j : cuve vide depuis 5 jours', () => {
+    const r = estimerStockAu(releve(1, 1000), [], 50, j(26));
+    expect(r.litres).toBe(0);
+    expect(r.videDepuis).toEqual(j(21));
+  });
+
+  it('une cuve vide ne descend pas sous zéro : la livraison suivante repart de 0', () => {
+    // Vide le 3 (100 L à 50 L/j), livrée de 1 000 L le 10, 5 jours de conso ensuite.
+    const r = estimerStockAu(releve(1, 100), [{ date: j(10), litres: 1000 }], 50, j(15));
+    expect(r).toEqual({ litres: 750, videDepuis: null });
+  });
+
+  it('une purge retire son volume, une mesure à 0 L est vide à sa date', () => {
+    expect(estimerStockAu(releve(1, 1000), [{ date: j(3), litres: -400 }], 50, j(5)).litres).toBe(400);
+    expect(estimerStockAu(releve(1, 0), [], 50, j(5))).toEqual({ litres: 0, videDepuis: j(1) });
+  });
+
+  it('ignore un événement antérieur à la mesure ou daté du futur', () => {
+    const r = estimerStockAu(releve(5, 1000), [{ date: j(2), litres: 999 }, { date: j(20), litres: 999 }], 100, j(7));
+    expect(r.litres).toBe(800);
   });
 });
