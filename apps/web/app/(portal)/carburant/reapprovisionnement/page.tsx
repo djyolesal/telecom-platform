@@ -116,7 +116,9 @@ export default function ReapprovisionnementPage() {
           <>
             <ExportButtons base="/rapports/reapprovisionnement/export"
               name="Sites à réapprovisionner"
-              query={region ? `region=${encodeURIComponent(region)}` : undefined} />
+              // Mêmes filtres que l'écran. Sans l'horizon, le serveur prenait
+              // celui des paramètres et le document ignorait le choix 7/14/30 j.
+              query={`horizon=${horizon}${region ? `&region=${encodeURIComponent(region)}` : ''}`} />
             <Button icon={Sparkles} loading={synthese.isPending} onClick={() => synthese.mutate()}>Synthèse intelligente</Button>
           </>
         }
