@@ -18,6 +18,7 @@ import {
   libelleLigne,
   modeleOuErreur,
   selectionLecture,
+  serialiser,
   serialiserLigne,
   valeursEnum,
 } from '../services/dbAdmin.service';
@@ -413,6 +414,21 @@ export async function supprimerLigne(req: Request, res: Response, next: NextFunc
 
 // ── Export ───────────────────────────────────────────────────
 
+/**
+ * Ligne pour le classeur : contrairement au JSON de l'écran, un décimal reste un
+ * NOMBRE et une date une DATE, sinon Excel les range en texte (ni somme, ni tri).
+ */
+function versCellules(ligne: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(ligne)) {
+    if (v instanceof Date) out[k] = v;
+    else if (typeof v === 'bigint') out[k] = Number.isSafeInteger(Number(v)) ? Number(v) : v.toString();
+    else if (v && typeof v === 'object' && 'toFixed' in v && Number.isFinite(Number(v))) out[k] = Number(v);
+    else out[k] = serialiser(v);
+  }
+  return out;
+}
+
 export async function exporterTable(req: Request, res: Response, next: NextFunction) {
   try {
     const modele = modeleOuErreur(req.params.modele);
@@ -442,7 +458,7 @@ export async function exporterTable(req: Request, res: Response, next: NextFunct
       [{
         name: modele.libelle.slice(0, 30),
         columns: colonnes.map((c) => ({ key: c.nom, header: c.nom, width: 22 })),
-        rows: lignes.map((l) => serialiserLigne(l)),
+        rows: lignes.map(versCellules),
       }],
       `Table ${modele.table} - ${lignes.length} ligne(s)${lignes.length === EXPORT_MAX ? ' (export plafonné)' : ''}`
     );

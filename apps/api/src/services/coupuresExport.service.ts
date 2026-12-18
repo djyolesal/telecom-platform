@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { formaterNombres } from '../utils/excel';
 
 /**
  * Classeur Excel « designé » de l'export des coupures réseau : une feuille
@@ -294,5 +295,8 @@ export function construireClasseurCoupures(opts: {
     if (inc && inc.value) inc.font = { size: 10, bold: true, color: { argb: NAVY } };
   });
 
+  // Synthèse mise en page à la main : chiffres formatés et « 12 % » en nombre.
+  const synthese = wb.getWorksheet('Synthèse');
+  if (synthese) formaterNombres(synthese);
   return wb;
 }

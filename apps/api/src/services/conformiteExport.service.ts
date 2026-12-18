@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { formaterNombres } from '../utils/excel';
 import PDFDocument from 'pdfkit';
 import { drawLogo } from './pdf.service';
 
@@ -229,6 +230,7 @@ export async function buildConformiteXlsx(d: DonneesConformite): Promise<Buffer>
     }
   }
 
+  formaterNombres(ws);
   const buffer = await wb.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }

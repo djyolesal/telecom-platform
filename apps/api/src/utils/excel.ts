@@ -19,6 +19,135 @@ const INK = 'FF2C3E50';
 const GRIS = 'FF6B7280';
 const BORDURE = 'FFE5E8EB';
 
+// ─── Typage des cellules ───────────────────────────────────────────────────
+// Les contrôleurs écrivent souvent des dates déjà mises en texte (« 05/10/2026
+// 11:30 ») ou des quantités avec leur unité (« 24 h », « 12 % ») : dans Excel,
+// ce sont des TEXTES, qu'on ne trie ni ne filtre ni n'additionne. On les rend
+// ici en vraies dates et en vrais nombres, sans toucher aux contrôleurs (le PDF
+// garde le texte tel quel).
+
+const FR_DATE = /^(\d{2})\/(\d{2})\/(\d{4})(?:(?:\s+à)?\s+(\d{2})[:h](\d{2})(?::(\d{2}))?)?$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+/** Nombre suivi d'une unité courte : « 1 234,5 L », « 24 h », « 12 % ». */
+const AVEC_UNITE = /^(-?\d{1,3}(?:[\u00a0\u202f ]\d{3})*(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?)\s?(%|h|j|min|L|kVA|kWh)$/;
+/** Années, mois, numéros d'ordre : jamais de séparateur de milliers (« 2 026 »). */
+const ENTETE_ENTIER_BRUT = /^(ann[ée]e|mois|trimestre|semaine|n°|no\b|num[ée]ro|rang)/i;
+const ENTETE_COORDONNEE = /^(lat|long)/i;
+
+/** Date d'après ses composants (heure de Lomé = UTC), ou null si incohérente. */
+function dateUTC(a: number, mo: number, j: number, h = 0, mi = 0, se = 0): Date | null {
+  const d = new Date(Date.UTC(a, mo - 1, j, h, mi, se));
+  return d.getUTCFullYear() === a && d.getUTCMonth() === mo - 1 && d.getUTCDate() === j && h < 24 && mi < 60 && se < 60 ? d : null;
+}
+
+/** « 05/10/2026 11:30:00 », « 2026-10-05 » ou ISO complet → Date ; sinon null. */
+export function lireDateTexte(v: string): Date | null {
+  const t = v.trim();
+  const fr = FR_DATE.exec(t);
+  if (fr) return dateUTC(+fr[3], +fr[2], +fr[1], +(fr[4] ?? 0), +(fr[5] ?? 0), +(fr[6] ?? 0));
+  const iso = ISO_DATE.exec(t);
+  if (!iso) return null;
+  if (iso[7]) {
+    const d = new Date(t);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return dateUTC(+iso[1], +iso[2], +iso[3], +(iso[4] ?? 0), +(iso[5] ?? 0), +(iso[6] ?? 0));
+}
+
+const decimales = (n: number) => {
+  const s = String(n);
+  if (s.includes('e')) return 2;
+  return s.includes('.') ? s.split('.')[1].length : 0;
+};
+const formatNombre = (dec: number, unite = '') =>
+  `#,##0${dec > 0 ? `.${'0'.repeat(dec)}` : ''}${unite ? `" ${unite}"` : ''}`;
+
+/**
+ * Donne à chaque cellule son vrai type et un format lisible : dates en date,
+ * quantités en nombre (séparateur de milliers, même nombre de décimales sur
+ * toute la colonne, alignés à droite). Les textes purement numériques (code,
+ * identifiant de nœud, fréquence) restent du texte : ce sont des libellés.
+ */
+export function typerColonne(ws: ExcelJS.Worksheet, col: number, derniereLigne: number): void {
+  const entete = String(ws.getRow(1).getCell(col).value ?? '');
+  const nombres: ExcelJS.Cell[] = [];
+  let nonVides = 0;
+  for (let r = 2; r <= derniereLigne; r++) {
+    const cell = ws.getRow(r).getCell(col);
+    let v = cell.value as unknown;
+    if (v == null || v === '') continue;
+    nonVides++;
+    // Decimal de Prisma (ou tout objet numérique) : un nombre, pas un texte.
+    if (typeof v === 'object' && !(v instanceof Date) && v !== null && 'toNumber' in v && typeof (v as { toNumber: unknown }).toNumber === 'function') {
+      v = (v as { toNumber: () => number }).toNumber();
+      cell.value = v as number;
+    }
+    if (typeof v === 'string') {
+      const d = lireDateTexte(v);
+      if (d) { cell.value = d; v = d; } else {
+        const u = AVEC_UNITE.exec(v.trim());
+        if (u) {
+          const n = Number(u[1].replace(/[\u00a0\u202f ]/g, '').replace(',', '.'));
+          if (Number.isFinite(n)) {
+            cell.value = n;
+            cell.numFmt = formatNombre(Math.min(decimales(n), 2), u[2]);
+            cell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
+            nombres.push(cell);
+            continue;
+          }
+        }
+      }
+    }
+    if (v instanceof Date) {
+      // Minuit pile = un jour sans heure : « 00:00 » n'y apprendrait rien.
+      cell.numFmt = v.getTime() % 86_400_000 === 0 ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm';
+    } else if (typeof v === 'number' && Number.isFinite(v)) {
+      nombres.push(cell);
+    }
+  }
+  if (!nombres.length) return;
+
+  const sansUnite = nombres.filter((c) => !c.numFmt || c.numFmt === 'General');
+  const dec = Math.min(2, Math.max(0, ...sansUnite.map((c) => decimales(c.value as number))));
+  const fmt = ENTETE_COORDONNEE.test(entete) ? '0.000000'
+    : ENTETE_ENTIER_BRUT.test(entete) && dec === 0 ? '0'
+      : formatNombre(dec);
+  for (const c of sansUnite) {
+    c.numFmt = fmt;
+    c.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
+  }
+  // Colonne surtout numérique : en-tête et « - » à droite aussi, la colonne reste alignée.
+  if (nombres.length * 2 >= nonVides) {
+    for (let r = 1; r <= derniereLigne; r++) {
+      const cell = ws.getRow(r).getCell(col);
+      if (typeof cell.value !== 'number') cell.alignment = { ...(cell.alignment ?? {}), vertical: 'middle', horizontal: 'right', indent: 1 };
+    }
+  }
+}
+
+/**
+ * Feuille MISE EN PAGE à la main (synthèse, tableau de bord) : pas de colonnes
+ * régulières, donc cellule par cellule. Un nombre sans format reçoit le
+ * séparateur de milliers ; « 12 % » ou « 24 h » devient un nombre qui garde son
+ * unité. L'alignement choisi par la mise en page est conservé.
+ */
+export function formaterNombres(ws: ExcelJS.Worksheet): void {
+  ws.eachRow((row) => row.eachCell((cell) => {
+    if (cell.isMerged && cell.master !== cell) return;
+    const v = cell.value;
+    if (typeof v === 'number' && Number.isFinite(v) && (!cell.numFmt || cell.numFmt === 'General')) {
+      cell.numFmt = formatNombre(Math.min(decimales(v), 2));
+    } else if (typeof v === 'string') {
+      const u = AVEC_UNITE.exec(v.trim());
+      if (!u) return;
+      const n = Number(u[1].replace(/[\u00a0\u202f ]/g, '').replace(',', '.'));
+      if (!Number.isFinite(n)) return;
+      cell.value = n;
+      cell.numFmt = formatNombre(Math.min(decimales(n), 2), u[2]);
+    }
+  }));
+}
+
 /**
  * Mise en forme commune d'une feuille de données : en-tête navy figé au
  * défilement + filtres automatiques, lignes zébrées, fines bordures.
@@ -54,12 +183,11 @@ function styliserFeuille(ws: ExcelJS.Worksheet, nbCols: number): void {
       if (typeof cell.value === 'string' && /^[=+\-@\t\r]/.test(cell.value)) {
         cell.value = `'${cell.value}`;
       }
-      // Une Date JS devient une VRAIE cellule date (triable/filtrable),
-      // affichée au format français — pas un texte.
-      // Minuit pile = un jour sans heure : « 00:00 » n'y apprendrait rien.
-      if (cell.value instanceof Date) cell.numFmt = cell.value.getTime() % 86_400_000 === 0 ? 'dd/mm/yyyy' : 'dd/mm/yyyy hh:mm';
     }
   }
+  // Après le style de base (qui aligne tout à gauche) : dates en date,
+  // nombres formatés et alignés à droite.
+  for (let c = 1; c <= nbCols; c++) typerColonne(ws, c, ws.rowCount);
 }
 
 /**

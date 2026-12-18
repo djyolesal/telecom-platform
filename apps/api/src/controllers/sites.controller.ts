@@ -847,6 +847,10 @@ export async function importSites(req: Request, res: Response, next: NextFunctio
     const cellText = (row: ExcelJS.Row, field: string): string => {
       const col = colByField[field];
       if (col == null) return '';
+      // Cellule date (export de la plateforme, ou fichier réenregistré par
+      // Excel) : son `.text` serait « Wed Jan 01 2014 … », illisible ensuite.
+      const v = row.getCell(col).value;
+      if (v instanceof Date) return v.toISOString().slice(0, 10);
       return String(row.getCell(col).text ?? '').trim();
     };
     const numOrNull = (v: string): number | null => (v === '' || Number.isNaN(Number(v)) ? null : Number(v));
