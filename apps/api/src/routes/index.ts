@@ -152,6 +152,7 @@ const NOC_ALLOW: RegExp[] = [
   /^\/zones-maintenance$/,             // zone + FME : qui appeler sur un site
   /^\/types-site(\/|$)/,
   /^\/types-incident$/,               // libellés des types (déclaration/lecture)
+  /^\/motifs-coupure$/,               // formulations proposées à la saisie d'une coupure (lecture ; l'édition reste sous /admin)
   /^\/prestataires$/,                  // liste seule : options du filtre prestataire (page Sites)
 ];
 router.use((req, _res, next) => {
