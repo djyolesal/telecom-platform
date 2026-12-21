@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, AlertTriangle, MapPin, Truck, Calendar, Camera, X, ClipboardList, User } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
@@ -145,7 +145,6 @@ export default function ManquantsPage() {
 
   const colsSite: Column<ParSite>[] = [
     { key: 'siteCode', header: 'Site', render: (s) => <span className="font-medium text-gray-800">{s.siteNom}</span> },
-    { key: 'siteNom', header: 'Nom', render: (s) => <span className="text-gray-600">{s.siteNom}</span> },
     { key: 'region', header: 'Région' },
     { key: 'prevu', header: 'Prévu (L)', align: 'right', render: (s) => fmtNumber(s.prevu) },
     { key: 'livre', header: 'Livré (L)', align: 'right', render: (s) => fmtNumber(s.livre) },
@@ -205,7 +204,7 @@ export default function ManquantsPage() {
         title="Suivi des manquants de livraison"
         subtitle={`Écart entre prévu et réellement livré · seuil de retard ${data?.seuilJours ?? 7} j`}
         backHref="/carburant/commandes"
-        actions={<ExportButtons base="/rapports/manquants-livraison/export" name="manquants-livraison" query={params || undefined} />}
+        actions={<MenuExport base="/rapports/manquants-livraison/export" name="manquants-livraison" query={params || undefined} />}
       />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-5">

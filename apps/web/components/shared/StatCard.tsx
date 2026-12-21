@@ -22,7 +22,7 @@ export function StatCard({
           {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
         </div>
         {Icon && (
-          <div className={cn('p-3 rounded-xl flex-shrink-0', color)}>
+          <div className={cn('hidden p-3 rounded-xl flex-shrink-0 sm:block', color)}>
             <Icon size={20} className="text-white" />
           </div>
         )}

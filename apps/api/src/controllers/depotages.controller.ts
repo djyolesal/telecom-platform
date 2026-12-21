@@ -853,7 +853,8 @@ export async function exportDepotages(req: Request, res: Response, next: NextFun
       take: EXPORT_MAX,
       orderBy: { dateDepotage: 'desc' },
       include: {
-        site: { select: { nom: true } },
+        site: { select: { nom: true, region: true } },
+        technicien: { select: { nom: true, prenom: true } },
         // Chauffeur et camion : l'écart de livraison est structurellement
         // imputable au transport, il doit pouvoir se lire par chauffeur.
         chauffeur: { select: { nom: true } },
@@ -875,8 +876,18 @@ export async function exportDepotages(req: Request, res: Response, next: NextFun
         { header: 'Stock après (L)', key: 'stockApres', width: 14 },
         { header: 'Fournisseur', key: 'fournisseur', width: 20 },
         { header: 'Bon livraison', key: 'bl', width: 18 },
+        { header: 'Référence', key: 'reference', width: 18 },
+        { header: 'Région', key: 'region', width: 14 },
+        { header: 'Technicien', key: 'technicien', width: 20 },
+        { header: 'Stock avant (L)', key: 'stockAvant', width: 14 },
+        { header: 'Coût total (FCFA)', key: 'coutTotal', width: 16 },
       ],
       rows: rows.map((d) => ({
+        reference: d.reference ?? '',
+        region: d.site?.region ?? '',
+        technicien: d.technicien ? `${d.technicien.prenom} ${d.technicien.nom}` : '',
+        stockAvant: d.stockAvantLitres != null ? Number(d.stockAvantLitres) : '',
+        coutTotal: d.coutTotal != null ? Number(d.coutTotal) : '',
         site: d.site?.nom ?? '',
         date: d.dateDepotage.toLocaleString('fr-FR'),
         chauffeur: d.chauffeur?.nom ?? d.nomChauffeur ?? '',

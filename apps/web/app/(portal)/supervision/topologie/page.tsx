@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { Button } from '@/components/shared/Button';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { couleurLiaison, useTypesLiaison } from '@/lib/liaisons';
 import { useDebounce } from '@/lib/hooks/useDebounce';
@@ -67,6 +67,8 @@ export default function TopologiePage() {
   const [vue, setVue] = useState<'graphe' | 'liste'>('graphe');
   const [showImport, setShowImport] = useState(false);
   const { data: session } = useSession();
+  // Mêmes rôles que la route d'export : pas de menu qui finit en refus.
+  const peutExporter = ['ADMIN', 'MANAGER', 'NOC'].includes((session?.user as { role?: string })?.role ?? '');
   const peutImporter = ['ADMIN', 'NOC'].includes((session?.user as { role?: string })?.role ?? '');
   const queryClient = useQueryClient();
   const { parCode: typesLiaisonParCode } = useTypesLiaison();
@@ -268,17 +270,12 @@ export default function TopologiePage() {
             </button>
           ))}
         </div>
-        {peutImporter && (
-          <button
-            type="button"
-            onClick={() => setShowImport(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <Upload size={15} /> Importer la topologie
-          </button>
-        )}
         {/* Excel ré-importable (colonnes site/parent/type) + PDF tabulaire. */}
-        <ExportButtons base="/sites/topologie/export" name="topologie" />
+        {peutExporter && (
+          <MenuExport base="/sites/topologie/export" name="topologie" imports={peutImporter
+            ? [{ icone: Upload, titre: 'Importer la topologie', detail: 'Le fichier Excel exporté, corrigé', onClick: () => setShowImport(true) }]
+            : undefined} />
+        )}
         <div className="ml-auto flex items-center gap-x-4 gap-y-1 text-xs text-gray-500">
           <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#C0392B]" /> En coupure</span>
           <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-[#E67E22]" /> Aval d'un site coupé</span>

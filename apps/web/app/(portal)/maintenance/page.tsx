@@ -6,11 +6,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Download, CalendarDays, Camera, FileText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile, downloadFileNommeParServeur } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
@@ -96,7 +96,7 @@ function MaintenancePageInner() {
   const colonnesOptionnelles = useColonnesOptionnelles<Maintenance>('maintenances');
 
   const columns: Column<Maintenance>[] = [
-    { key: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
+    { key: 'reference', exportKey: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
     { key: 'site', header: 'Site', render: (m) => <span className="font-medium text-gray-800">{m.site?.nom ?? '-'}</span> },
     {
       key: 'equipement',
@@ -133,8 +133,9 @@ function MaintenancePageInner() {
           <>
             <ButtonLink href="/maintenance/planning" variant="secondary" icon={CalendarDays}>Planning</ButtonLink>
             {roleExport === 'ADMIN' && equipeInterne && <RecueilPdfBouton type={type} prestataireId={prestataireId} prestataireOptions={prestataireOptions} />}
-            {roleExport !== 'TECHNICIEN' && <ExportButtons base="/maintenances/export" name="maintenances"
-              query={[type && `type=${type}`, statut && `statut=${statut}`, zone && `zone_id=${zone}`,
+            {roleExport !== 'TECHNICIEN' && <MenuExport nb={meta?.total} quoi={['maintenance', 'maintenances']} base="/maintenances/export" name="maintenances"
+              query={[type && `type=${type}`, statut && `statut=${statut}`, prestataireId && `prestataire_id=${prestataireId}`,
+                debouncedSearch && `search=${encodeURIComponent(debouncedSearch)}`, zone && `zone_id=${zone}`,
                 du && `date_debut=${du}`, au && `date_fin=${au}`, periode.date_champ && `date_champ=${periode.date_champ}`,
               ].filter(Boolean).join('&') || undefined} />}
             <ButtonLink href="/maintenance/nouveau" icon={Plus}>Planifier</ButtonLink>
@@ -181,7 +182,7 @@ function MaintenancePageInner() {
         <EmptyState title="Aucune maintenance" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} rowHref={(m) => `/maintenance/${m.id}`}
+          <DataTable compte={compteListe(meta, 'maintenance')} columns={columns} data={rows} rowHref={(m) => `/maintenance/${m.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />

@@ -50,6 +50,13 @@ const vueAppareil = <T extends { appareilId?: string | null }>(u: T) => {
   return { ...reste, appareilEmpreinte: empreinteAppareil(appareilId) };
 };
 
+/** Recherche texte de la liste, reprise par l'export. */
+const filtreRecherche = (search: string) => [
+  { nom: { contains: search, mode: 'insensitive' } },
+  { prenom: { contains: search, mode: 'insensitive' } },
+  { email: { contains: search, mode: 'insensitive' } },
+];
+
 export async function getUsers(req: Request, res: Response, next: NextFunction) {
   try {
     const { role, region, is_active, search, prestataire_id, page = '1', limit = '20' } = req.query as Record<string, string>;
@@ -65,11 +72,7 @@ export async function getUsers(req: Request, res: Response, next: NextFunction) 
     if (role) where.role = role;
     if (region) where.region = region;
     if (is_active != null) where.isActive = is_active === 'true';
-    if (search) where.OR = [
-      { nom: { contains: search, mode: 'insensitive' } },
-      { prenom: { contains: search, mode: 'insensitive' } },
-      { email: { contains: search, mode: 'insensitive' } },
-    ];
+    if (search) where.OR = filtreRecherche(search);
 
     const { data, meta } = await paginate(
       prisma.user,
@@ -227,7 +230,11 @@ function versionApp(u: { appVersion: string | null; appareilLabel: string | null
 
 export async function exportUsers(req: Request, res: Response, next: NextFunction) {
   try {
-    const users = await prisma.user.findMany({ take: EXPORT_MAX, orderBy: { nom: 'asc' }, select: SAFE_SELECT });
+    const { role, search } = req.query as Record<string, string>;
+    const where: Record<string, unknown> = {};
+    if (role) where.role = role;
+    if (search) where.OR = filtreRecherche(search);
+    const users = await prisma.user.findMany({ where, take: EXPORT_MAX, orderBy: { nom: 'asc' }, select: SAFE_SELECT });
     await auditLog(req.user!.id, 'EXPORT', 'users', undefined, { count: users.length }, req);
 
     const format = req.params.format || 'csv';
@@ -267,8 +274,10 @@ export async function exportUsers(req: Request, res: Response, next: NextFunctio
         { header: 'Version app', key: 'version', width: 16 },
         { header: 'Version vue le', key: 'versionLe', width: 18 },
         { header: 'Appareil lié', key: 'appareil', width: 28 },
+        { header: 'Prestataire', key: 'prestataire', width: 20 },
       ],
       rows: users.map((u) => ({
+        prestataire: u.prestataire?.nom ?? '',
         nom: u.nom,
         prenom: u.prenom,
         email: u.email,

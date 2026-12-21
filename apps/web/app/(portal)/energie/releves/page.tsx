@@ -5,11 +5,11 @@ import { useSession } from 'next-auth/react';
 import { Plus } from 'lucide-react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { ButtonLink } from '@/components/shared/Button';
@@ -150,11 +150,11 @@ function RelevesPageInner() {
     // → pas de tri serveur possible.
     { key: 'provenance', header: 'Provenance', sortable: false, render: (p) => <Badge className={PROVENANCE_COLOR[p.provenance ?? ''] || 'bg-gray-100 text-gray-600'}>{p.provenance ?? '-'}</Badge> },
     { key: 'technicien', header: 'Technicien', defaultHidden: true, render: (p) => p.technicien ?? '-' },
-    { key: 'jaugeLitres', header: 'Jauge cuve (L)', align: 'right', sortable: false, render: (p) => p.jaugeLitres != null ? fmtNumber(p.jaugeLitres) : '-' },
+    { key: 'jaugeLitres', exportKey: 'gasoil', header: 'Jauge cuve (L)', align: 'right', sortable: false, render: (p) => p.jaugeLitres != null ? fmtNumber(p.jaugeLitres) : '-' },
     { key: 'gasoilConsommeLitres', header: 'Gasoil conso (L)', align: 'right', render: (p) => p.gasoilConsommeLitres != null ? fmtNumber(p.gasoilConsommeLitres) : '-' },
     { key: 'indexGE', header: 'Index GE (h)', align: 'right', sortable: false, render: (p) => listeGE(p, 'index', '') },
     { key: 'marcheGE', header: 'Marche GE (h)', align: 'right', sortable: false, render: (p) => listeGE(p, 'marche', '') },
-    { key: 'indexCompteur', header: 'Index CEET', align: 'right', render: (p) => p.indexCompteur != null ? fmtNumber(p.indexCompteur) : '-' },
+    { key: 'indexCompteur', exportKey: 'index', header: 'Index CEET', align: 'right', render: (p) => p.indexCompteur != null ? fmtNumber(p.indexCompteur) : '-' },
     { key: 'consommationKwh', header: 'Conso (kWh)', align: 'right', render: (p) => p.consommationKwh != null ? fmtNumber(p.consommationKwh) : '-' },
     { key: 'puissanceKva', header: 'Solaire (kVA)', align: 'right', defaultHidden: true, render: (p) => p.puissanceKva != null ? fmtNumber(p.puissanceKva) : '-' },
   ];
@@ -175,7 +175,7 @@ function RelevesPageInner() {
         actions={
           <>
             {estAdmin && <ButtonLink href="/energie/releves/nouveau" icon={Plus}>Saisir un relevé hors application</ButtonLink>}
-            <ExportButtons base="/releves/export" name="releves" query={exportQuery || undefined} />
+            <MenuExport base="/releves/export" name="releves" query={exportQuery || undefined} />
           </>
         }
       />
@@ -208,7 +208,7 @@ function RelevesPageInner() {
         <EmptyState title="Aucun relevé" />
       ) : (
         <>
-          <DataTable columns={columns} data={passages} maxHeight="65vh" rowHref={(p) => `/energie/releves/${p.id}`}
+          <DataTable compte={compteListe(meta, 'relevé')} columns={columns} data={passages} maxHeight="65vh" rowHref={(p) => `/energie/releves/${p.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />

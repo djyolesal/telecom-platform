@@ -145,7 +145,13 @@ export async function exportActifs(req: Request, res: Response, next: NextFuncti
     // de ses sites (+ dépôt) - l'export contournait le filtre.
     const ids = await allowedSiteIds(req.user!.id);
     if (ids) actifs = actifs.filter((a) => !a.siteId || ids.has(a.siteId));
+    // Marque et recherche : mêmes règles que les filtres de l'écran.
+    const { marque, search } = req.query as Record<string, string>;
+    if (marque) actifs = actifs.filter((a) => (marque === '__SANS__' ? a.actifType === 'GE' && !a.marque : a.marque === marque));
+    const q = search?.trim().toLowerCase();
+    if (q) actifs = actifs.filter((a) => [a.libelle, a.numeroSerie, a.marque, a.site?.nom].some((v) => v?.toLowerCase().includes(q)));
     const LABELS: Record<string, string> = { EN_SERVICE: 'En service', EN_STOCK: 'Au dépôt', EN_TRANSIT: 'En transit', REFORME: 'Réformé' };
+    const CATEGORIES: Record<string, string> = { GE: 'Groupe électrogène', BATTERIE: 'Batterie', CLIMATISEUR: 'Climatiseur' };
     await sendTabular(res, req.params.format as 'xlsx' | 'pdf', 'parc-actifs', "Parc d'actifs", [{
       name: 'Parc',
       columns: [
@@ -158,8 +164,10 @@ export async function exportActifs(req: Request, res: Response, next: NextFuncti
         { header: 'Statut', key: 'statut', width: 12 },
         { header: 'Index heures (h)', key: 'index', width: 14 },
         { header: 'Vidange (h)', key: 'vidange', width: 12 },
+        { header: 'Catégorie', key: 'categorie', width: 18 },
       ],
       rows: actifs.map((a) => ({
+        categorie: CATEGORIES[a.actifType] ?? a.actifType,
         site: a.site ? a.site.nom : 'Dépôt',
         numero: a.numero ?? '',
         type: a.actifType === 'GE' ? (a.caracteristique ?? 'GE') : (a.libelle ?? a.categorie),

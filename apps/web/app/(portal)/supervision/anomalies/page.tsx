@@ -9,11 +9,11 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/shared/Button';
 import { Field, Textarea } from '@/components/shared/Form';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { fmtDateTime } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
 
@@ -172,7 +172,7 @@ function AnomaliesSaisieEcran() {
         title="Anomalies de saisie"
         subtitle="Valeurs relevées par les contrôles de vraisemblance, à justifier ou à corriger"
         backHref="/supervision/carte"
-        actions={<ExportButtons base="/anomalies-saisie/export" name="anomalies-saisie" query={filtresExport} />}
+        actions={<MenuExport nb={meta?.total} quoi={['anomalie', 'anomalies']} base="/anomalies-saisie/export" name="anomalies-saisie" query={filtresExport} />}
       />
 
       {aVerifier > 0 && (
@@ -205,7 +205,7 @@ function AnomaliesSaisieEcran() {
           />
         ) : (
           <>
-            <DataTable columns={columns} data={lignes} />
+            <DataTable compte={compteListe(meta, 'anomalie')} columns={columns} data={lignes} />
             <Pagination meta={meta} onChange={setPage} />
           </>
         )}

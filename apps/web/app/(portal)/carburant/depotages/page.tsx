@@ -8,11 +8,11 @@ import { Download, Camera } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { downloadFile } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { fmtNumber, fmtDate } from '@/lib/utils';
@@ -66,13 +66,13 @@ function DepotagesPageInner() {
   const colonnesOptionnelles = useColonnesOptionnelles<Depotage>('depotages');
 
   const columns: Column<Depotage>[] = [
-    { key: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
+    { key: 'reference', exportKey: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
     { key: 'site', header: 'Site', render: (d) => <span className="font-medium text-gray-800">{d.site?.nom ?? "-"}</span> },
     { key: 'dateDepotage', header: 'Date', render: (d) => fmtDate(d.dateDepotage) },
-    { key: 'volumeLitres', header: 'Volume (L)', align: 'right', render: (d) => fmtNumber(Number(d.volumeLitres)) },
+    { key: 'volumeLitres', exportKey: 'volume', header: 'Volume (L)', align: 'right', render: (d) => fmtNumber(Number(d.volumeLitres)) },
     { key: 'stockApresLitres', header: 'Stock après (L)', align: 'right', render: (d) => (d.stockApresLitres != null ? fmtNumber(Number(d.stockApresLitres)) : '-') },
     {
-      key: 'ecartLivraisonLitres',
+      key: 'ecartLivraisonLitres', exportKey: 'ecartLiv',
       header: 'Écart livr. (L)',
       align: 'right',
       render: (d) => {
@@ -106,7 +106,7 @@ function DepotagesPageInner() {
         actions={roleExport !== 'TECHNICIEN'
           // L'export suit la recherche et le filtre de site : un fichier qui
           // ignore ce que l'écran montre n'est pas le même document.
-          ? <ExportButtons base="/depotages/export" name="depotages"
+          ? <MenuExport nb={meta?.total} quoi={['dépotage', 'dépotages']} base="/depotages/export" name="depotages"
               query={[debounced ? `search=${encodeURIComponent(debounced)}` : '', siteId ? `site_id=${siteId}` : '']
                 .filter(Boolean).join('&')} />
           : undefined}
@@ -132,7 +132,7 @@ function DepotagesPageInner() {
         <EmptyState title="Aucun dépotage" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} maxHeight="65vh" rowHref={(d) => `/carburant/${d.id}`} />
+          <DataTable compte={compteListe(meta, 'dépotage')} columns={columns} data={rows} maxHeight="65vh" rowHref={(d) => `/carburant/${d.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

@@ -43,3 +43,6 @@ export const STATUT_INCIDENT_COLORS: Record<string, string> = {
   RESOLU: 'bg-green-100 text-green-700',
   CLOS: 'bg-gray-100 text-gray-600',
 };
+
+/** « 1 site », « 558 sites » ; pluriel à préciser quand il ne prend pas juste un s. */
+export const compter = (n: number, un: string, des = `${un}s`) => `${n.toLocaleString('fr-FR')} ${n > 1 ? des : un}`;

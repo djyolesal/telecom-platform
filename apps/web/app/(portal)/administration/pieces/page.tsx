@@ -10,7 +10,7 @@ import { Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Form';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { SaisiesHorsCatalogue } from './SaisiesHorsCatalogue';
 
 interface PieceRef {
@@ -78,7 +78,7 @@ export default function PiecesRefPage() {
         backHref="/administration"
         actions={
           <>
-            <ExportButtons base="/pieces-ref/export" name="catalogue-pieces-rechange" />
+            <MenuExport base="/pieces-ref/export" name="catalogue-pieces-rechange" />
             <Button variant="secondary" icon={Link2} loading={rapprocher.isPending} onClick={() => rapprocher.mutate()}>
               Rapprocher l&apos;historique
             </Button>

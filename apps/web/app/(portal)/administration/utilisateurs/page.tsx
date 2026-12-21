@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Download, Power, KeyRound, Pencil, X, SmartphoneNfc } from 'lucide-react';
+import { Plus, Power, KeyRound, Pencil, X, SmartphoneNfc, FileText } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
@@ -204,7 +204,7 @@ export default function UtilisateursPage() {
   // défilement horizontal existe mais reste invisible sur macOS) : tout ce qui
   // peut être long est TRONQUÉ avec l'infobulle qui porte la valeur complète.
   const columns: Column<User>[] = [
-    { key: 'nom', header: 'Nom', render: (u) => <span className="block max-w-[160px] truncate font-medium text-gray-800" title={`${u.prenom} ${u.nom}`}>{u.prenom} {u.nom}</span> },
+    { key: 'nom', exportKey: ['nom', 'prenom'], header: 'Nom', render: (u) => <span className="block max-w-[160px] truncate font-medium text-gray-800" title={`${u.prenom} ${u.nom}`}>{u.prenom} {u.nom}</span> },
     { key: 'email', header: 'Email', render: (u) => <span className="block max-w-[190px] truncate" title={u.email}>{u.email}</span> },
     { key: 'telephone', header: 'Téléphone', render: (u) => u.telephone ? <span className="tabular-nums">{u.telephone}</span> : <span className="text-gray-500" title="Sans numéro : ce compte ne recevra pas les SMS d'affectation">-</span> },
     { key: 'role', header: 'Rôle', render: (u) => ROLES.find((r) => r.value === u.role)?.label ?? u.role },
@@ -213,8 +213,8 @@ export default function UtilisateursPage() {
       return <span className="block max-w-[140px] truncate" title={libelle}>{libelle}</span>;
     } },
     { key: 'region', header: 'Région', render: (u) => u.region || '-' },
-    { key: 'isActive', header: 'Statut', render: (u) => <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{u.isActive ? 'Actif' : 'Inactif'}</Badge> },
-    { key: 'lastLoginAt', header: 'Dern. connexion', render: (u) => <span className="whitespace-nowrap text-xs">{fmtDateTime(u.lastLoginAt)}</span> },
+    { key: 'isActive', exportKey: 'actif', header: 'Statut', render: (u) => <Badge className={u.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}>{u.isActive ? 'Actif' : 'Inactif'}</Badge> },
+    { key: 'lastLoginAt', exportKey: 'connexion', header: 'Dern. connexion', render: (u) => <span className="whitespace-nowrap text-xs">{fmtDateTime(u.lastLoginAt)}</span> },
     {
       key: 'appareil', header: 'Appareil lié',
       // L'ÉTIQUETTE EST LE MODÈLE : deux « Samsung A14 » s'affichaient à
@@ -273,6 +273,8 @@ export default function UtilisateursPage() {
     },
   ];
 
+  const exportQuery = new URLSearchParams(Object.entries({ role, search: debounced }).filter(([, v]) => v)).toString() || undefined;
+
   return (
     <div>
       <PageHeader
@@ -280,10 +282,11 @@ export default function UtilisateursPage() {
         backHref="/administration"
         actions={
           <>
-            <button type="button" onClick={() => downloadFile('/users/export/csv', 'utilisateurs.csv')} className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-              <Download size={15} /> CSV
-            </button>
-            <ExportButtons base="/users/export" name="utilisateurs" />
+            <MenuExport base="/users/export" name="utilisateurs" query={exportQuery} nb={meta?.total} quoi={['utilisateur', 'utilisateurs']}
+              autres={[{
+                icone: FileText, titre: 'CSV', detail: 'Texte brut, pour un autre logiciel. Toutes les colonnes',
+                onClick: () => downloadFile(`/users/export/csv${exportQuery ? `?${exportQuery}` : ''}`, 'utilisateurs.csv'),
+              }]} />
             <Button icon={Plus} onClick={() => setShowModal(true)}>Nouvel utilisateur</Button>
           </>
         }
@@ -326,7 +329,7 @@ export default function UtilisateursPage() {
         <EmptyState title="Aucun utilisateur" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} />
+          <DataTable compte={compteListe(meta, 'utilisateur')} columns={columns} data={rows} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

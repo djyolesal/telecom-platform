@@ -21,6 +21,8 @@ export interface TabularSheet {
 /**
  * Sélection de colonnes à l'export : `?colonnes=cle1,cle2` (clés OU en-têtes)
  * restreint chaque feuille aux colonnes demandées, dans leur ordre d'origine.
+ * « Feuille::cle » ne vise que cette feuille : une même clé (« conso ») peut
+ * exister dans deux feuilles dont une seule correspond au tableau affiché.
  * Une feuille dont aucune colonne ne correspond garde toutes les siennes
  * (les exports multi-feuilles n'ont pas les mêmes colonnes partout).
  */
@@ -29,7 +31,7 @@ export function filtrerColonnes(sheets: TabularSheet[], colonnes: string | undef
   const keep = new Set(colonnes.split(',').map((x) => x.trim()).filter(Boolean));
   if (!keep.size) return sheets;
   return sheets.map((s) => {
-    const filtered = s.columns.filter((c) => keep.has(c.key) || keep.has(c.header));
+    const filtered = s.columns.filter((c) => keep.has(c.key) || keep.has(c.header) || keep.has(`${s.name}::${c.key}`));
     return filtered.length ? { ...s, columns: filtered } : s;
   });
 }

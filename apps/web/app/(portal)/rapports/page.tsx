@@ -28,7 +28,7 @@ const RAPPORTS: Array<{
   { href: '/rapports/empreinte-carbone', icon: Leaf, title: 'Empreinte carbone', desc: 'Émissions de CO₂ (gasoil GE, réseau CEET) et émissions évitées par le solaire, par mois, région et site.', internesSeulement: true },
   { href: '/rapports/arcep', icon: ShieldCheck, title: 'Conformité ARCEP (DR1/DR2)', desc: 'Seuils réglementaires : indisponibilités ≥ 1 h par mois (DR1) et durée par jour (DR2), station par station.' },
   { href: '/rapports/disponibilite-reseau', icon: WifiOff, title: 'Disponibilité réseau', desc: 'Coupures radio (NOC) : downtime par site, coupures en cours, part imputable à l\u2019énergie.' },
-  { href: '/incidents/kpis', icon: AlertTriangle, title: 'KPIs incidents', desc: 'MTTR, MTTI et taux de résolution.' },
+  { href: '/incidents/kpis', icon: AlertTriangle, title: 'Indicateurs des incidents', desc: 'MTTR, MTTI et taux de résolution.' },
 ];
 
 export default function RapportsHubPage() {

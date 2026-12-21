@@ -1,15 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Plus, Upload, X, CheckCircle2, AlertTriangle, WifiOff, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
@@ -78,7 +79,13 @@ const TechnoBadge = ({ t }: { t: string }) => (
   </span>
 );
 
+/** Le tableau de bord ouvre la page déjà filtrée (`?technos=SITE&heritees=1`) : Next exige une frontière Suspense. */
 export default function CoupuresReseauPage() {
+  return <Suspense fallback={<TableSkeleton cols={7} />}><CoupuresReseauPageInner /></Suspense>;
+}
+
+function CoupuresReseauPageInner() {
+  const adresse = useSearchParams();
   const { data: session } = useSession();
   const role = (session?.user as { role?: string })?.role;
   // Écriture réservée au NOC/manager/admin - les techniciens passent par les
@@ -97,16 +104,18 @@ export default function CoupuresReseauPage() {
 
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
+  // Le tableau de bord du NOC ouvre la page sur un site (`?search=`).
+  const [search, setSearch] = useState(adresse.get('search') ?? '');
   // Le NOC vit dans les coupures ACTIVES : la page s'ouvre dessus.
   const [statut, setStatut] = useState('EN_COURS');
   // Les héritées (aval d'une panne amont) noient la liste : masquées par
   // défaut, le badge « X impacté(s) » de la racine dit déjà l'ampleur.
-  const [avecHeritees, setAvecHeritees] = useState(false);
+  const [avecHeritees, setAvecHeritees] = useState(adresse.get('heritees') === '1');
   const [aQualifier, setAQualifier] = useState(false);
   // Filtre technologies MULTI (pastilles) : vide = toutes. OU entre cochées,
   // et « 2G » sort aussi les lignes combinées « 2G/4G ».
-  const [technosFiltre, setTechnosFiltre] = useState<Set<string>>(new Set());
+  const [technosFiltre, setTechnosFiltre] = useState<Set<string>>(
+    () => new Set((adresse.get('technos') ?? '').split(',').filter((t) => TECHNOS.some((x) => x.value === t))));
   const [typeAlarme, setTypeAlarme] = useState('');
   // Zone de maintenance (terrain) : la vue d'un FME sur SES sites.
   const [zone, setZone] = useState('');
@@ -350,7 +359,7 @@ export default function CoupuresReseauPage() {
         );
       },
     },
-    { key: 'downtimeMinutes', header: 'Indispo.', align: 'right', render: (c) => fmtDowntime(c.downtimeMinutes) },
+    { key: 'downtimeMinutes', exportKey: 'downtime', header: 'Indispo.', align: 'right', render: (c) => fmtDowntime(c.downtimeMinutes) },
     // Cellule vide sur une RACINE : surlignée en ambre — l'œil du NOC tombe
     // directement sur le champ à renseigner (une héritée hérite : jamais
     // surlignée). Le badge « à compléter » donne la liste, la cellule le lieu.
@@ -366,11 +375,11 @@ export default function CoupuresReseauPage() {
     { key: 'frequence', header: 'Fréquence', defaultHidden: true, render: (c) => c.frequence ?? '-' },
     { key: 'secteur', header: 'Secteur', defaultHidden: true, render: (c) => c.secteur ?? '-' },
     {
-      key: 'causeCategorie', header: 'Classement', defaultHidden: true,
+      key: 'causeCategorie', exportKey: 'categorie', header: 'Classement', defaultHidden: true,
       render: (c) => c.causeCategorie === 'ACTIF' ? 'Actif' : c.causeCategorie === 'PASSIF' ? 'Passif'
         : <span className={c.origine !== 'HERITEE' ? 'rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800' : undefined} title={c.origine !== 'HERITEE' ? 'Classement actif/passif à renseigner' : undefined}>-</span>,
     },
-    { key: 'actions', header: 'Actions effectuées', defaultHidden: true, render: (c) => c.actions
+    { key: 'actions', exportKey: 'actions', header: 'Actions effectuées', defaultHidden: true, render: (c) => c.actions
       ? <span className="text-gray-600">{c.actions}</span>
       : <span className={c.origine !== 'HERITEE' ? 'rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800' : 'text-gray-600'} title={c.origine !== 'HERITEE' ? 'Actions effectuées à renseigner' : undefined}>-</span> },
     { key: 'technicienContacte', header: 'Technicien contacté', defaultHidden: true, render: (c) => c.technicienContacte ?? '-' },
@@ -397,16 +406,13 @@ export default function CoupuresReseauPage() {
         subtitle="Indisponibilités radio (supervision NOC) : saisie et suivi"
         actions={
           <>
-            {peutImporterRole && stats?.importRapportActif && (
-              <button type="button" onClick={() => setShowImport(true)}
-                className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                <Upload size={15} /> Importer le rapport
-              </button>
-            )}
-            {peutEcrire && <Button icon={Plus} onClick={() => setShowCreate(true)}>Nouvelle coupure</Button>}
-            <ExportButtons base="/coupures-reseau/export"
+            <MenuExport base="/coupures-reseau/export"
               name={`Rapport de supervision${du || au ? ` du ${du || 'origine'} au ${au || 'ce jour'}` : ''}`}
-              query={exportQuery || undefined} />
+              query={exportQuery || undefined}
+              imports={peutImporterRole && stats?.importRapportActif
+                ? [{ icone: Upload, titre: 'Importer le rapport', detail: 'Rapport de supervision au format Excel', onClick: () => setShowImport(true) }]
+                : undefined} />
+            {peutEcrire && <Button icon={Plus} onClick={() => setShowCreate(true)}>Nouvelle coupure</Button>}
           </>
         }
       />
@@ -629,7 +635,7 @@ export default function CoupuresReseauPage() {
         : rows.length === 0 ? <EmptyState title="Aucune coupure" hint="Saisissez une coupure ou importez le rapport de supervision." />
         : (
           <>
-            <DataTable
+            <DataTable compte={compteListe(meta, 'coupure')}
               columns={columns} data={lignes} maxHeight="65vh"
               onRowClick={peutEcrire ? (c) => setEdition((c as LigneCoupure)._brut ?? c) : undefined}
               serverSort={tri} onServerSort={(s) => { setTri(s); setPage(1); }}

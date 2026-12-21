@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, EmptyState } from '@/components/shared/states';
 
 interface PointEvolution {
@@ -144,7 +144,7 @@ export default function ConformitePage() {
         subtitle="Tâches contractuelles dues par site (catalogue × fréquences) vs réalisées, par prestataire"
         backHref="/rapports"
         actions={
-          <ExportButtons base="/rapports/conformite/export"
+          <MenuExport base="/rapports/conformite/export"
             name={`Conformité maintenances ${MOIS[Number(mois)] ?? mois} ${annee}`}
             query={`annee=${annee}&mois=${mois}`} />
         }

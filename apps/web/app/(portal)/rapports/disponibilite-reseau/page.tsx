@@ -7,7 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { WifiOff, Activity, Zap, RadioTower, Thermometer } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
@@ -75,7 +75,7 @@ export default function DisponibiliteReseauPage() {
           : "Coupures radio (supervision NOC) : indisponibilité, sites touchés, répartition actif/passif et évaluation par prestataire"}
         backHref="/rapports"
         actions={pret
-          ? <ExportButtons base="/rapports/disponibilite-reseau/export"
+          ? <MenuExport base="/rapports/disponibilite-reseau/export"
               name={libre ? `disponibilite-reseau_du-${du}_au-${au}` : `disponibilite-reseau_${mois}-mois`}
               query={exportQuery || undefined} />
           : undefined}

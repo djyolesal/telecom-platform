@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ShieldCheck, ShieldAlert, CalendarRange, WifiOff } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { Select } from '@/components/shared/Form';
@@ -79,7 +79,7 @@ export default function ConformiteArcepPage() {
     { key: 'nom', header: 'Site', render: (l) => <span className="font-medium text-gray-800">{l.nom}</span> },
     { key: 'region', header: 'Région' },
     {
-      key: 'dr1', header: `DR1 (seuil ≤ ${data.seuils.dr1Max})`, align: 'center',
+      key: 'dr1', exportKey: 'dr1', header: `DR1 (seuil ≤ ${data.seuils.dr1Max})`, align: 'center',
       render: (l) => {
         const v = vue(l);
         return (
@@ -98,7 +98,7 @@ export default function ConformiteArcepPage() {
       },
     },
     {
-      key: 'joursDepassement', header: 'DR2 (jours > 3 h)', align: 'center',
+      key: 'joursDepassement', exportKey: 'jours', header: 'DR2 (jours > 3 h)', align: 'center',
       render: (l) => {
         const v = vue(l);
         return (
@@ -109,10 +109,10 @@ export default function ConformiteArcepPage() {
       },
     },
     {
-      key: 'pireJourMinutes', header: 'Plus longue coupure continue', align: 'right',
+      key: 'pireJourMinutes', exportKey: 'pireMin', header: 'Plus longue coupure continue', align: 'right',
       render: (l) => (vue(l).pireJour ? <span className="text-gray-700">{fmtMin(vue(l).pireJourMinutes)} <span className="text-xs text-gray-500">({vue(l).pireJour})</span></span> : '-'),
     },
-    { key: 'totalMinutes', header: 'Cumul du mois', align: 'right', render: (l) => <span className="text-gray-500">{vue(l).totalMinutes ? fmtMin(vue(l).totalMinutes) : '-'}</span> },
+    { key: 'totalMinutes', exportKey: 'total', header: 'Cumul du mois', align: 'right', render: (l) => <span className="text-gray-500">{vue(l).totalMinutes ? fmtMin(vue(l).totalMinutes) : '-'}</span> },
     {
       key: 'conforme', header: 'Verdict', align: 'center',
       render: (l) => (
@@ -137,7 +137,7 @@ export default function ConformiteArcepPage() {
         title="Conformité ARCEP (DR1 / DR2)"
         subtitle={`${MOIS_OPTIONS.find((o) => o.value === data.mois)?.label ?? data.mois}${data.zone ? ` · zone ${data.zone}` : ''} · détections automatiques comptées une fois prises en charge`}
         backHref="/rapports"
-        actions={<ExportButtons base="/rapports/conformite-arcep/export" name="conformite-arcep" query={`mois=${mois}${zone ? `&zone_id=${zone}` : ''}`} />}
+        actions={<MenuExport base="/rapports/conformite-arcep/export" name="conformite-arcep" query={`mois=${mois}${zone ? `&zone_id=${zone}` : ''}`} />}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">

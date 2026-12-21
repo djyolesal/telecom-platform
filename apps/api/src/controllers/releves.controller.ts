@@ -297,7 +297,10 @@ export async function exportReleves(req: Request, res: Response, next: NextFunct
       where,
       take: EXPORT_MAX,
       orderBy: { dateReleve: 'desc' },
-      include: { site: { select: { nom: true } }, maintenance: { select: { type: true, tachePreventiveKey: true } } },
+      include: {
+        site: { select: { nom: true } },
+        maintenance: { select: { type: true, tachePreventiveKey: true, technicien: { select: { nom: true, prenom: true } } } },
+      },
     });
 
     await auditLog(req.user!.id, 'EXPORT', 'releves', undefined, { count: rows.length }, req);
@@ -314,8 +317,10 @@ export async function exportReleves(req: Request, res: Response, next: NextFunct
         { header: 'Hauteur cuve (cm)', key: 'hauteurCuve', width: 16 },
         { header: 'Heures GE', key: 'heures', width: 10 },
         { header: 'Coût estimé', key: 'cout', width: 14 },
+        { header: 'Technicien', key: 'technicien', width: 20 },
       ],
       rows: rows.map((r) => ({
+        technicien: r.maintenance?.technicien ? `${r.maintenance.technicien.prenom} ${r.maintenance.technicien.nom}` : '',
         site: r.site?.nom ?? '',
         date: r.dateReleve.toLocaleString('fr-FR'),
         provenance: provenanceReleve(r.maintenance, r.origine),

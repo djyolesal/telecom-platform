@@ -42,10 +42,27 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
     const siteScope: Record<string, unknown> = { ...(region ? { region } : {}), ...perimetre };
     const siteWhere: Record<string, unknown> = { isActive: true, ...siteScope };
 
-    const [sites, incidentsOuverts, incidentsCritiques] = await Promise.all([
+    const [sites, incidentsOuverts, incidentsCritiques, coupes, critiquesOuverts] = await Promise.all([
       prisma.site.findMany({ where: siteWhere }),
       prisma.incident.count({ where: { statut: { in: ['OUVERT', 'EN_COURS'] }, site: siteScope } }),
       prisma.incident.count({ where: { statut: { in: ['OUVERT', 'EN_COURS'] }, severite: 'CRITIQUE', site: siteScope } }),
+      // Sites DISTINCTS coupés : la somme des lignes par prestataire compterait
+      // deux fois un site dont le lot a deux titulaires. Un compte prestataire
+      // ne voit pas les détections AUTO non prises en charge, comme sur la liste.
+      prisma.coupureReseau.findMany({
+        where: {
+          dateFin: null, technologie: 'SITE', site: siteWhere,
+          ...(me?.prestataireId ? { OR: [{ source: { not: 'OSS' as const } }, { priseEnChargePar: { not: null } }] } : {}),
+        },
+        select: { siteId: true },
+        distinct: ['siteId'],
+      }),
+      prisma.incident.findMany({
+        where: { statut: { in: ['OUVERT', 'EN_COURS'] }, severite: 'CRITIQUE', site: siteScope },
+        orderBy: { dateOuverture: 'desc' },
+        take: 5,
+        select: { id: true, type: true, dateOuverture: true, site: { select: { nom: true } } },
+      }),
     ]);
 
     // Stock & autonomie par site : même état que « Stock carburant » et que
@@ -55,9 +72,21 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
 
     // Total sur le dernier stock CONNU : c'est celui du bilan conso & stock.
     const stockTotalLitres = stocks.reduce((s, x) => s + (x.stock.stockConnu ?? 0), 0);
-    const sitesCritiques = stocks.filter((x) => ['CRITIQUE', 'VIDE'].includes(x.stock.niveauAlerte)).length;
-    const sitesFaibles = stocks.filter((x) => x.stock.niveauAlerte === 'FAIBLE').length;
-    const sitesOk = stocks.filter((x) => x.stock.niveauAlerte === 'OK').length;
+    const nbNiveau = (niveau: string) => stocks.filter((x) => x.stock.niveauAlerte === niveau).length;
+    const sitesVides = nbNiveau('VIDE');
+    const sitesFaibles = nbNiveau('FAIBLE');
+    const sitesOk = nbNiveau('OK');
+    // Vides ET critiques : le mobile lit ce total sous ce nom.
+    const sitesCritiques = sitesVides + nbNiveau('CRITIQUE');
+    // Les vides ont déjà leur compteur : ici, ceux qu'on peut encore livrer à temps.
+    const prochainesRuptures = stocks
+      .filter((x) => ['CRITIQUE', 'FAIBLE', 'OK'].includes(x.stock.niveauAlerte) && x.stock.autonomieJours != null)
+      .sort((a, b) => a.stock.autonomieJours! - b.stock.autonomieJours!)
+      .slice(0, 5)
+      .map((x) => ({
+        siteId: x.site.id, nom: x.site.nom, region: x.site.region,
+        stockLitres: Math.round(x.stock.stockLitres), autonomieJours: x.stock.autonomieJours, niveau: x.stock.niveauAlerte,
+      }));
     const autonomies = stocks.map((x) => x.stock.autonomieJours).filter((a): a is number => a != null).sort((a, b) => a - b);
     const autonomieMediane = autonomies.length ? autonomies[Math.floor(autonomies.length / 2)] : null;
 
@@ -109,8 +138,15 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
         incidentsOuverts,
         incidentsCritiques,
         sitesCritiques,
+        sitesVides,
         sitesFaibles,
         sitesOk,
+        sitesSansNiveau: sites.length - sitesCritiques - sitesFaibles - sitesOk,
+        sitesCoupes: coupes.length,
+        prochainesRuptures,
+        incidentsCritiquesOuverts: critiquesOuverts.map((i) => ({
+          id: i.id, siteNom: i.site?.nom ?? '', type: i.type, dateOuverture: i.dateOuverture,
+        })),
         stockTotalLitres,
         autonomieMediane,
         parPowerConfig,

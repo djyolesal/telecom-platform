@@ -7,7 +7,7 @@ import { AlertTriangle, Droplet, Truck, MapPin, Check, Sparkles, ShieldAlert } f
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
@@ -105,19 +105,19 @@ export default function ReapprovisionnementPage() {
       const src = SOURCES_CONSO[s.source] ?? SOURCES_CONSO.theorique;
       return <Badge className={src.classe}><span title={src.aide}>{src.label}</span></Badge>;
     } },
-    { key: 'tendance', header: 'Tend.', align: 'center', render: (s) => <span title={`Tendance ${s.tendance.toLowerCase()}`} className={s.tendance === 'HAUSSE' ? 'text-red-600' : s.tendance === 'BAISSE' ? 'text-green-700' : 'text-gray-500'}>{s.tendance === 'HAUSSE' ? '↗' : s.tendance === 'BAISSE' ? '↘' : '→'}</span> },
-    { key: 'dependance', header: 'Dépendance', align: 'center', render: (s) => {
+    { key: 'tendance', exportKey: 'tendance', header: 'Tend.', align: 'center', render: (s) => <span title={`Tendance ${s.tendance.toLowerCase()}`} className={s.tendance === 'HAUSSE' ? 'text-red-600' : s.tendance === 'BAISSE' ? 'text-green-700' : 'text-gray-500'}>{s.tendance === 'HAUSSE' ? '↗' : s.tendance === 'BAISSE' ? '↘' : '→'}</span> },
+    { key: 'dependance', exportKey: 'dependance', header: 'Dépendance', align: 'center', render: (s) => {
       const d = DEPENDANCE[s.rangEnergie ?? 3];
       return d ? <Badge className={d.classe}><span title={d.aide}>{d.label}</span></Badge> : '-';
     } },
-    { key: 'autonomie', header: 'Autonomie', align: 'right', render: (s) => s.autonomieJours != null ? `${s.autonomieJours} j` : '-' },
-    { key: 'dateRupture', header: 'Rupture', render: (s) => {
+    { key: 'autonomie', exportKey: 'autonomie', header: 'Autonomie', align: 'right', render: (s) => s.autonomieJours != null ? `${s.autonomieJours} j` : '-' },
+    { key: 'dateRupture', exportKey: 'rupture', header: 'Rupture', render: (s) => {
       if (!s.dateRupture) return '-';
       const passee = new Date(s.dateRupture) <= new Date();
       return <span className={passee ? 'font-medium text-red-600' : ''} title={passee ? 'D\'après la consommation, la cuve a déjà dû se vider : à vérifier sur place' : undefined}>{fmtDate(s.dateRupture)}</span>;
     } },
-    { key: 'livraison', header: 'À livrer le', render: (s) => s.dateLivraisonCible ? <span className={(s.joursAvantLivraison ?? 1) <= 0 ? 'text-red-600 font-medium' : ''}>{fmtDate(s.dateLivraisonCible)}</span> : '-' },
-    { key: 'quantite', header: 'Quantité reco (L)', align: 'right', render: (s) => <span className="font-semibold text-gray-800">{fmtNumber(s.quantiteRecommandee)}</span> },
+    { key: 'livraison', exportKey: 'cible', header: 'À livrer le', render: (s) => s.dateLivraisonCible ? <span className={(s.joursAvantLivraison ?? 1) <= 0 ? 'text-red-600 font-medium' : ''}>{fmtDate(s.dateLivraisonCible)}</span> : '-' },
+    { key: 'quantite', exportKey: 'quantite', header: 'Quantité reco (L)', align: 'right', render: (s) => <span className="font-semibold text-gray-800">{fmtNumber(s.quantiteRecommandee)}</span> },
     { key: 'priorite', header: 'Priorité', align: 'center', render: (s) => <Badge className={PRIO_COLORS[s.priorite] || ''}>{PRIO_LABEL[s.priorite] || s.priorite}</Badge> },
   ];
 
@@ -129,7 +129,7 @@ export default function ReapprovisionnementPage() {
         backHref="/carburant/commandes"
         actions={
           <>
-            <ExportButtons base="/rapports/reapprovisionnement/export"
+            <MenuExport base="/rapports/reapprovisionnement/export"
               name="Sites à réapprovisionner"
               // Mêmes filtres que l'écran. Sans l'horizon, le serveur prenait
               // celui des paramètres et le document ignorait le choix fait ici.

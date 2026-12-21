@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
+import { MenuFichier } from '@/components/shared/MenuFichier';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
@@ -274,13 +275,13 @@ function VueParc() {
         subtitle="Une ligne par site, avec les colonnes de votre choix"
         backHref="/rapports"
         actions={
-          <>
-            <button type="button" className={BOUTON} onClick={() => exporter('xlsx')}><Download size={15} /> Excel</button>
-            <button type="button" className={BOUTON} onClick={() => exporter('pdf')}
-              title={choisies.length > 12 ? 'Beaucoup de colonnes pour une page A4 : Excel sera plus lisible' : undefined}>
-              <FileText size={15} /> PDF
-            </button>
-          </>
+          <MenuFichier titre="Exporter cette vue" sousTitre="Colonnes, filtres et tri de l'écran" exports={[
+            { icone: Download, titre: 'Excel', detail: 'Pour trier et calculer', onClick: () => exporter('xlsx') },
+            {
+              icone: FileText, titre: 'PDF', onClick: () => exporter('pdf'),
+              detail: choisies.length > 12 ? 'Beaucoup de colonnes pour une page A4 : Excel sera plus lisible' : 'Pour imprimer ou transmettre',
+            },
+          ]} />
         }
       />
 

@@ -27,6 +27,13 @@ describe('filtrerColonnes (sélection de colonnes à l\'export)', () => {
     expect(out[0].columns.map((c) => c.key)).toEqual(['code']);
     expect(out[1].columns.map((c) => c.key)).toEqual(['volume']);
   });
+
+  it('« Feuille::cle » ne restreint que la feuille visée', () => {
+    const courbe = { ...sheet(['mois', 'conso']), name: 'Courbe' };
+    const out = filtrerColonnes([sheet(['nom', 'conso', 'cout']), courbe], 'Feuille::nom,Feuille::conso');
+    expect(out[0].columns.map((c) => c.key)).toEqual(['nom', 'conso']);
+    expect(out[1].columns.map((c) => c.key)).toEqual(['mois', 'conso']);
+  });
 });
 
 describe('code du site : réservé à l’administration', () => {

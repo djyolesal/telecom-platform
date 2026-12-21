@@ -50,5 +50,5 @@ const NIVEAU_STOCK: Record<string, string> = {
   NA: 'bg-gray-100 text-gray-500',
 };
 export function NiveauStockBadge({ value }: { value: string }) {
-  return <Badge className={NIVEAU_STOCK[value] || 'bg-gray-100 text-gray-600'}>{L_NIVEAU_STOCK[value] ?? value}</Badge>;
+  return <Badge className={`whitespace-nowrap ${NIVEAU_STOCK[value] || 'bg-gray-100 text-gray-600'}`}>{L_NIVEAU_STOCK[value] ?? value}</Badge>;
 }

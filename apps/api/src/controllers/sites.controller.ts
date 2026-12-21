@@ -126,6 +126,12 @@ const HEADER_ALIASES: Record<string, string> = {
  *     tags: [Sites]
  *     summary: Liste des sites avec filtres et pagination
  */
+/** Recherche texte de la liste, reprise par l'export. */
+const filtreRecherche = (search: string) => [
+  { nom: { contains: search, mode: 'insensitive' } },
+  { region: { contains: search, mode: 'insensitive' } },
+];
+
 export async function getSites(req: Request, res: Response, next: NextFunction) {
   try {
     const { region, statut_ge, power_config, power_configs, prestataire_id, type_site, zone_id, search, page = '1', limit = '20', sort = 'nom' } = req.query as Record<string, string>;
@@ -157,10 +163,7 @@ export async function getSites(req: Request, res: Response, next: NextFunction) 
     }
     // Le code du site n'est plus exposé dans l'interface : la recherche porte
     // sur le nom et la localisation, jamais sur le code.
-    if (search) where.OR = [
-      { nom: { contains: search, mode: 'insensitive' } },
-      { region: { contains: search, mode: 'insensitive' } },
-    ];
+    if (search) where.OR = filtreRecherche(search);
 
     // Périmètre prestataire : tout utilisateur rattaché à un prestataire
     // (technicien COMME superviseur) ne voit que les sites de ses lots.
@@ -1309,9 +1312,10 @@ export function prestatairesDuLot(
 
 export async function exportSites(req: Request, res: Response, next: NextFunction) {
   try {
-    const { region, statut_ge, power_config, power_configs, prestataire_id, zone_id } = req.query as Record<string, string>;
+    const { region, statut_ge, power_config, power_configs, prestataire_id, zone_id, search } = req.query as Record<string, string>;
     const where: Record<string, unknown> = { isActive: true };
     if (region) where.region = region;
+    if (search) where.OR = filtreRecherche(search);
     Object.assign(where, filtreZone(zone_id));
     if (statut_ge) where.statutGE = statut_ge;
     if (power_config) where.powerConfig = power_config;

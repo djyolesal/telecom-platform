@@ -2,13 +2,15 @@
 
 import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import { useState, useEffect } from 'react';
-import { useTypesIncident } from '@/lib/typesIncident';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { AlertTriangle, Fuel, X } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { Fuel, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { POWER_CONFIGS } from '@/lib/constants';
+import { ErrorState } from '@/components/shared/states';
+import { ATraiter, EtatDuParc } from './ATraiter';
 import { useSupervisionSocket, StockUpdatedEvent } from '@/lib/hooks/useSupervisionSocket';
 
 /** Vignette temps réel du dernier dépotage (photo + site + volume). */
@@ -39,70 +41,6 @@ function LiveDepotageCard({ e, onClose }: { e: StockUpdatedEvent; onClose: () =>
 
 
 /**
- * « Pouls du parc » : la Ligne de vie porte l'état du stock des sites —
- * battement positionné à la frontière saine → tension, jauge proportionnelle
- * OK / faible / critique. Clic → carte de supervision.
- */
-function PoulsParc({ ok, faible, critique, stockTotal, autonomie, sitesActifs }: {
-  ok: number; faible: number; critique: number; stockTotal: number; autonomie: number | null; sitesActifs: number;
-}) {
-  const router = useRouter();
-  const total = Math.max(1, ok + faible + critique);
-  const spikeX = 8 + 508 * Math.min(0.82, Math.max(0.12, ok / total));
-  const tail = critique > 0 ? '#F87171' : faible > 0 ? '#FFB020' : 'rgb(var(--accent-light))';
-
-  const stat = (value: string, label: string, color = 'text-white') => (
-    <div>
-      <p className={`text-xl font-extrabold leading-tight ${color}`}>{value}</p>
-      <p className="text-xs text-[#C6D5E4]">{label}</p>
-    </div>
-  );
-
-  return (
-    <button
-      onClick={() => router.push('/supervision/carte')}
-      className="relative block w-full overflow-hidden rounded-xl bg-gradient-to-br from-[rgb(var(--brand))] to-[#122C4E] p-5 text-left shadow-sm transition-shadow hover:shadow-md"
-    >
-      {/* Filigrane Écrou-signal */}
-      <svg viewBox="0 0 120 120" className="pointer-events-none absolute -right-6 -top-8 h-44 w-44 opacity-[0.07]" aria-hidden="true">
-        <path d="M104 60 L82 98 L38 98 L16 60 L38 22 L82 22 Z" fill="none" stroke="#fff" strokeWidth="9" strokeLinejoin="round" />
-        <path d="M46 52 A18 18 0 0 1 74 52 M40 45 A25 25 0 0 1 80 45" fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round" />
-      </svg>
-
-      <div className="flex items-baseline justify-between">
-        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#9FB3C8]">Pouls du parc</span>
-        <span className="text-xs text-[rgb(var(--accent-light))]">Voir la carte →</span>
-      </div>
-
-      {/* Ligne de vie dynamique */}
-      <svg viewBox="0 0 600 42" className="mt-2 h-11 w-full" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <line x1="8" y1="27" x2={spikeX} y2="27" stroke="rgb(var(--accent-light))" strokeWidth="3" strokeLinecap="round" />
-        <path d={`M${spikeX} 27 l8 -15 l10 25 l8 -12 l2 2`} fill="none" stroke="#FFB020" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <line x1={spikeX + 28} y1="27" x2="572" y2="27" stroke={tail} strokeWidth="3" strokeLinecap="round" />
-        <circle cx="586" cy="27" r="5" fill={tail} />
-      </svg>
-
-      {/* Jauge proportionnelle */}
-      <div className="mt-1 flex h-2 overflow-hidden rounded-full">
-        {ok > 0 && <span style={{ flex: ok, background: 'rgb(var(--accent))' }} />}
-        {faible > 0 && <span style={{ flex: faible, background: '#F59E0B' }} />}
-        {critique > 0 && <span style={{ flex: critique, background: '#DC2626' }} />}
-        {ok + faible + critique === 0 && <span className="flex-1 bg-[#3A5573]" />}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-        {stat(String(sitesActifs), 'sites actifs')}
-        {stat(String(ok), 'stock OK', 'text-[rgb(var(--accent-light))]')}
-        {stat(String(faible), 'stock faible', 'text-[#FFB020]')}
-        {stat(String(critique), 'critiques / vides', 'text-[#F87171]')}
-        {stat(stockTotal >= 10_000 ? `${(stockTotal / 1000).toFixed(0)}k L` : `${Math.round(stockTotal).toLocaleString('fr-FR')} L`, 'stock total')}
-        {stat(autonomie != null ? `${autonomie} j` : '-', 'autonomie médiane')}
-      </div>
-    </button>
-  );
-}
-
-/**
  * Aiguillage par rôle. Le TRANSPORTEUR (prestataire externe) n'a pas accès aux
  * agrégats du parc : /rapports/dashboard lui est fermé côté API et le canal
  * supervision lui est refusé. On rend donc un tableau de bord distinct, bâti
@@ -112,8 +50,9 @@ function PoulsParc({ ok, faible, critique, stockTotal, autonomie, sitesActifs }:
  */
 export function DashboardInterne() {
   useTitrePage('Tableau de bord');
-  const { labelDe } = useTypesIncident();
-  const router = useRouter();
+  const { data: session } = useSession();
+  const role = (session?.user as { role?: string })?.role ?? '';
+  const { data: parc } = useParcPrestataires();
   const { data: dashData, isLoading } = useQuery({
     queryKey: ['dashboard'],
     queryFn: () => api.get('/rapports/dashboard').then(r => r.data.data),
@@ -145,11 +84,9 @@ export function DashboardInterne() {
     </div>
   );
 
-  const d = dashData || {};
-  const critiques = Number(d.sitesCritiques || 0);
-  const faibles = Number(d.sitesFaibles || 0);
-  const ok = d.sitesOk != null ? Number(d.sitesOk) : Math.max(0, Number(d.sitesActifs || 0) - critiques - faibles);
-
+  // Sans réponse, on ne montre pas des zéros : « 0 site à ravitailler » serait faux.
+  if (!dashData) return <ErrorState message="Le tableau de bord n'a pas pu être chargé." />;
+  const d = dashData;
   // Toutes les configurations du référentiel : une liste écrite à la main ici
   // avait oublié « Hybride CEET+GE », et le total ne correspondait plus au parc.
   const parConfig = (d.parPowerConfig ?? {}) as Record<string, number>;
@@ -163,47 +100,8 @@ export function DashboardInterne() {
     <div className="space-y-6">
       {live && <LiveDepotageCard e={live} onClose={() => setLive(null)} />}
 
-      {/* ── Pouls du parc + panneau incidents ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
-          <PoulsParc
-            ok={ok}
-            faible={faibles}
-            critique={critiques}
-            stockTotal={Number(d.stockTotalLitres || 0)}
-            autonomie={d.autonomieMediane ?? null}
-            sitesActifs={Number(d.sitesActifs || 0)}
-          />
-        </div>
-
-        <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-gray-700 text-sm inline-flex items-center gap-1.5">
-              <AlertTriangle size={15} className={critiquesInc(d) > 0 ? 'text-red-600' : 'text-gray-500'} />
-              Incidents
-            </h3>
-            <button onClick={() => router.push('/incidents')} className="text-xs text-[rgb(var(--brand))] hover:underline">Voir tout →</button>
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-gray-800">{d.incidentsOuverts || 0}</span>
-            <span className="text-xs text-gray-500">ouverts{critiquesInc(d) > 0 ? ` · dont ${critiquesInc(d)} critiques` : ''}</span>
-          </div>
-          <div role="region" aria-label="Incidents récents" tabIndex={0} className="mt-3 space-y-1.5 overflow-y-auto max-h-40">
-            {(d.incidentsRecents || []).map((inc: Record<string, string>) => (
-              <div key={inc.id} className="flex items-center gap-2.5 rounded-lg p-1.5 text-xs hover:bg-gray-50">
-                <span className={`h-2 w-2 flex-shrink-0 rounded-full ${inc.severite === 'CRITIQUE' ? 'bg-red-500' : inc.severite === 'MAJEUR' ? 'bg-orange-500' : 'bg-yellow-400'}`} />
-                <span className="flex-1 truncate font-medium text-gray-700">{inc.siteNom} - {labelDe(inc.type)}</span>
-                <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${inc.statut === 'OUVERT' ? 'bg-red-100 text-red-700' : inc.statut === 'EN_COURS' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>
-                  {({ OUVERT: 'Ouvert', EN_COURS: 'En cours', RESOLU: 'Résolu', CLOS: 'Clos' } as Record<string, string>)[inc.statut] ?? inc.statut}
-                </span>
-              </div>
-            ))}
-            {(!d.incidentsRecents || d.incidentsRecents.length === 0) && (
-              <p className="py-4 text-center text-xs text-gray-500">✅ Aucun incident récent</p>
-            )}
-          </div>
-        </div>
-      </div>
+      <ATraiter d={d} role={role} coupesParSociete={parc?.prestataires ?? []} />
+      <EtatDuParc d={d} role={role} />
 
       {/* ── Graphiques ── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -267,25 +165,23 @@ export function DashboardInterne() {
   );
 }
 
-function critiquesInc(d: Record<string, unknown>): number {
-  return Number((d as { incidentsCritiques?: number }).incidentsCritiques || 0);
-}
-
 // ── Parc par prestataire ────────────────────────────────────────────────────
 // Nombre de sites couverts par chaque société, avec l'état du moment : combien
 // sont actuellement en coupure site entier. Réservé aux internes - pour un
 // compte prestataire l'API répond 403 et le bloc ne s'affiche pas.
 
+const useParcPrestataires = () => useQuery({
+  queryKey: ['parc-prestataires'],
+  queryFn: () => api.get('/rapports/parc-prestataires').then((r) => r.data.data as {
+    prestataires: { nom: string; nbSites: number; sitesCoupes: number }[];
+    sitesNonAffectes: number;
+  }),
+  refetchInterval: 120_000,
+  retry: false,
+});
+
 function ParcParPrestataire() {
-  const { data, isError } = useQuery({
-    queryKey: ['parc-prestataires'],
-    queryFn: () => api.get('/rapports/parc-prestataires').then((r) => r.data.data as {
-      prestataires: { nom: string; nbSites: number; sitesCoupes: number }[];
-      sitesNonAffectes: number;
-    }),
-    refetchInterval: 120_000,
-    retry: false,
-  });
+  const { data, isError } = useParcPrestataires();
   if (isError || !data || data.prestataires.length === 0) return null;
   const max = Math.max(...data.prestataires.map((p) => p.nbSites), 1);
 

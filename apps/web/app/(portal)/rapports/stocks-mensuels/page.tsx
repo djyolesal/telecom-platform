@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Select } from '@/components/shared/Form';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { regionOptions } from '@/lib/constants';
@@ -178,7 +178,7 @@ export default function StocksMensuelsPage() {
         subtitle="Bilan matière par site : stocks aux frontières du mois, consommation et contre-épreuve vol/fuite"
         backHref="/rapports"
         actions={
-          <ExportButtons base="/rapports/stocks-mensuels/export"
+          <MenuExport base="/rapports/stocks-mensuels/export"
             name={`Stocks carburant ${MOIS[Number(mois)] ?? mois} ${annee}`}
             query={`annee=${annee}&mois=${mois}${region ? `&region=${encodeURIComponent(region)}` : ''}`} />
         }

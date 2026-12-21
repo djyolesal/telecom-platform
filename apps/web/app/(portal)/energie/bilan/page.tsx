@@ -7,7 +7,7 @@ import { Zap, Gauge, HelpCircle, Banknote, FileWarning } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
@@ -76,10 +76,10 @@ export default function BilanEnergiePage() {
   const cols: Column<LigneSite>[] = [
     { key: 'code', header: 'Site', render: (l) => <span className="font-medium text-gray-800">{l.nom}</span> },
     { key: 'region', header: 'Région' },
-    { key: 'indexDebut', header: 'Index début', align: 'right', render: (l) => l.indexDebut != null ? fmtNumber(l.indexDebut) : <span className="text-gray-500">-</span> },
-    { key: 'indexFin', header: 'Index fin', align: 'right', render: (l) => l.indexFin != null ? fmtNumber(l.indexFin) : <span className="text-gray-500">-</span> },
+    { key: 'indexDebut', exportKey: 'indexDebut', header: 'Index début', align: 'right', render: (l) => l.indexDebut != null ? fmtNumber(l.indexDebut) : <span className="text-gray-500">-</span> },
+    { key: 'indexFin', exportKey: 'indexFin', header: 'Index fin', align: 'right', render: (l) => l.indexFin != null ? fmtNumber(l.indexFin) : <span className="text-gray-500">-</span> },
     {
-      key: 'conso', header: 'Conso (kWh)', align: 'right',
+      key: 'conso', exportKey: 'consoKwh', header: 'Conso (kWh)', align: 'right',
       render: (l) => l.consoKwh != null
         ? <span className="font-semibold text-gray-800">{fmtNumber(l.consoKwh)}</span>
         : <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={l.motif ?? ''}><HelpCircle size={12} /> aucune donnée</span>,
@@ -108,7 +108,7 @@ export default function BilanEnergiePage() {
         title="Bilan énergie CEET"
         subtitle="Période libre - index aux deux bornes, consommation et coût, courbe 12 mois"
         backHref="/energie"
-        actions={<ExportButtons base="/rapports/bilan-energie/export" name="bilan-energie" query={query} />}
+        actions={<MenuExport base="/rapports/bilan-energie/export" name="bilan-energie" query={query} />}
       />
 
       {/* ── Période ── */}
@@ -190,7 +190,7 @@ export default function BilanEnergiePage() {
         </div>
         {lignes.length === 0
           ? <EmptyState title="Aucun site" hint={nonMesuresSeuls ? 'Tous les sites raccordés ont leurs index aux deux bornes 🎉' : undefined} />
-          : <DataTable columns={cols} data={lignes} rowKey={(l) => l.siteId} maxHeight="60vh"
+          : <DataTable feuille="Par site" columns={cols} data={lignes} rowKey={(l) => l.siteId} maxHeight="60vh"
               rowClassName={(l) => !l.mesure ? 'bg-gray-50/60' : undefined} />}
       </>)}
     </div>

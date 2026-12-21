@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronUp, Columns3, Inbox, Rows3 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, compter } from '@/lib/utils';
+import { useAnnoncerTableau, useExportPresent } from '@/lib/colonnesTableau';
 
 export interface Column<T> {
   key: string;
@@ -22,7 +23,11 @@ export interface Column<T> {
   epinglee?: boolean;
   /** true = cette cellule porte le lien (ou le bouton) d'ouverture de la ligne. Défaut : la première visible. */
   principale?: boolean;
+  /** Clé(s) de cette donnée dans le fichier exporté, si ni l'intitulé ni la clé ne la désignent. */
+  exportKey?: string | string[];
 }
+
+const BOUTON_BARRE = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50';
 
 /** Un clic sur un lien, un bouton ou un champ DANS la ligne n'ouvre pas la ligne. */
 const surElementActif = (e: React.MouseEvent) =>
@@ -60,6 +65,8 @@ export function DataTable<T>({
   toolbar = true,
   serverSort,
   onServerSort,
+  compte,
+  feuille,
 }: {
   columns: Column<T>[];
   data: T[];
@@ -81,6 +88,10 @@ export function DataTable<T>({
    * ne réordonnerait que la page affichée, en le laissant croire global.
    */
   onServerSort?: (s: { key: string; dir: 1 | -1 } | null) => void;
+  /** Ce que contient la liste (« 558 sites, page 1 sur 28 ») ; défaut : nombre de lignes affichées. */
+  compte?: string;
+  /** Feuille du fichier Excel qui correspond à ce tableau, quand plusieurs se ressemblent. */
+  feuille?: string;
 }) {
   const router = useRouter();
   // Préférences par page (les clés de colonnes distinguent plusieurs tableaux d'une même page).
@@ -123,6 +134,10 @@ export function DataTable<T>({
   }, [pickerOpen]);
 
   const visibles = columns.filter((c) => !hidden.has(c.key));
+  const exportPresent = useExportPresent();
+  useAnnoncerTableau(toolbar
+    ? { feuille, colonnes: visibles.filter((c) => c.header).map((c) => ({ key: c.key, header: c.header, exportKey: c.exportKey })) }
+    : null);
 
   const sortValueOf = (col: Column<T>, row: T): unknown =>
     col.sortValue ? col.sortValue(row) : (row as Record<string, unknown>)[col.key];
@@ -171,16 +186,12 @@ export function DataTable<T>({
     <div className="overflow-hidden rounded-xl border border-gray-100 bg-white">
       {/* Barre d'outils du tableau */}
       {toolbar && (
-      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5">
-        <span className="text-xs text-gray-500">
-          {data.length} ligne{data.length > 1 ? 's' : ''}
-          {hidden.size > 0 && ` · ${visibles.length}/${columns.length} colonnes`}
-        </span>
-        <span className="flex-1" />
+      <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-3 py-2">
+        <span className="mr-auto text-xs text-gray-600">{compte ?? compter(data.length, 'ligne')}</span>
         <button
           type="button"
           onClick={() => { const d = !dense; setDense(d); savePrefs(hidden, d); }}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700"
+          className={BOUTON_BARRE}
           title="Densité d'affichage"
         >
           <Rows3 size={14} /> {dense ? 'Confort' : 'Compact'}
@@ -192,16 +203,14 @@ export function DataTable<T>({
             type="button"
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((o) => !o)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium hover:bg-gray-50',
-              hidden.size > 0 ? 'text-[rgb(var(--accent))]' : 'text-gray-500 hover:text-gray-700'
-            )}
+            className={BOUTON_BARRE}
           >
-            <Columns3 size={14} /> Colonnes
+            <Columns3 size={14} /> Colonnes ({visibles.length})
           </button>
           {pickerOpen && (
             <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
-              <p className="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Colonnes affichées</p>
+              <p className="px-1.5 text-sm font-semibold text-gray-800">Colonnes du tableau</p>
+              <p className="px-1.5 pb-1.5 text-xs text-gray-600">{exportPresent ? 'L\'export peut reprendre ce choix.' : 'Choix mémorisé sur ce navigateur.'}</p>
               <div className="max-h-64 overflow-y-auto">
                 {columns.map((c) => (
                   <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm text-gray-700 hover:bg-gray-50">

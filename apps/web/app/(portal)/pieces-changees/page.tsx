@@ -4,12 +4,12 @@ import { useEffect, useState, Suspense } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Boxes, Wrench, MapPin, PackageX } from 'lucide-react';
 import { api } from '@/lib/api';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { Badge } from '@/components/shared/Badge';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { useDebounce } from '@/lib/hooks/useDebounce';
@@ -180,7 +180,7 @@ function PiecesChangeesInner() {
         </span>
       ),
     },
-    { key: 'quantite', header: 'Qté', align: 'right', render: (l) => <span className="font-semibold">{l.quantite}</span> },
+    { key: 'quantite', exportKey: 'quantite', header: 'Qté', align: 'right', render: (l) => <span className="font-semibold">{l.quantite}</span> },
     { key: 'technicien', header: 'Technicien', sortValue: (l) => l.technicien ?? '', render: (l) => l.technicien ?? <span className="text-gray-500">-</span> },
   ];
 
@@ -189,7 +189,7 @@ function PiecesChangeesInner() {
       <PageHeader
         title="Pièces changées"
         subtitle="Pièces de rechange posées lors des interventions"
-        actions={<ExportButtons base="/pieces-changees/export" name="pieces-changees" query={exportQuery} />}
+        actions={<MenuExport base="/pieces-changees/export" name="pieces-changees" query={exportQuery} />}
       />
 
       <FilterBar
@@ -262,11 +262,11 @@ function PiecesChangeesInner() {
             <>
               <h2 className="mb-2 text-sm font-semibold text-gray-700">Par pièce</h2>
               <div className="mb-6">
-                <DataTable columns={colsSynthese} data={syn.parPiece} rowKey={(p) => p.cle} />
+                <DataTable feuille="Synthèse par pièce" columns={colsSynthese} data={syn.parPiece} rowKey={(p) => p.cle} />
               </div>
 
               <h2 className="mb-2 text-sm font-semibold text-gray-700">Détail</h2>
-              <DataTable columns={colsDetail} data={rows} rowKey={(l) => l.id}
+              <DataTable compte={compteListe(meta, 'pièce changée', 'pièces changées')} feuille="Pièces changées" columns={colsDetail} data={rows} rowKey={(l) => l.id}
                 rowHref={(l) => `/maintenance/${l.maintenance.id}`} />
               <Pagination meta={meta} onChange={(p) => appliquer({ page: String(p) })} />
             </>

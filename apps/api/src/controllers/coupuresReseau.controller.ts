@@ -2937,7 +2937,8 @@ export async function exportCoupures(req: Request, res: Response, next: NextFunc
     if (req.query.colonnes === '?') {
       return res.json({
         success: true,
-        data: [{ feuille: 'Détail', colonnes: COLONNES_DETAIL.map((c) => ({ key: c.key, header: c.header })) }],
+        // Sans nom de feuille : la sélection vaut pour « Détail » (Excel) comme pour le PDF, dont la feuille s'appelle autrement.
+        data: [{ colonnes: COLONNES_DETAIL.map((c) => ({ key: c.key, header: c.header })) }],
       });
     }
 

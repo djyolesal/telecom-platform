@@ -9,10 +9,10 @@ import { api } from '@/lib/api';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { downloadFile } from '@/lib/download';
 import { Button } from '@/components/shared/Button';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { fmtNumber, fmtDate } from '@/lib/utils';
@@ -49,12 +49,12 @@ function BonsLivraisonPageInner() {
   const columns: Column<BL>[] = [
     { key: 'numeroBL', header: 'N° BL', render: (b) => <span className="font-medium text-gray-800">{b.numeroBL}</span> },
     { key: 'bc', header: 'BC', render: (b) => b.bonCommande?.numero ?? '-' },
-    { key: 'mois', header: 'Mois', render: (b) => `${MOIS[b.mois]} ${b.annee}` },
+    { key: 'mois', exportKey: ['mois', 'annee'], header: 'Mois', render: (b) => `${MOIS[b.mois]} ${b.annee}` },
     { key: 'camion', header: 'Camion', render: (b) => b.immatriculation },
-    { key: 'volume', header: 'Volume (L)', align: 'right', render: (b) => fmtNumber(Number(b.volumeChargeLitres)) },
-    { key: 'sites', header: 'Sites', align: 'center', render: (b) => b._count?.lignes ?? 0 },
+    { key: 'volume', exportKey: 'charge', header: 'Volume (L)', align: 'right', render: (b) => fmtNumber(Number(b.volumeChargeLitres)) },
+    { key: 'sites', exportKey: 'site', header: 'Sites', align: 'center', render: (b) => b._count?.lignes ?? 0 },
     { key: 'date', header: 'Chargement', render: (b) => fmtDate(b.dateChargement) },
-    { key: 'statut', header: 'Statut', render: (b) => <Badge className={BL_COLORS[b.statut] || ''}>{L_STATUT_BL[b.statut] ?? b.statut}</Badge> },
+    { key: 'statut', exportKey: 'statutBl', header: 'Statut', render: (b) => <Badge className={BL_COLORS[b.statut] || ''}>{L_STATUT_BL[b.statut] ?? b.statut}</Badge> },
   ];
 
   return (
@@ -65,7 +65,7 @@ function BonsLivraisonPageInner() {
           ? 'Vos camions chargés et leur plan de livraison'
           : 'Chargements de camions et plans de livraison'}
         backHref={estTransporteur ? '/dashboard' : '/carburant/commandes'}
-        actions={estTransporteur ? undefined : <ExportButtons base="/bons-livraison/export" name="bons-livraison" />}
+        actions={estTransporteur ? undefined : <MenuExport nb={meta?.total} quoi={['bon de livraison', 'bons de livraison']} base="/bons-livraison/export" name="bons-livraison" />}
       />
 
       {isLoading ? (
@@ -76,7 +76,7 @@ function BonsLivraisonPageInner() {
         <EmptyState title="Aucun bon de livraison" hint="Les bons de livraison se créent depuis un bon de commande." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} rowHref={(b) => `/carburant/livraisons/${b.id}`} />
+          <DataTable compte={compteListe(meta, 'bon de livraison', 'bons de livraison')} columns={columns} data={rows} rowHref={(b) => `/carburant/livraisons/${b.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

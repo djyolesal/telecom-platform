@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { compter } from '@/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, Boxes, CheckCircle2, Warehouse, Truck, Archive, ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -10,7 +11,7 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { Modale } from '@/components/shared/Modale';
@@ -169,8 +170,8 @@ export default function ActifsPage() {
   const columns: Column<Actif>[] = [
     { key: 'site', header: 'Site', render: (a) => (a.site ? <span className="font-medium text-gray-800">{a.site.nom}</span> : <span className="text-gray-500">Dépôt</span>) },
     { key: 'numero', header: 'N° GE', render: (a) => (a.numero != null ? <span className="font-semibold text-gray-700">{a.numero}</span> : <span className="text-gray-500">-</span>) },
-    { key: 'libelle', header: 'Actif', principale: true, render: (a) => <span className="font-medium text-gray-800">{a.actifType === 'GE' ? (a.caracteristique ?? '-') : (a.libelle ?? a.categorie)}</span> },
-    { key: 'categorie', header: 'Type', render: (a) => TYPE_OPTIONS.find((t) => t.value === a.actifType)?.label ?? a.actifType },
+    { key: 'libelle', exportKey: 'type', header: 'Actif', principale: true, render: (a) => <span className="font-medium text-gray-800">{a.actifType === 'GE' ? (a.caracteristique ?? '-') : (a.libelle ?? a.categorie)}</span> },
+    { key: 'categorie', exportKey: 'categorie', header: 'Type', render: (a) => TYPE_OPTIONS.find((t) => t.value === a.actifType)?.label ?? a.actifType },
     { key: 'numeroSerie', header: 'N° série', render: (a) => a.numeroSerie || '-' },
     { key: 'marque', header: 'Marque', render: (a) => a.marque || '-' },
     {
@@ -192,11 +193,11 @@ export default function ActifsPage() {
       },
     },
     {
-      key: 'index', header: 'Index heures', render: (a) =>
+      key: 'index', exportKey: 'index', header: 'Index heures', render: (a) =>
         a.dernierIndexHeures == null ? <span className="text-gray-500">-</span> : <span className="text-gray-700">{Math.round(a.dernierIndexHeures).toLocaleString('fr-FR')} h</span>,
     },
     {
-      key: 'vidange', header: 'Vidange', render: (a) =>
+      key: 'vidange', exportKey: 'vidange', header: 'Vidange', render: (a) =>
         a.heuresDepuisVidange == null ? <span className="text-gray-500">-</span> : (
           <span className={a.vidangeDue ? 'font-semibold text-amber-700' : 'text-gray-500'}>
             {Math.round(a.heuresDepuisVidange)} h{a.vidangeDue ? ' ⚠' : ''}
@@ -226,7 +227,8 @@ export default function ActifsPage() {
         subtitle="Groupes électrogènes, batteries, climatiseurs"
         actions={
           <>
-            <ExportButtons base="/actifs/export" name="parc-actifs" />
+            <MenuExport base="/actifs/export" name="parc-actifs" nb={rows.length} quoi={['actif', 'actifs']}
+              query={new URLSearchParams(Object.entries({ type, statut, marque, search: q }).filter(([, v]) => v)).toString() || undefined} />
             {canCreate && <Button icon={Plus} onClick={() => setShowCreate(true)}>Nouvel actif</Button>}
           </>
         }
@@ -330,7 +332,7 @@ export default function ActifsPage() {
       ) : rows.length === 0 ? (
         <EmptyState title="Aucun actif" hint={parc.length ? 'Aucun résultat avec ces filtres.' : 'Enregistrez un GE, une batterie ou un climatiseur.'} />
       ) : (
-        <DataTable columns={columns} data={rows} rowHref={(a) => `/actifs/${a.actifType}/${a.id}`} />
+        <DataTable compte={compter(rows.length, 'actif')} columns={columns} data={rows} rowHref={(a) => `/actifs/${a.actifType}/${a.id}`} />
       )}
 
       {showCreate && <CreateActifModal onClose={() => setShowCreate(false)} />}

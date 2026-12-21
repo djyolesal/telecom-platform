@@ -48,7 +48,7 @@ const fmtDuree = (min?: number | null) =>
 
 const COLONNES_SITES: ColonneOptionnelle[] = [
   {
-    key: 'gps', header: 'Coordonnées GPS', description: 'Latitude / longitude du site', sortable: false,
+    key: 'gps', exportKey: ['latitude', 'longitude'], header: 'Coordonnées GPS', description: 'Latitude / longitude du site', sortable: false,
     render: (s: SiteOptionnel) =>
       s.latitude != null && s.longitude != null ? (
         <span className="font-mono text-xs text-gray-500">{Number(s.latitude).toFixed(5)}, {Number(s.longitude).toFixed(5)}</span>
@@ -65,7 +65,7 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
     },
   },
   {
-    key: 'gardiennage', header: 'Gardiennage', description: 'Présence d’un gardien et société de gardiennage',
+    key: 'gardiennage', exportKey: ['hasGardien', 'societeGardiennage'], header: 'Gardiennage', description: 'Présence d’un gardien et société de gardiennage',
     sortValue: (s: SiteOptionnel) => (s.hasGardien ? s.societeGardiennage ?? 'Oui' : 'Non'),
     render: (s: SiteOptionnel) =>
       s.hasGardien ? <span className="text-gray-700">{s.societeGardiennage ?? 'Oui'}</span> : <span className="text-gray-500">Non</span>,
@@ -79,7 +79,7 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
   },
   { key: 'typePylone', header: 'Type de pylône', description: 'Référentiel des types de pylône', render: (s: SiteOptionnel) => (s.typePylone ? (TYPES_PYLONE.find((t) => t.value === s.typePylone)?.label ?? s.typePylone) : '-') },
   {
-    key: 'dateMiseEnService', header: 'Mise en service',
+    key: 'dateMiseEnService', exportKey: 'dateMiseEnService', header: 'Mise en service',
     description: 'Date de mise en service du site, et son âge',
     sortValue: (s: SiteOptionnel) => s.dateMiseEnService ?? null,
     // L'âge à côté de la date : c'est lui qu'on lit quand on cherche les sites
@@ -98,12 +98,12 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
     },
   },
   {
-    key: 'typeSite', header: 'Nature du site',
+    key: 'typeSite', exportKey: 'typeSite', header: 'Nature du site',
     description: 'Centre technique, BTS… - sert à cibler les exclusions contractuelles',
     render: (s: SiteOptionnel) => s.typeSite ?? <span className="text-gray-500">-</span>,
   },
   {
-    key: 'prestataires', header: 'Prestataires',
+    key: 'prestataires', exportKey: ['prestatairePassif', 'prestataireActif', 'prestataireSolaire'], header: 'Prestataires',
     description: 'Titulaires des contrats du site (passif/actif et solaire)',
     // Deux relations multiples : pas de tri serveur possible.
     sortable: false,
@@ -123,7 +123,7 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
     },
   },
   {
-    key: 'cuveVolumeLitres', header: 'Cuve (L)', description: 'Capacité de la cuve à gasoil', align: 'right',
+    key: 'cuveVolumeLitres', exportKey: 'cuveVolumeLitres', header: 'Cuve (L)', description: 'Capacité de la cuve à gasoil', align: 'right',
     render: (s: SiteOptionnel) => (s.cuveVolumeLitres != null ? fmtNumber(Number(s.cuveVolumeLitres)) : '-'),
   },
 ];
@@ -136,7 +136,7 @@ const COLONNES_MAINTENANCES: ColonneOptionnelle[] = [
   { key: 'dateDebut', header: 'Début réel', description: 'Date de démarrage effectif de l’intervention', render: (m: MaintenanceOptionnelle) => fmtDate(m.dateDebut) },
   { key: 'dateFin', header: 'Fin réelle', description: 'Date de clôture de l’intervention', render: (m: MaintenanceOptionnelle) => fmtDate(m.dateFin) },
   {
-    key: 'dureeMinutes', header: 'Durée', description: 'Durée travaillée (hors suspension)', align: 'right',
+    key: 'dureeMinutes', exportKey: 'duree', header: 'Durée', description: 'Durée travaillée (hors suspension)', align: 'right',
     render: (m: MaintenanceOptionnelle) => fmtDuree(m.dureeMinutes),
   },
 ];
@@ -152,15 +152,15 @@ const COLONNES_DEPOTAGES: ColonneOptionnelle[] = [
     render: (d: DepotageOptionnel) => (d.technicien ? `${d.technicien.prenom} ${d.technicien.nom}` : '-'),
   },
   {
-    key: 'numeroBonLivraison', header: 'N° BL', description: 'Numéro du bon de livraison',
+    key: 'numeroBonLivraison', exportKey: 'bl', header: 'N° BL', description: 'Numéro du bon de livraison',
     render: (d: DepotageOptionnel) => d.numeroBonLivraison ? <span className="font-mono text-xs text-gray-500">{d.numeroBonLivraison}</span> : '-',
   },
   {
-    key: 'stockAvantLitres', header: 'Stock avant (L)', description: 'Jauge relevée avant dépotage', align: 'right',
+    key: 'stockAvantLitres', exportKey: 'stockAvant', header: 'Stock avant (L)', description: 'Jauge relevée avant dépotage', align: 'right',
     render: (d: DepotageOptionnel) => (d.stockAvantLitres != null ? fmtNumber(Number(d.stockAvantLitres)) : '-'),
   },
   {
-    key: 'coutTotal', header: 'Coût total', description: 'Coût de la livraison (FCFA)', align: 'right',
+    key: 'coutTotal', exportKey: 'coutTotal', header: 'Coût total', description: 'Coût de la livraison (FCFA)', align: 'right',
     render: (d: DepotageOptionnel) => (d.coutTotal != null ? fmtFCFA(Number(d.coutTotal)) : '-'),
   },
 ];

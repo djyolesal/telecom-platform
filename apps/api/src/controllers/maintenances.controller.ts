@@ -203,6 +203,14 @@ async function resolvePrestataireIdByScope(siteId: string, scope: 'PASSIVE' | 'A
   return assignment?.prestataireId ?? null;
 }
 
+/** Recherche texte de la liste, reprise par l'export. */
+const filtreRecherche = (search: string) => [
+  { reference: { contains: search, mode: 'insensitive' } },
+  { equipement: { contains: search, mode: 'insensitive' } },
+  { site: { nom: { contains: search, mode: 'insensitive' } } },
+  { site: { code: { contains: search, mode: 'insensitive' } } },
+];
+
 export async function getMaintenances(req: Request, res: Response, next: NextFunction) {
   try {
     // Périmètre prestataire (la liste était le seul endpoint maintenance à ne
@@ -220,12 +228,7 @@ export async function getMaintenances(req: Request, res: Response, next: NextFun
     if (technicien_id) where.technicienId = technicien_id;
     if (prestataire_id) where.prestataireId = prestataire_id;
     // Recherche texte : équipement, nom/code du site.
-    if (search) where.OR = [
-      { reference: { contains: search, mode: 'insensitive' } },
-      { equipement: { contains: search, mode: 'insensitive' } },
-      { site: { nom: { contains: search, mode: 'insensitive' } } },
-      { site: { code: { contains: search, mode: 'insensitive' } } },
-    ];
+    if (search) where.OR = filtreRecherche(search);
 
     // Un technicien voit les activités de SON entreprise (prestataire) dans SON
     // périmètre (équipe passive → catégories passives, active → actives), PLUS
@@ -2374,8 +2377,10 @@ export function filtrePeriodeMaintenance(q: Record<string, string>): Record<stri
 
 export async function exportMaintenances(req: Request, res: Response, next: NextFunction) {
   try {
-    const { type, statut, site_id, zone_id } = req.query as Record<string, string>;
+    const { type, statut, site_id, zone_id, prestataire_id, search } = req.query as Record<string, string>;
     const where: Record<string, unknown> = filtrePeriodeMaintenance(req.query as Record<string, string>);
+    if (prestataire_id) where.prestataireId = prestataire_id;
+    if (search) where.OR = filtreRecherche(search);
     if (type) where.type = type;
     if (statut) where.statut = statut;
     if (site_id) where.siteId = site_id;
@@ -2390,7 +2395,11 @@ export async function exportMaintenances(req: Request, res: Response, next: Next
       where,
       take: EXPORT_MAX,
       orderBy: { datePlanifiee: 'desc' },
-      include: { site: { select: { code: true, nom: true } }, technicien: { select: { nom: true, prenom: true } } },
+      include: {
+        site: { select: { code: true, nom: true, region: true } },
+        technicien: { select: { nom: true, prenom: true } },
+        prestataire: { select: { nom: true } },
+      },
     });
 
     await auditLog(req.user!.id, 'EXPORT', 'maintenances', undefined, { count: rows.length }, req);
@@ -2405,8 +2414,18 @@ export async function exportMaintenances(req: Request, res: Response, next: Next
         { header: 'Technicien', key: 'technicien', width: 20 },
         { header: 'Planifiée', key: 'datePlanifiee', width: 18 },
         { header: 'Durée (min)', key: 'duree', width: 12 },
+        { header: 'Référence', key: 'reference', width: 18 },
+        { header: 'Prestataire', key: 'prestataire', width: 20 },
+        { header: 'Région', key: 'region', width: 14 },
+        { header: 'Début réel', key: 'dateDebut', width: 18 },
+        { header: 'Fin réelle', key: 'dateFin', width: 18 },
       ],
       rows: rows.map((m) => ({
+        reference: m.reference ?? '',
+        prestataire: m.prestataire?.nom ?? '',
+        region: m.site?.region ?? '',
+        dateDebut: m.dateDebut ? m.dateDebut.toLocaleString('fr-FR') : '',
+        dateFin: m.dateFin ? m.dateFin.toLocaleString('fr-FR') : '',
         site: m.site?.nom ?? '',
         type: libelle(L_TYPE_MAINTENANCE, m.type),
         categorie: libelle(L_CATEGORIE_EQUIPEMENT, m.categorie),

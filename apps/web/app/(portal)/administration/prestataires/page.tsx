@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
@@ -181,7 +181,7 @@ export default function PrestatairesPage() {
         <EmptyState title="Aucun prestataire" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} />
+          <DataTable compte={compteListe(meta, 'prestataire')} columns={columns} data={rows} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

@@ -8,7 +8,7 @@ import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
@@ -142,7 +142,7 @@ function LotsPageInner() {
         <EmptyState title="Aucun lot" hint="Créez un lot puis attribuez-lui des sites et des prestataires." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} rowHref={(l) => `/administration/lots/${l.id}`} />
+          <DataTable compte={compteListe(meta, 'lot')} columns={columns} data={rows} rowHref={(l) => `/administration/lots/${l.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

@@ -8,11 +8,11 @@ import { Plus, X, Download, GitCompare, AlertTriangle, Sparkles } from 'lucide-r
 import { api } from '@/lib/api';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { downloadFile } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { SuiviDetaille } from './SuiviDetaille';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { Button, ButtonLink } from '@/components/shared/Button';
@@ -195,10 +195,10 @@ function BonsCommandePageInner() {
 
   const columns: Column<BonCommande>[] = [
     { key: 'numero', header: 'N° BC', render: (b) => <span className="font-medium text-gray-800">{b.numero}</span> },
-    { key: 'periode', header: 'Période', render: (b) => `T${b.trimestre} ${b.annee}` },
-    { key: 'client', header: 'Client', render: (b) => b.numeroClient ?? '-' },
+    { key: 'periode', exportKey: ['annee', 'trimestre'], header: 'Période', render: (b) => `T${b.trimestre} ${b.annee}` },
+    { key: 'client', exportKey: 'client', header: 'Client', render: (b) => b.numeroClient ?? '-' },
     { key: 'volume', header: 'Volume prévu (L)', align: 'right', render: (b) => fmtNumber(b.volumesMensuels.reduce((s, v) => s + Number(v.volumePrevuLitres), 0)) },
-    { key: 'bl', header: 'Livraisons', align: 'center', render: (b) => b._count?.bonsLivraison ?? 0 },
+    { key: 'bl', exportKey: 'bl', header: 'Livraisons', align: 'center', render: (b) => b._count?.bonsLivraison ?? 0 },
     { key: 'statut', header: 'Statut', render: (b) => <Badge className={STATUT_COLORS[b.statut] || ''}>{L_STATUT_BC[b.statut] ?? b.statut}</Badge> },
   ];
 
@@ -218,7 +218,7 @@ function BonsCommandePageInner() {
             <ButtonLink href="/carburant/reapprovisionnement" variant="secondary" icon={Sparkles}>Réappro prédictif</ButtonLink>
             <ButtonLink href="/carburant/manquants" variant="secondary" icon={AlertTriangle}>Manquants</ButtonLink>
             <ButtonLink href="/carburant/correlation" variant="secondary" icon={GitCompare}>Corrélation conso</ButtonLink>
-            <ExportButtons base="/bons-commande/export" name="bons-commande" />
+            <MenuExport nb={meta?.total} quoi={['bon de commande', 'bons de commande']} base="/bons-commande/export" name="bons-commande" />
             <SuiviDetaille />
             <Button icon={Plus} onClick={() => setShowModal(true)}>Nouveau bon de commande</Button>
           </div>
@@ -233,7 +233,7 @@ function BonsCommandePageInner() {
         <EmptyState title="Aucun bon de commande" hint="Créez un bon de commande trimestriel pour démarrer le suivi des approvisionnements." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} rowHref={(b) => `/carburant/commandes/${b.id}`} />
+          <DataTable compte={compteListe(meta, 'bon de commande', 'bons de commande')} columns={columns} data={rows} rowHref={(b) => `/carburant/commandes/${b.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

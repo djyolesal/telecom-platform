@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { compter } from '@/lib/utils';
 
 export interface PaginationMeta {
   page: number;
@@ -8,6 +9,10 @@ export interface PaginationMeta {
   hasNext: boolean;
   hasPrev: boolean;
 }
+
+/** « 558 sites, page 1 sur 28 » : à passer au tableau (`compte`). */
+export const compteListe = (meta: PaginationMeta | undefined, un: string, des?: string) =>
+  meta && `${compter(meta.total, un, des)}${meta.totalPages > 1 ? `, page ${meta.page} sur ${meta.totalPages}` : ''}`;
 
 export function Pagination({ meta, onChange }: { meta?: PaginationMeta; onChange: (page: number) => void }) {
   if (!meta || meta.total === 0) return null;

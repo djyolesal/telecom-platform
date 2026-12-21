@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Suspense } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Fuel, AlertTriangle, Droplet, Banknote, History, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
@@ -10,10 +10,11 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { ButtonLink } from '@/components/shared/Button';
-import { Loading, EmptyState } from '@/components/shared/states';
+import { Loading, EmptyState, ErrorState } from '@/components/shared/states';
 import { NiveauStockBadge } from '@/components/shared/Badge';
 import { regionOptions } from '@/lib/constants';
-import { fmtNumber, fmtFCFA, fmtDate } from '@/lib/utils';
+import { cn, compter, fmtNumber, fmtDate } from '@/lib/utils';
+import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 
 interface SiteStock {
   siteId: string;
@@ -33,7 +34,7 @@ interface SiteStock {
   /** Mesure trop ancienne pour décrire l'état d'aujourd'hui. */
   perimee: boolean;
   litresMois: number;
-  coutMoisFCFA: number;
+  coutMoisFCFA: number | null;
   autonomieJours: number | null;
   niveauAlerte: string;
   /** Saisies encore à vérifier sur ce site (contrôle de vraisemblance). */
@@ -42,9 +43,22 @@ interface SiteStock {
 
 const ORDRE: Record<string, number> = { VIDE: 0, CRITIQUE: 1, FAIBLE: 2, OK: 3, NA: 4 };
 
-export default function StockCarburantPage() {
-  const [region, setRegion] = useState('');
-  const [niveau, setNiveau] = useState('');
+// Niveau dans l'URL : le tableau de bord ouvre cette liste déjà filtrée, et
+// revenir d'une fiche ne perd pas le choix.
+const FILTRES_DEFAUT = { region: '', niveau: '' };
+const NIVEAUX: { value: string; label: string; niveaux: string[] | null }[] = [
+  { value: 'ALERTE', label: 'Vides et critiques', niveaux: ['VIDE', 'CRITIQUE'] },
+  { value: 'VIDE', label: 'Vides', niveaux: ['VIDE'] },
+  { value: 'CRITIQUE', label: 'Critiques', niveaux: ['CRITIQUE'] },
+  { value: 'FAIBLE', label: 'Faibles', niveaux: ['FAIBLE'] },
+  { value: 'OK', label: 'OK', niveaux: ['OK'] },
+  { value: '', label: 'Tous', niveaux: null },
+];
+
+function StockCarburantPageInner() {
+  const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
+  const { region } = valeurs;
+  const choix = NIVEAUX.find((n) => n.value === valeurs.niveau) ?? NIVEAUX[NIVEAUX.length - 1];
   // Compte prestataire (ma-societe non nul) : la chaîne d'approvisionnement
   // (bons de commande) est interne - le bouton ne doit pas apparaître.
   const { data: maSociete } = useQuery({
@@ -53,16 +67,19 @@ export default function StockCarburantPage() {
     staleTime: 10 * 60_000,
   });
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['stock', region],
     queryFn: () => api.get('/rapports/stock-carburant', { params: { region: region || undefined } }).then((r) => r.data.data),
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading) return <Loading />;
+  // Sans réponse, pas de zéros : « 0 site vide » serait faux.
+  if (isError && !data) return <ErrorState message="Le stock n'a pas pu être chargé." />;
   const resume = data?.resume ?? {};
-  let sites: SiteStock[] = data?.sites ?? [];
-  if (niveau) sites = sites.filter((s) => s.niveauAlerte === niveau);
-  sites = [...sites].sort((a, b) => (ORDRE[a.niveauAlerte] ?? 9) - (ORDRE[b.niveauAlerte] ?? 9) || a.stockLitres - b.stockLitres);
+  const tousSites: SiteStock[] = data?.sites ?? [];
+  const duNiveau = (n: string[] | null) => (n ? tousSites.filter((s) => n.includes(s.niveauAlerte)) : tousSites);
+  const sites = [...duNiveau(choix.niveaux)].sort((a, b) => (ORDRE[a.niveauAlerte] ?? 9) - (ORDRE[b.niveauAlerte] ?? 9) || a.stockLitres - b.stockLitres);
 
   const columns: Column<SiteStock>[] = [
     { key: 'code', header: 'Site', render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
@@ -73,13 +90,12 @@ export default function StockCarburantPage() {
         ? (
           <span title={s.estime ? 'Dernier stock connu, moins la consommation écoulée depuis' : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
             {fmtNumber(Math.round(s.stockLitres))}
-            <span className="block whitespace-nowrap text-xs text-gray-500">
-              {s.estime ? `connu : ${fmtNumber(s.stockConnu)}` : 'dernier connu, non estimé'}
-            </span>
+            {!s.estime && <span className="block whitespace-nowrap text-xs text-gray-500">non estimé</span>}
           </span>
         )
         : <span className="text-gray-500" title="Aucun relevé de cuve sur ce site : le stock est inconnu, pas nul.">-</span>,
     },
+    { key: 'stockConnu', header: 'Dernier connu (L)', align: 'right', render: (s) => (s.stockConnu != null ? fmtNumber(s.stockConnu) : '-') },
     {
       // LA FRAÎCHEUR FAIT PARTIE DU CHIFFRE. Un niveau relevé il y a six mois
       // reste la dernière mesure connue, mais ce n'est pas l'état du jour -
@@ -98,7 +114,7 @@ export default function StockCarburantPage() {
     // Théorique assumé : budget mensuel (formule kVA). L'autonomie, elle, vient
     // de la conso réelle du site, comme sur « Réapprovisionnement ».
     { key: 'litresMois', header: 'Conso/mois théorique (L)', align: 'right', render: (s) => fmtNumber(s.litresMois) },
-    { key: 'coutMoisFCFA', header: 'Coût/mois', align: 'right', render: (s) => fmtFCFA(s.coutMoisFCFA) },
+    { key: 'coutMoisFCFA', header: 'Coût/mois (FCFA)', align: 'right', render: (s) => (s.coutMoisFCFA != null ? fmtNumber(s.coutMoisFCFA) : '-') },
     { key: 'niveauAlerte', header: 'Niveau', align: 'center', render: (s) => <NiveauStockBadge value={s.niveauAlerte} /> },
     {
       // Ce stock DÉCOULE de la dernière jauge. Si c'est elle qui est signalée,
@@ -122,10 +138,10 @@ export default function StockCarburantPage() {
         title="Stock carburant"
         subtitle="Vue globale du parc et alertes d'autonomie"
         actions={
-          <div className="flex gap-2">
+          <>
             {!maSociete && <ButtonLink href="/carburant/commandes" variant="secondary" icon={Truck}>Approvisionnement</ButtonLink>}
             <ButtonLink href="/carburant/depotages" variant="secondary" icon={History}>Dépotages</ButtonLink>
-          </div>
+          </>
         }
       />
 
@@ -155,17 +171,32 @@ export default function StockCarburantPage() {
         L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Même calcul que « Réapprovisionnement ».
       </p>
 
-      <FilterBar
-        filters={[
-          { key: 'region', label: 'Toutes régions', value: region, options: regionOptions, onChange: setRegion },
-          { key: 'niveau', label: 'Tous niveaux', value: niveau, options: [
-            { value: 'VIDE', label: 'Vide' }, { value: 'CRITIQUE', label: 'Critique' },
-            { value: 'FAIBLE', label: 'Faible' }, { value: 'OK', label: 'OK' },
-          ], onChange: setNiveau },
-        ]}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <div role="group" aria-label="Niveau de stock" className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-gray-600">Niveau :</span>
+          {NIVEAUX.map((n) => {
+            const actif = n.value === choix.value;
+            return (
+              <button key={n.value} type="button" aria-pressed={actif} onClick={() => appliquer({ niveau: n.value })}
+                className={cn('min-h-9 rounded-full border px-3.5 text-sm font-medium', actif
+                  ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50')}>
+                {n.label} ({duNiveau(n.niveaux).length})
+              </button>
+            );
+          })}
+        </div>
+        <FilterBar filters={[
+          { key: 'region', label: 'Toutes régions', value: region, options: regionOptions, onChange: (v) => appliquer({ region: v }) },
+        ]} />
+      </div>
 
-      {sites.length === 0 ? <EmptyState title="Aucun site" /> : <DataTable columns={columns} data={sites} maxHeight="65vh" rowKey={(s) => s.siteId} />}
+      {sites.length === 0 ? <EmptyState title="Aucun site" /> : <DataTable compte={compter(sites.length, 'site')} columns={columns} data={sites} maxHeight="65vh" rowKey={(s) => s.siteId} />}
     </div>
   );
+}
+
+/** Filtres dans l'URL (useFiltresUrl) : Next exige une frontière Suspense. */
+export default function StockCarburantPage() {
+  return <Suspense fallback={<Loading />}><StockCarburantPageInner /></Suspense>;
 }

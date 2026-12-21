@@ -15,6 +15,8 @@ export async function auditLog(
   details?: unknown,
   req?: Request
 ): Promise<void> {
+  // Le menu « Exporter » demande la liste des colonnes (`?colonnes=?`) : rien ne sort, rien à journaliser.
+  if (action === 'EXPORT' && req?.query?.colonnes === '?') return;
   try {
     await prisma.auditLog.create({
       data: {

@@ -14,7 +14,7 @@ test.describe('Transporteur', () => {
     await page.goto('/dashboard');
     await expect(page.getByText('Mes chargements').first()).toBeVisible({ timeout: 15_000 });
     // Le général afficherait « Pouls du parc » : sa présence serait la régression.
-    await expect(page.getByText('POULS DU PARC')).toHaveCount(0);
+    await expect(page.getByText('À traiter maintenant')).toHaveCount(0);
     await verifierSessionVivante(page, 2);
   });
 

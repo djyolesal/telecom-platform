@@ -53,6 +53,13 @@ export const L_STATUT_BC: Record<string, string> = {
   ANNULE: 'annulé',
 };
 
+export const L_STATUT_BON_LIVRAISON: Record<string, string> = {
+  PLANIFIE: 'Planifié',
+  CHARGE: 'En livraison',
+  LIVRE: 'Livré',
+  ANNULE: 'Annulé',
+};
+
 export const L_STATUT_LIGNE_LIVRAISON: Record<string, string> = {
   PREVU: 'Prévu',
   PARTIEL: 'Partiel',

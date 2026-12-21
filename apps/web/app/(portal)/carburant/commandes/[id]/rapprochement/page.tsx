@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
 
@@ -69,7 +69,7 @@ export default function RapprochementPage() {
         title={`Rapprochement carburant - BC ${data.bc.numero}`}
         subtitle={`T${data.bc.trimestre} ${data.bc.annee} · ${MOIS[data.periode.moisMin]} → ${MOIS[data.periode.moisMax]} · ${t.nbBl} chargement(s)`}
         backHref={`/carburant/commandes/${id}`}
-        actions={<ExportButtons base={`/rapports/rapprochement/${id}/export`} name={`rapprochement-${data.bc.numero}`} />}
+        actions={<MenuExport base={`/rapports/rapprochement/${id}/export`} name={`rapprochement-${data.bc.numero}`} />}
       />
 
       <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-4">

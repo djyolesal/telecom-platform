@@ -5,14 +5,14 @@ import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Download, BarChart3, FileArchive } from 'lucide-react';
+import { Plus, BarChart3, FileArchive } from 'lucide-react';
 import { api } from '@/lib/api';
-import { downloadFile, downloadFileNommeParServeur } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { downloadFileNommeParServeur } from '@/lib/download';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { ButtonLink } from '@/components/shared/Button';
 import { SeveriteBadge, StatutIncidentBadge } from '@/components/shared/Badge';
@@ -59,7 +59,7 @@ function IncidentsPageInner() {
   const tri = valeurs.tri ? { key: valeurs.tri, dir: (valeurs.sens === 'desc' ? -1 : 1) as 1 | -1 } : null;
   // Les exports suivent CE QUE L'ÉCRAN MONTRE : un fichier qui ignore les
   // filtres appliqués n'est pas le même document.
-  const filtresQuery = Object.entries({ type, severite, statut, region, zone_id: zone })
+  const filtresQuery = Object.entries({ type, severite, statut, region, zone_id: zone, search: debouncedSearch })
     .filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
   const { data, isLoading, isError } = useQuery({
@@ -75,7 +75,7 @@ function IncidentsPageInner() {
   const meta: PaginationMeta | undefined = data?.meta;
 
   const columns: Column<Incident>[] = [
-    { key: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
+    { key: 'reference', exportKey: 'reference', header: 'Réf.', render: (x: { reference?: string | null }) => <span className="font-mono text-xs text-gray-500">{x.reference ?? '-'}</span> },
     { key: 'site', header: 'Site', render: (i) => <span className="font-medium text-gray-800">{i.site?.nom ?? "-"}</span> },
     { key: 'type', header: 'Type', render: (i) => labelDe(i.type) },
     { key: 'severite', header: 'Sévérité', render: (i) => <SeveriteBadge value={i.severite} /> },
@@ -90,21 +90,16 @@ function IncidentsPageInner() {
         title="Incidents"
         actions={
           <>
-            <ButtonLink href="/incidents/kpis" variant="secondary" icon={BarChart3}>KPIs</ButtonLink>
+            <ButtonLink href="/incidents/kpis" variant="secondary" icon={BarChart3}>Indicateurs</ButtonLink>
             {roleExport !== 'TECHNICIEN' && (
-              <>
-                <ExportButtons base="/incidents/export" name="incidents" query={filtresQuery} />
-                {/* UN PDF PAR INCIDENT, pas un document qui les enchaîne : un
-                    rapport d'incident se classe, se transmet et se signe
-                    séparément. L'archive suit les filtres affichés. */}
-                <button type="button" onClick={() => downloadFileNommeParServeur(
-                  `/incidents/export/rapports.zip${filtresQuery ? `?${filtresQuery}` : ''}`,
-                  'rapports-incidents.zip', 180_000)}
-                  title="Un PDF par incident, sur les filtres en cours"
-                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                  <FileArchive size={15} /> Rapports (ZIP)
-                </button>
-              </>
+              // UN PDF PAR INCIDENT, pas un document qui les enchaîne : un rapport
+              // d'incident se classe, se transmet et se signe séparément.
+              <MenuExport base="/incidents/export" name="incidents" query={filtresQuery || undefined} nb={meta?.total} quoi={['incident', 'incidents']}
+                autres={[{
+                  icone: FileArchive, titre: 'Rapports (ZIP)', detail: 'Un PDF par incident',
+                  onClick: () => downloadFileNommeParServeur(
+                    `/incidents/export/rapports.zip${filtresQuery ? `?${filtresQuery}` : ''}`, 'rapports-incidents.zip', 180_000),
+                }]} />
             )}
             <ButtonLink href="/incidents/nouveau" icon={Plus}>Déclarer</ButtonLink>
           </>
@@ -118,7 +113,7 @@ function IncidentsPageInner() {
         filters={[
           { key: 'type', label: 'Tous types', value: type, options: typesOptions, onChange: (v) => appliquer({ type: v, page: '1' }) },
           { key: 'severite', label: 'Toutes sévérités', value: severite, options: SEVERITES, onChange: (v) => appliquer({ severite: v, page: '1' }) },
-          { key: 'statut', label: 'Tous statuts', value: statut, options: STATUTS_INCIDENT, onChange: (v) => appliquer({ statut: v, page: '1' }) },
+          { key: 'statut', label: 'Tous statuts', value: statut, options: [{ value: 'ACTIFS', label: 'Ouverts et en cours' }, ...STATUTS_INCIDENT], onChange: (v) => appliquer({ statut: v, page: '1' }) },
           { key: 'region', label: 'Toutes régions', value: region, options: regionOptions, onChange: (v) => appliquer({ region: v, page: '1' }) },
           ...(optionsZones.length ? [{ key: 'zone', label: 'Toutes zones', value: zone, options: optionsZones, onChange: (v: string) => appliquer({ zone: v, page: '1' }) }] : []),
         ]}
@@ -132,7 +127,7 @@ function IncidentsPageInner() {
         <EmptyState title="Aucun incident" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} rowHref={(i) => `/incidents/${i.id}`}
+          <DataTable compte={compteListe(meta, 'incident')} columns={columns} data={rows} rowHref={(i) => `/incidents/${i.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />

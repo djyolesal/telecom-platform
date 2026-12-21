@@ -39,7 +39,7 @@ export default function IncidentKpisPage() {
 
   return (
     <div>
-      <PageHeader title="KPIs Incidents" subtitle="MTTR, MTTI et taux de résolution" backHref="/incidents" />
+      <PageHeader title="Indicateurs des incidents" subtitle="MTTR, MTTI et taux de résolution" backHref="/incidents" />
 
       <FilterBar
         filters={[

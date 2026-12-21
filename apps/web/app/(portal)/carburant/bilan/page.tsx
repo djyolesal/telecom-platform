@@ -7,7 +7,7 @@ import { Droplets, Fuel, Gauge, HelpCircle, TrendingDown } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
@@ -121,7 +121,7 @@ export default function BilanCarburantPage() {
         title="Bilan conso & stock"
         subtitle="Stock aux deux bornes, consommation et courbe 12 mois - méthode bilan matière sur les mois entiers"
         backHref="/carburant/stock"
-        actions={<ExportButtons base="/rapports/bilan-carburant/export" name="bilan-carburant" query={query} />}
+        actions={<MenuExport base="/rapports/bilan-carburant/export" name="bilan-carburant" query={query} />}
       />
 
       {/* ── Période ── */}
@@ -224,7 +224,7 @@ export default function BilanCarburantPage() {
         </div>
         {lignes.length === 0
           ? <EmptyState title="Aucun site" hint={nonMesuresSeuls ? 'Tous les sites sont mesurés sur cette période 🎉' : undefined} />
-          : <DataTable columns={cols} data={lignes} rowKey={(l) => l.siteId} maxHeight="60vh"
+          : <DataTable feuille="Par site" columns={cols} data={lignes} rowKey={(l) => l.siteId} maxHeight="60vh"
               rowClassName={(l) => !l.mesure ? 'bg-gray-50/60' : (l.ecart ?? 0) > 0 && (l.ecart ?? 0) > l.consoTheorique * 0.25 ? 'bg-red-50/60' : undefined} />}
       </>)}
     </div>

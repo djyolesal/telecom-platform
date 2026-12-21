@@ -1,5 +1,5 @@
 import { publicFileUrl, uploadBuffer, cleMinioValide } from '../services/storage.service';
-import { L_STATUT_BC, L_STATUT_LIGNE_LIVRAISON, libelle } from '../utils/libelles';
+import { L_STATUT_BC, L_STATUT_BON_LIVRAISON, L_STATUT_LIGNE_LIVRAISON, libelle } from '../utils/libelles';
 import { analyserBonCommandePdf as analyserBcPdf } from '../services/bcPdf.service';
 import { analyserBonLivraisonDocument as analyserBlDoc } from '../services/blPdf.service';
 import { syncStatutBonLivraison, syncLigneLivraison, statutLigneAttendu } from './depotages.controller';
@@ -1884,7 +1884,7 @@ export async function exportBonsLivraison(req: Request, res: Response, next: Nex
     const rows: Record<string, unknown>[] = [];
     for (const bl of bls) {
       if (bl.lignes.length === 0) {
-        rows.push({ bl: bl.numeroBL, bc: bl.bonCommande?.numero ?? '', mois: MOIS[bl.mois], annee: bl.annee, camion: bl.immatriculation, chauffeur: bl.chauffeur?.nom ?? '', transporteur: bl.transporteur?.nom ?? '', charge: n(bl.volumeChargeLitres), site: '', region: '', prevu: '', livre: '', statut: bl.statut });
+        rows.push({ bl: bl.numeroBL, bc: bl.bonCommande?.numero ?? '', mois: MOIS[bl.mois], annee: bl.annee, camion: bl.immatriculation, chauffeur: bl.chauffeur?.nom ?? '', transporteur: bl.transporteur?.nom ?? '', charge: n(bl.volumeChargeLitres), site: '', region: '', prevu: '', livre: '', statut: bl.statut, chargement: bl.dateChargement ? bl.dateChargement.toLocaleDateString('fr-FR') : '', statutBl: libelle(L_STATUT_BON_LIVRAISON, bl.statut) });
         continue;
       }
       for (const l of bl.lignes) {
@@ -1902,6 +1902,8 @@ export async function exportBonsLivraison(req: Request, res: Response, next: Nex
           prevu: n(l.volumePrevuLitres),
           livre: l.volumeLivreLitres != null ? n(l.volumeLivreLitres) : '',
           statut: libelle(L_STATUT_LIGNE_LIVRAISON, l.statut),
+          chargement: bl.dateChargement ? bl.dateChargement.toLocaleDateString('fr-FR') : '',
+          statutBl: libelle(L_STATUT_BON_LIVRAISON, bl.statut),
         });
       }
     }
@@ -1923,6 +1925,8 @@ export async function exportBonsLivraison(req: Request, res: Response, next: Nex
         { header: 'Prévu site (L)', key: 'prevu', width: 14 },
         { header: 'Livré site (L)', key: 'livre', width: 14 },
         { header: 'Statut ligne', key: 'statut', width: 12 },
+        { header: 'Chargement', key: 'chargement', width: 12 },
+        { header: 'Statut du BL', key: 'statutBl', width: 14 },
       ],
       rows,
     }]);

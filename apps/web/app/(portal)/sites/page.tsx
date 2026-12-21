@@ -1,18 +1,17 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Download, MapPin, Upload, FileDown, X, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Plus, MapPin, Upload, FileDown, X, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
-import { ExportButtons } from '@/components/shared/ExportButtons';
-import { CoherenceEnergieBloc } from '@/components/shared/CoherenceEnergieBloc';
+import { MenuExport } from '@/components/shared/MenuExport';
+import { FichesACompleter } from '@/components/shared/FichesACompleter';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { useDebounce } from '@/lib/hooks/useDebounce';
@@ -39,7 +38,6 @@ interface Site extends SiteOptionnel {
 const FILTRES_DEFAUT = { page: '1', search: '', region: '', zone: '', statutGe: '', configs: '', prestataireId: '', tri: '', sens: '' };
 
 function SitesPageInner() {
-  const router = useRouter();
   const { data: session } = useSession();
   const isAdmin = (session?.user as { role?: string })?.role === 'ADMIN';
   // Création réservée MANAGER/ADMIN (rbac serveur) : le bouton suit le droit —
@@ -133,16 +131,13 @@ function SitesPageInner() {
         subtitle="Parc de sites BTS / antennes"
         actions={
           <>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setShowImport(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                <Upload size={15} /> Importer
-              </button>
-            )}
-            {((session?.user as { role?: string })?.role ?? '') !== 'TECHNICIEN' && <ExportButtons base="/sites/export" name="sites" query={[
+            {role && role !== 'TECHNICIEN' && <MenuExport base="/sites/export" name="sites" nb={meta?.total} quoi={['site', 'sites']}
+              complet={isAdmin ? 'À choisir pour réimporter le fichier ensuite.' : undefined}
+              imports={isAdmin
+                ? [{ icone: Upload, titre: 'Importer des sites', detail: 'Depuis un fichier Excel', onClick: () => setShowImport(true) }]
+                : undefined}
+              query={[
+              debouncedSearch && `search=${encodeURIComponent(debouncedSearch)}`,
               region && `region=${region}`,
               zone && `zone_id=${zone}`,
               statutGe && `statut_ge=${statutGe}`,
@@ -156,8 +151,7 @@ function SitesPageInner() {
 
       {showImport && <ImportSitesModal onClose={() => setShowImport(false)} />}
 
-      {peutCreer && <CoherenceEnergieBloc />}
-      <CouvertureCuvesBloc />
+      <FichesACompleter energie={peutCreer} />
 
       <FilterBar
         search={search}
@@ -179,7 +173,7 @@ function SitesPageInner() {
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-gray-500">Config énergie :</span>
         {POWER_CONFIGS.map((c) => (
-          <button key={c.value} type="button"
+          <button key={c.value} type="button" aria-pressed={configsFiltre.has(c.value)}
             onClick={() => {
               const next = new Set(configsFiltre);
               if (next.has(c.value)) next.delete(c.value); else next.add(c.value);
@@ -203,7 +197,7 @@ function SitesPageInner() {
         <EmptyState title="Aucun site" hint="Ajustez les filtres ou créez un nouveau site." />
       ) : (
         <>
-          <DataTable columns={columns} data={sites} rowHref={(s) => `/sites/${s.id}`}
+          <DataTable compte={compteListe(meta, 'site')} columns={columns} data={sites} rowHref={(s) => `/sites/${s.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />
@@ -302,48 +296,6 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
       </Modale>
-  );
-}
-
-/**
- * Campagne « cuves calculables » : combien de sites avec GE ont une conversion
- * hauteur → litres opérationnelle, et lesquels restent à configurer (à
- * mesurer à la prochaine visite ou à charger depuis un certificat de jaugeage).
- * Masqué quand la campagne est terminée.
- */
-function CouvertureCuvesBloc() {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const { data } = useQuery({
-    queryKey: ['cuves-couverture'],
-    queryFn: () => api.get('/sites/cuves/couverture').then((r) => r.data.data as {
-      total: number; configures: number; restants: { id: string; nom: string; region: string }[];
-    }),
-    staleTime: 5 * 60_000,
-  });
-  if (!data || data.total === 0 || data.restants.length === 0) return null;
-  const pct = Math.round((data.configures / data.total) * 100);
-  return (
-    <div className="mb-4 rounded-xl border border-[rgb(var(--brand)/0.15)] bg-[rgb(var(--brand-tint))] p-4">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left">
-        <p className="text-sm text-[rgb(var(--brand))]">
-          <span className="font-semibold">Cuves calculables : {data.configures}/{data.total} sites ({pct} %)</span>
-          <span className="text-[rgb(var(--brand)/0.85)]"> - {data.restants.length} cuve(s) à configurer (dimensions ou barème) pour la conversion hauteur → litres</span>
-        </p>
-        <span className="shrink-0 text-xs font-medium text-[rgb(var(--brand))] underline">{open ? 'Masquer' : 'Voir les sites'}</span>
-      </button>
-      {open && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {data.restants.map((s) => (
-            <button key={s.id} type="button" onClick={() => router.push(`/sites/${s.id}/modifier`)}
-              className="rounded-full border border-[rgb(var(--brand)/0.2)] bg-white px-2.5 py-1 text-xs text-[rgb(var(--brand))] hover:bg-[rgb(var(--brand)/0.05)]"
-              title={s.region}>
-              {s.nom}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 

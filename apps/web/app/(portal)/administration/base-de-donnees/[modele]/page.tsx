@@ -10,8 +10,8 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/shared/Button';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
-import { ExportButtons } from '@/components/shared/ExportButtons';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
+import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { EnregistrementModal } from '../EnregistrementModal';
 import { PanneauLigne } from '../PanneauLigne';
@@ -118,7 +118,7 @@ export default function TablePage() {
         backHref="/administration/base-de-donnees"
         actions={
           <>
-            <ExportButtons base={`/admin/db/tables/${meta.modele}/export`} name={`base-${meta.table}`} query={requete} />
+            <MenuExport base={`/admin/db/tables/${meta.modele}/export`} name={`base-${meta.table}`} query={requete} />
             {!meta.lectureSeule && (
               <Button icon={Plus} onClick={() => setFormulaire({ ligne: null })}>Nouveau</Button>
             )}
@@ -187,7 +187,7 @@ export default function TablePage() {
         <EmptyState title="Aucune ligne" hint={filtreActif ? 'Aucun résultat pour ces critères.' : 'Cette table est vide.'} />
       ) : (
         <>
-          <DataTable
+          <DataTable compte={compteListe(pagination, 'ligne')}
             columns={colonnes}
             data={lignes}
             rowKey={(l) => String(l[meta.idChamp])}

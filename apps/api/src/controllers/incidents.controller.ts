@@ -27,20 +27,25 @@ import { filtreZone } from '../utils/filtreZone';
 // Photos minimum (prises sur place) pour clôturer un incident.
 const MIN_PHOTOS_INCIDENT = 6;
 
+/** « ACTIFS » = ouverts et en cours : ce que compte le tableau de bord. */
+const filtreStatut = (statut: string) => (statut === 'ACTIFS' ? { in: ['OUVERT', 'EN_COURS'] } : statut);
+
+const filtreRecherche = (search: string) => [
+  { reference: { contains: search, mode: 'insensitive' } },
+  { description: { contains: search, mode: 'insensitive' } },
+  { site: { is: { nom: { contains: search, mode: 'insensitive' } } } },
+  { site: { is: { code: { contains: search, mode: 'insensitive' } } } },
+];
+
 export async function getIncidents(req: Request, res: Response, next: NextFunction) {
   try {
     const { type, severite, statut, site_id, technicien_id, region, zone_id, search, page = '1', limit = '20' } = req.query as Record<string, string>;
 
     const where: Record<string, unknown> = {};
-    if (search) where.OR = [
-      { reference: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-      { site: { is: { nom: { contains: search, mode: 'insensitive' } } } },
-      { site: { is: { code: { contains: search, mode: 'insensitive' } } } },
-    ];
+    if (search) where.OR = filtreRecherche(search);
     if (type) where.type = type;
     if (severite) where.severite = severite;
-    if (statut) where.statut = statut;
+    if (statut) where.statut = filtreStatut(statut);
     if (site_id) where.siteId = site_id;
     if (technicien_id) where.technicienId = technicien_id;
     // Périmètre prestataire : incidents des sites de ses lots uniquement.
@@ -622,8 +627,10 @@ export async function exportIncidents(req: Request, res: Response, next: NextFun
         { header: 'MTTI (min)', key: 'mtti', width: 12 },
         { header: 'Coupure (min)', key: 'coupure', width: 14 },
         { header: 'Technicien', key: 'technicien', width: 20 },
+        { header: 'Référence', key: 'reference', width: 18 },
       ],
       rows: rows.map((i) => ({
+        reference: i.reference ?? '',
         site: i.site?.nom ?? '',
         code: i.site?.code ?? '',
         region: i.site?.region ?? '',
@@ -725,7 +732,8 @@ function filtresListeIncidents(q: Record<string, string>): Record<string, unknow
   const where: Record<string, unknown> = {};
   if (q.type) where.type = q.type;
   if (q.severite) where.severite = q.severite;
-  if (q.statut) where.statut = q.statut;
+  if (q.statut) where.statut = filtreStatut(q.statut);
+  if (q.search) where.OR = filtreRecherche(q.search);
   if (q.site_id) where.siteId = q.site_id;
   if (q.region) where.site = { region: q.region };
   if (q.zone_id) where.site = { ...(where.site as object ?? {}), ...filtreZone(q.zone_id) };

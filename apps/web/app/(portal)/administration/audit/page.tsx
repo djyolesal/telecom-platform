@@ -6,7 +6,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { Pagination, PaginationMeta } from '@/components/shared/Pagination';
+import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { fmtDateTime } from '@/lib/utils';
@@ -70,7 +70,7 @@ export default function AuditPage() {
         <EmptyState title="Aucune entrée d'audit" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} />
+          <DataTable compte={compteListe(meta, 'action')} columns={columns} data={rows} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}
