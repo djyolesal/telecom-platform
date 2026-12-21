@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { downloadFile } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { StatutMaintBadge } from '@/components/shared/Badge';
 import { PhotoGallery } from '@/components/shared/PhotoGallery';
@@ -82,7 +82,7 @@ function EditPlanningModal({ m, onClose }: { m: MaintEdit; onClose: () => void }
     <Modale onClose={onClose} className="max-h-[90vh] max-w-lg overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Modifier le planning</h3>
-          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
           <Field label="Date planifiée" required>
@@ -172,14 +172,12 @@ export default function MaintenanceDetailPage() {
         actions={
           <>
             {/* Démarrage et clôture retirés du web : l'exécution se fait sur site (mobile, GPS + photos). */}
-            <button type="button" onClick={() => downloadFile(`/maintenances/${id}/pdf`, `maintenance-${id}.pdf`, true)} className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-              <FileText size={15} /> PDF
-            </button>
+            <Button variant="secondary" icon={FileText} type="button" onClick={() => downloadFile(`/maintenances/${id}/pdf`, `maintenance-${id}.pdf`, true)}>PDF
+            </Button>
             {/* Bon de mouvement : uniquement pour une intervention de cycle de vie (pose/dépose/déplacement). */}
             {m.natureTravaux && m.natureTravaux !== 'ENTRETIEN' && m.actifId && (
-              <button type="button" onClick={() => downloadFile(`/maintenances/${id}/bon-mouvement.pdf`, `bon-mouvement-${id}.pdf`, true)} className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                <FileSignature size={15} /> Bon de mouvement
-              </button>
+              <Button variant="secondary" icon={FileSignature} type="button" onClick={() => downloadFile(`/maintenances/${id}/bon-mouvement.pdf`, `bon-mouvement-${id}.pdf`, true)}>Bon de mouvement
+              </Button>
             )}
             {/* Contestation d'une clôture (manager/admin) : la fiche reste TERMINEE mais compte non conforme. */}
             {peutInvalider && m.statut === 'TERMINEE' && !m.invalideeLe && (
@@ -228,7 +226,7 @@ export default function MaintenanceDetailPage() {
         <Modale onClose={() => setInvaliderOpen(false)} className="max-w-lg rounded-xl p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-gray-800">Invalider la clôture de {m.reference}</h3>
-              <button aria-label="Fermer" type="button" onClick={() => setInvaliderOpen(false)} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
+              <BoutonIcone label="Fermer" icon={X} onClick={() => setInvaliderOpen(false)} />
             </div>
             <p className="mb-3 text-sm text-gray-600">
               La fiche reste clôturée mais devient <b>non conforme</b> dans les rapports, le technicien est notifié,

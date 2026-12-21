@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Button } from '@/components/shared/Button';
+import { BoutonTexte, Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Form';
 
 interface Periode {
@@ -109,14 +109,12 @@ export function AccesSite({ siteId, peutDeclarer }: { siteId: string; peutDeclar
               <span className="flex-1 text-gray-600">{p.motif}</span>
               {p.auteur && <span className="text-xs text-gray-500">déclarée par {p.auteur.prenom} {p.auteur.nom}</span>}
               {peutDeclarer && !p.finLe && (
-                <button type="button" onClick={() => clore.mutate(p.id)} className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">
+                <BoutonTexte onClick={() => clore.mutate(p.id)}>
                   Accès rétabli aujourd&apos;hui
-                </button>
+                </BoutonTexte>
               )}
               {peutDeclarer && (
-                <button type="button"
-                  onClick={() => { if (confirm('Supprimer cette période ? Les rapports des mois concernés se recalculeront sans elle.')) supprimer.mutate(p.id); }}
-                  className="text-xs text-gray-500 hover:text-red-600">Supprimer</button>
+                <BoutonTexte ton="discret" onClick={() => { if (confirm('Supprimer cette période ? Les rapports des mois concernés se recalculeront sans elle.')) supprimer.mutate(p.id); }}>Supprimer</BoutonTexte>
               )}
             </li>
           ))}

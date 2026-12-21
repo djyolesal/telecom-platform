@@ -12,7 +12,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { ROLES, regionOptions } from '@/lib/constants';
@@ -74,7 +74,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouvel utilisateur</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -138,7 +138,7 @@ function EditModal({ user, onClose }: { user: User; onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Modifier l’utilisateur</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -256,17 +256,11 @@ export default function UtilisateursPage() {
     {
       key: 'actions', header: '', align: 'right', render: (u) => (
         <div className="flex justify-end gap-1">
-          <button onClick={() => setEditUser(u)} title="Modifier" className="p-1.5 rounded hover:bg-gray-100"><Pencil size={15} className="text-gray-500" /></button>
-          <button onClick={() => toggle.mutate(u.id)} title={u.isActive ? 'Désactiver' : 'Activer'} className="p-1.5 rounded hover:bg-gray-100"><Power size={15} className={u.isActive ? 'text-green-700' : 'text-gray-500'} /></button>
-          <button onClick={() => { if (confirm(`Réinitialiser le mot de passe de ${u.prenom} ${u.nom} ?`)) reset.mutate(u.id); }} title="Réinitialiser le mot de passe" className="p-1.5 rounded hover:bg-gray-100"><KeyRound size={15} className="text-gray-500" /></button>
+          <BoutonIcone label="Modifier" icon={Pencil} onClick={() => setEditUser(u)} />
+          <BoutonIcone label={u.isActive ? 'Désactiver' : 'Activer'} icon={Power} ton={u.isActive ? 'valider' : 'neutre'} onClick={() => toggle.mutate(u.id)} />
+          <BoutonIcone label="Réinitialiser le mot de passe" icon={KeyRound} onClick={() => { if (confirm(`Réinitialiser le mot de passe de ${u.prenom} ${u.nom} ?`)) reset.mutate(u.id); }} />
           {u.appareilEmpreinte && (
-            <button
-              onClick={() => { if (confirm(`Délier l'appareil « ${u.appareilLabel ?? 'Appareil'} #${u.appareilEmpreinte} » de ${u.prenom} ${u.nom} ?\nSa session sur le téléphone sera fermée (le portail web reste ouvert) : il devra se reconnecter, et le prochain téléphone qui se connectera deviendra le nouvel appareil lié.`)) delier.mutate(u.id); }}
-              title={`Délier l'appareil (${u.appareilLabel ?? 'Appareil'} #${u.appareilEmpreinte})`}
-              className="p-1.5 rounded hover:bg-gray-100"
-            >
-              <SmartphoneNfc size={15} className="text-[#7D3C98]" />
-            </button>
+            <BoutonIcone label={`Délier l'appareil (${u.appareilLabel ?? 'Appareil'} #${u.appareilEmpreinte})`} icon={SmartphoneNfc} onClick={() => { if (confirm(`Délier l'appareil « ${u.appareilLabel ?? 'Appareil'} #${u.appareilEmpreinte} » de ${u.prenom} ${u.nom} ?\nSa session sur le téléphone sera fermée (le portail web reste ouvert) : il devra se reconnecter, et le prochain téléphone qui se connectera deviendra le nouvel appareil lié.`)) delier.mutate(u.id); }} />
           )}
         </div>
       ),

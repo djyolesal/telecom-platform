@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { BoutonTexte, Button, ButtonLink } from '@/components/shared/Button';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { DataTable } from '@/components/shared/DataTable';
 import { NiveauStockBadge, StatutMaintBadge, StatutIncidentBadge, SeveriteBadge } from '@/components/shared/Badge';
@@ -117,14 +117,7 @@ export default function SiteDetailPage() {
         actions={
           <>
             {site.latitude != null && site.longitude != null && (
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${site.latitude},${site.longitude}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                <Navigation size={15} /> Itinéraire
-              </a>
+              <ButtonLink href={`https://www.google.com/maps/dir/?api=1&destination=${site.latitude},${site.longitude}`} externe variant="secondary" icon={Navigation}>Itinéraire</ButtonLink>
             )}
             {canEdit && (
               <Button
@@ -221,23 +214,17 @@ export default function SiteDetailPage() {
               <span className="text-gray-600"> · alimente <b>{site.enfantsTransmission.length}</b> site(s) en aval : {site.enfantsTransmission.map((e: { nom: string }) => e.nom).join(', ')}</span>
             )}
             {canEditTransmission && (
-              <button
-                type="button"
-                onClick={() => setEditTransmission(true)}
-                className="ml-3 inline-flex items-center gap-1 rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
-                title="Modifier le rattachement de transmission (site amont + type de liaison)"
-              >
-                <Pencil size={11} /> Rattacher
-              </button>
+              <Button variant="secondary" size="sm" icon={Pencil} className="ml-3" type="button" onClick={() => setEditTransmission(true)} title="Modifier le rattachement de transmission (site amont + type de liaison)">Rattacher
+              </Button>
             )}
           </div>
         )}
         {!site.parentTransmission && (site.enfantsTransmission?.length ?? 0) === 0 && canEditTransmission && (
           <div className="mb-3 rounded-lg bg-gray-50 px-4 py-2.5 text-sm text-gray-500">
             Aucune liaison de transmission déclarée.
-            <button type="button" onClick={() => setEditTransmission(true)} className="ml-2 text-[rgb(var(--brand-light))] underline hover:no-underline">
+            <BoutonTexte className="ml-2 text-[length:inherit] underline hover:no-underline" onClick={() => setEditTransmission(true)}>
               Rattacher ce site à son amont
-            </button>
+            </BoutonTexte>
           </div>
         )}
         {!site.lot ? (
@@ -393,7 +380,7 @@ export default function SiteDetailPage() {
                   : 'bg-gray-100 text-gray-500 ring-gray-200'}`}>
                   {t.statut === 'EN_RETARD' ? 'En retard' : t.statut === 'JAMAIS' ? 'Jamais' : t.statut === 'A_JOUR' ? 'À jour' : '-'}
                 </span>
-                <span className="flex-1 text-gray-700">{t.libelle}</span>
+                <span className="min-w-0 flex-1 break-words text-gray-700">{t.libelle}</span>
                 <span className="text-xs text-gray-500">{t.frequenceLabel}</span>
               </div>
             ))}

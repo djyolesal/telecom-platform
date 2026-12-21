@@ -9,7 +9,7 @@ import { fmtNumber } from '@/lib/utils';
 import { FORMES_CUVE } from '@/lib/constants';
 import { litresPourHauteur, type ConfigCuve, type PointBaremage } from '@/lib/cuve';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonTexte, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { ModeleCuve, libelleConversion } from '../types';
@@ -215,10 +215,9 @@ export default function ModeleCuvePage() {
                 if (modele.nbSites === 0 || confirm(`Ce barème s'appliquera aux ${modele.nbSites} site(s) du modèle. Continuer ?`)) remplacerBareme.mutate(pts);
               }} />
               {points.length > 0 && (
-                <button type="button" className="mt-3 text-xs font-medium text-red-600 hover:underline"
-                  onClick={() => { if (confirm('Effacer le barème de ce modèle ?')) remplacerBareme.mutate([]); }}>
+                <BoutonTexte ton="danger" className="mt-3" onClick={() => { if (confirm('Effacer le barème de ce modèle ?')) remplacerBareme.mutate([]); }}>
                   Effacer le barème
-                </button>
+                </BoutonTexte>
               )}
             </div>
           </details>

@@ -76,7 +76,7 @@ export function Modale({
 
   return (
     <div
-      className={cn('fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4', fond)}
+      className={cn('fixed inset-0 z-50 flex justify-center overflow-y-auto bg-black/40 p-4', fond)}
       // Appui ET relâchement sur le fond : sélectionner un texte en débordant
       // du panneau ne doit pas fermer la fenêtre.
       onMouseDown={(e) => { appuiSurFond.current = e.target === e.currentTarget; }}
@@ -93,7 +93,9 @@ export function Modale({
         aria-label={etiquette}
         tabIndex={-1}
         onChange={() => { saisie.current = true; }}
-        className={cn('w-full rounded-2xl bg-white p-6 shadow-2xl', className)}
+        // `my-auto` plutôt que `items-center` : plus haute que l'écran, la fenêtre
+        // commence en haut et défile, au lieu de déborder des deux côtés.
+        className={cn('my-auto h-fit w-full shrink-0 rounded-2xl bg-white p-4 shadow-2xl sm:p-6 md:shrink', className)}
       >
         {children}
       </div>

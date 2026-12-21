@@ -9,10 +9,11 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { fmtNumber } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
+import { Onglets } from '@/components/shared/Onglets';
 
 interface Vehicule {
   id: string; immatriculation: string; libelle: string;
@@ -91,7 +92,7 @@ export default function FlottePage() {
     { key: 'prestataire', header: 'Transporteur', render: (v) => v.prestataire?.nom ?? '-' },
     { key: 'nbBl', header: 'Chargements', align: 'right', render: (v) => v._count.bonsLivraison },
     { key: 'actif', header: 'État', align: 'center', render: (v) => v.isActive ? <Badge className="bg-green-100 text-green-700">Actif</Badge> : <Badge className="bg-gray-200 text-gray-600">Retiré</Badge> },
-    { key: 'actions', header: '', align: 'right', render: (v) => <button aria-label="Modifier" onClick={() => setEditV(v)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
+    { key: 'actions', header: '', align: 'right', render: (v) => <BoutonIcone label="Modifier" icon={Pencil} onClick={() => setEditV(v)} /> },
   ];
 
   const colsC: Column<Chauffeur>[] = [
@@ -101,7 +102,7 @@ export default function FlottePage() {
     { key: 'prestataire', header: 'Transporteur', render: (c) => c.prestataire?.nom ?? '-' },
     { key: 'nb', header: 'Chargements / dépotages', align: 'right', render: (c) => `${c._count.bonsLivraison} / ${c._count.depotages}` },
     { key: 'actif', header: 'État', align: 'center', render: (c) => c.isActive ? <Badge className="bg-green-100 text-green-700">Actif</Badge> : <Badge className="bg-gray-200 text-gray-600">Inactif</Badge> },
-    { key: 'actions', header: '', align: 'right', render: (c) => <button aria-label="Modifier" onClick={() => setEditC(c)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
+    { key: 'actions', header: '', align: 'right', render: (c) => <BoutonIcone label="Modifier" icon={Pencil} onClick={() => setEditC(c)} /> },
   ];
 
   const sansCapacite = vehicules.filter((v) => v.isActive && v.capaciteCiterneLitres == null).length;
@@ -135,14 +136,10 @@ export default function FlottePage() {
         </div>
       )}
 
-      <div className="mb-4 flex gap-1 border-b border-gray-200">
-        {([['vehicules', 'Camions', Truck], ['chauffeurs', 'Chauffeurs', User]] as const).map(([k, label, Icon]) => (
-          <button key={k} onClick={() => setOnglet(k)}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-4 py-2 text-sm font-medium ${onglet === k ? 'border-[rgb(var(--brand))] text-[rgb(var(--brand))]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-            <Icon size={15} /> {label}
-          </button>
-        ))}
-      </div>
+      <Onglets etiquette="Volets" value={onglet} onChange={setOnglet} options={[
+        { value: 'vehicules', label: 'Camions', icon: Truck },
+        { value: 'chauffeurs', label: 'Chauffeurs', icon: User },
+      ]} />
 
       {onglet === 'vehicules' && (chargeV ? <TableSkeleton /> : vehicules.length
         ? <DataTable columns={colsV} data={vehicules} rowKey={(v) => v.id} />
@@ -336,7 +333,7 @@ function ModaleCadre({ titre, onClose, children }: { titre: string; onClose: () 
     <Modale onClose={onClose} className="max-h-[90vh] max-w-md overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">{titre}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {children}
       </Modale>

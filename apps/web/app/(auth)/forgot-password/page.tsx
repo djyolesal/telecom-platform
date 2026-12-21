@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Mail, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Mail, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { Button } from '@/components/shared/Button';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -53,14 +54,9 @@ export default function ForgotPasswordPage() {
                 placeholder="vous@telecom.tg"
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[rgb(var(--brand))] px-4 py-2.5 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))] transition-colors disabled:opacity-60"
-            >
-              {loading ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+            <Button className="w-full py-2.5" type="submit" loading={loading} icon={Mail}>
               Envoyer le lien
-            </button>
+            </Button>
           </form>
         </>
       )}

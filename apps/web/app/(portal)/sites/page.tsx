@@ -13,7 +13,7 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte, Button, ButtonLink, Pastille } from '@/components/shared/Button';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { regionOptions, STATUTS_GE, POWER_CONFIGS } from '@/lib/constants';
@@ -173,19 +173,16 @@ function SitesPageInner() {
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-gray-500">Config énergie :</span>
         {POWER_CONFIGS.map((c) => (
-          <button key={c.value} type="button" aria-pressed={configsFiltre.has(c.value)}
-            onClick={() => {
+          <Pastille actif={configsFiltre.has(c.value)} key={c.value} onClick={() => {
               const next = new Set(configsFiltre);
               if (next.has(c.value)) next.delete(c.value); else next.add(c.value);
               appliquer({ configs: [...next].join(','), page: '1' });
-            }}
-            className={`rounded-full border px-2.5 py-1 text-xs font-medium ${configsFiltre.has(c.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+            }}>
             {c.label}
-          </button>
+          </Pastille>
         ))}
         {configsFiltre.size > 0 && (
-          <button type="button" onClick={() => appliquer({ configs: '', page: '1' })}
-            className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Toutes</button>
+          <BoutonTexte onClick={() => appliquer({ configs: '', page: '1' })}>Toutes</BoutonTexte>
         )}
       </div>
 
@@ -241,7 +238,7 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} className="max-w-lg">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Importer des sites</h3>
-          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
 
         <p className="mb-3 text-sm text-gray-600">
@@ -249,13 +246,8 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
           L&apos;import met à jour les sites existants (par <b>code</b>) et crée les nouveaux. La colonne <b>lot</b> (code du lot) rattache le site au prestataire. Renseignez <b>puissanceGE2</b> / <b>statutGE2</b> pour un 2ᵉ groupe électrogène (le GE n°1 = <code className="text-xs">statutGE/puissanceGEkva</code>). Le rôle du GE se déduit de <b>powerConfig</b> : laissez <b>statutGE</b> vide, ou mettez une valeur compatible (une ligne contradictoire est refusée).
         </p>
 
-        <button
-          type="button"
-          onClick={() => downloadFile('/sites/import/template', 'modele_import_sites.xlsx')}
-          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[rgb(var(--brand-light))] hover:underline"
-        >
-          <FileDown size={15} /> Télécharger le modèle
-        </button>
+        <BoutonTexte icon={FileDown} className="mb-4 text-sm" onClick={() => downloadFile('/sites/import/template', 'modele_import_sites.xlsx')}>Télécharger le modèle
+        </BoutonTexte>
 
         <input
           aria-label="Fichier à importer"

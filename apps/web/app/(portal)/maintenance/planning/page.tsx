@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading } from '@/components/shared/states';
 import { StatutMaintBadge } from '@/components/shared/Badge';
+import { BoutonIcone } from '@/components/shared/Button';
 
 interface Maint {
   id: string;
@@ -41,11 +42,11 @@ export default function PlanningPage() {
         backHref="/maintenance"
         actions={
           <div className="flex items-center gap-2">
-            <button type="button" aria-label="Semaine précédente" onClick={() => setWeekOffset((w) => w - 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronLeft size={16} /></button>
+            <BoutonIcone label="Semaine précédente" icon={ChevronLeft} className="border border-gray-200" onClick={() => setWeekOffset((w) => w - 1)} />
             <span className="text-sm font-medium text-gray-700 capitalize min-w-[180px] text-center">
               Semaine du {format(monday, 'd MMM', { locale: fr })}
             </span>
-            <button type="button" aria-label="Semaine suivante" onClick={() => setWeekOffset((w) => w + 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronRight size={16} /></button>
+            <BoutonIcone label="Semaine suivante" icon={ChevronRight} className="border border-gray-200" onClick={() => setWeekOffset((w) => w + 1)} />
           </div>
         }
       />

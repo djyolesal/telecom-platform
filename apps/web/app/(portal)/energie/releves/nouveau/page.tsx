@@ -1,14 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Save } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading } from '@/components/shared/states';
-import { Button } from '@/components/shared/Button';
+import { Button, ButtonLink } from '@/components/shared/Button';
 import { Field, Input, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 
@@ -171,7 +170,7 @@ export default function NouveauReleveHorsAppPage() {
         <div className="mt-4 flex flex-wrap gap-2">
           <Button icon={Save} onClick={() => { setFait(null); remettreLesMesures(); }}>Saisir un autre relevé sur ce site</Button>
           <Button variant="secondary" onClick={() => { setFait(null); choisirSite(''); setDate(''); }}>Changer de site</Button>
-          <Link href="/energie/releves" className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Voir les relevés</Link>
+          <ButtonLink href="/energie/releves" variant="secondary">Voir les relevés</ButtonLink>
         </div>
       </div>
     );

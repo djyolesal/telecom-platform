@@ -4,21 +4,21 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Download, AlertTriangle, MapPin, Truck, Calendar, Camera, X, ClipboardList, User } from 'lucide-react';
+import { AlertTriangle, MapPin, Truck, Calendar, Camera, X, ClipboardList, User } from 'lucide-react';
 import { api } from '@/lib/api';
-import { downloadFile } from '@/lib/download';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte } from '@/components/shared/Button';
 import { Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { regionOptions, L_STATUT_LIGNE } from '@/lib/constants';
 import { fmtNumber, fmtDate } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
+import { Onglets } from '@/components/shared/Onglets';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -68,13 +68,12 @@ function SiteDrillModal({ site, bcId, mois, onClose }: { site: ParSite; bcId: st
     <Modale onClose={onClose} className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-lg font-bold text-gray-800">{site.siteNom}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <div className="mb-4 flex items-center justify-between">
           <p className="text-xs text-gray-500">{site.region} · livraisons planifiées pour ce site</p>
-          <button onClick={() => router.push(`/carburant/depotages?site_id=${site.siteId}`)} className="inline-flex items-center gap-1 text-xs text-blue-600 underline hover:no-underline">
-            <Camera size={13} /> Dépotages & photos
-          </button>
+          <BoutonTexte icon={Camera} className="underline hover:no-underline" onClick={() => router.push(`/carburant/depotages?site_id=${site.siteId}`)}>Dépotages & photos
+          </BoutonTexte>
         </div>
         {isLoading ? (
           <p className="text-sm text-gray-500 py-6">Chargement…</p>
@@ -233,14 +232,7 @@ export default function ManquantsPage() {
       )}
 
       {/* Onglets */}
-      <div className="flex gap-1 border-b border-gray-200 mb-4">
-        {TABS.map((tb) => (
-          <button key={tb.key} onClick={() => setTab(tb.key)}
-            className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === tb.key ? 'border-[rgb(var(--brand))] text-[rgb(var(--brand))]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-            <tb.icon size={15} /> {tb.label}
-          </button>
-        ))}
-      </div>
+      <Onglets etiquette="Volets" value={tab} onChange={setTab} options={TABS.map((t) => ({ value: t.key, label: t.label, icon: t.icon }))} />
 
       {tab === 'site' && (sites.length ? <DataTable columns={colsSite} data={sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.nbCritiques > 0 ? 'bg-red-50' : undefined} onRowClick={(s) => setDrillSite(s)} /> : <EmptyState title="Aucun manquant par site" />)}
       {tab === 'camion' && (camions.length ? <DataTable columns={colsCamion} data={camions} rowKey={(c) => c.blId} rowClassName={(c) => c.critique ? 'bg-red-50' : undefined} rowHref={(c) => `/carburant/livraisons/${c.blId}`} /> : <EmptyState title="Aucun écart par camion" />)}

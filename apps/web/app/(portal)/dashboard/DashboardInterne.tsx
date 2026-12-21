@@ -12,6 +12,7 @@ import { POWER_CONFIGS } from '@/lib/constants';
 import { ErrorState } from '@/components/shared/states';
 import { ATraiter, EtatDuParc } from './ATraiter';
 import { useSupervisionSocket, StockUpdatedEvent } from '@/lib/hooks/useSupervisionSocket';
+import { BoutonIcone } from '@/components/shared/Button';
 
 /** Vignette temps réel du dernier dépotage (photo + site + volume). */
 function LiveDepotageCard({ e, onClose }: { e: StockUpdatedEvent; onClose: () => void }) {
@@ -20,7 +21,7 @@ function LiveDepotageCard({ e, onClose }: { e: StockUpdatedEvent; onClose: () =>
     <div className="fixed bottom-4 right-4 z-50 w-72 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 bg-[rgb(var(--accent))] text-white text-xs font-semibold">
         <span className="inline-flex items-center gap-1"><Fuel size={13} /> Dépotage en direct</span>
-        <button aria-label="Fermer" onClick={onClose} className="hover:opacity-80"><X size={14} /></button>
+        <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
       </div>
       <button onClick={() => router.push(`/carburant/${e.depotageId}`)} className="block w-full text-left hover:bg-gray-50">
         {e.photoUrl && (

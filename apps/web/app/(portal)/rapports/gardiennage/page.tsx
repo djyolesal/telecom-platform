@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
+import { defilable } from '@/lib/defilable';
 
 interface SocieteGardiennage {
   prestataireId: string; nom: string; contactTechnique: string | null;
@@ -58,7 +59,7 @@ export default function GardiennagePage() {
       {data.societes.length === 0 ? (
         <EmptyState title="Aucune société de gardiennage" hint="Créez-les dans Administration → Prestataires (case « Société de gardiennage ») : les sites seront rapprochés automatiquement par nom." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+        <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
               <th className="py-3 pl-5 pr-4 font-medium">Société</th>

@@ -4,15 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import {
-  LayoutDashboard, MapPin, Wrench, Fuel, Zap, AlertTriangle,
-  BarChart3, Settings, Users, Bell, Menu, X, LogOut, Activity, Truck, Boxes, ShieldAlert, LineChart, Gauge, Building2, WifiOff, Network, ArrowLeftRight, Package
-} from 'lucide-react';
+import { LayoutDashboard, MapPin, Wrench, Fuel, Zap, AlertTriangle, BarChart3, Settings, Menu, X, LogOut, Activity, Truck, Boxes, ShieldAlert, LineChart, Gauge, Building2, WifiOff, Network, ArrowLeftRight, Package } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { NotificationBell } from '@/components/shared/NotificationBell';
 import { LogoIcon, LogoWordmark } from '@/components/shared/Logo';
+import { Modale } from '@/components/shared/Modale';
+import { BoutonIcone, ButtonLink } from '@/components/shared/Button';
 
 // ── Menu latéral, par domaines ──────────────────────────────────────────────
 // `groupe` regroupe visuellement ; un groupe sans entrée visible pour le rôle
@@ -84,11 +83,111 @@ const NAV_ITEMS = [
   { groupe: 'pilotage', href: '/administration', label: 'Administration', icon: Settings,  roles: ['ADMIN'] },
 ];
 
+type GroupeMenu = { key: string; titre: string | null; items: Array<{ href: string; label: string; icon: React.ElementType }> };
+
+/** Entrées et pied du menu : communs à la barre latérale et au tiroir du téléphone. */
+function ContenuMenu({ groupesVisibles, pathname, nom, userRole, deplie, onNaviguer }: {
+  groupesVisibles: GroupeMenu[];
+  pathname: string;
+  nom?: string | null;
+  userRole: string;
+  deplie: boolean;
+  /** Referme le tiroir, même si l'on touche la page déjà affichée. */
+  onNaviguer?: () => void;
+}) {
+  return (
+    <>
+      {/* Nav items */}
+      <nav aria-label="Menu principal" className="min-h-0 flex-1 overflow-y-auto py-3 px-2">
+        {groupesVisibles.map((g, gi) => (
+          <div key={g.key} className={gi > 0 ? 'mt-3' : undefined}>
+            {g.titre && (deplie ? (
+              <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#A9C0DB]">{g.titre}</p>
+            ) : (
+              <div className="mx-2 mb-2 border-t border-[rgb(var(--brand-light)/0.6)]" />
+            ))}
+            <div className="space-y-1">
+              {g.items.map((item) => {
+                const Icon = item.icon;
+                const active = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2 max-md:min-h-11 rounded-lg text-sm transition-colors',
+                      active
+                        // Liseré en couleur d'IDENTITÉ : le seul endroit de
+                        // l'interface, avec le logo, où la marque s'affiche
+                        // en tant que telle. Rare, donc lisible.
+                        ? 'bg-[rgb(var(--brand-light))] text-white font-medium border-l-[3px] border-[rgb(var(--brand-accent))]'
+                        : 'text-blue-100 hover:bg-[rgb(var(--brand-light)/0.6)] border-l-[3px] border-transparent'
+                    )}
+                    onClick={onNaviguer}
+                    title={!deplie ? item.label : undefined}
+                    aria-label={!deplie ? item.label : undefined}
+                  >
+                    <Icon size={18} className="flex-shrink-0" />
+                    {deplie && <span>{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* User info */}
+      <div className="border-t border-[rgb(var(--brand-light))] p-3">
+        <div className={cn('flex items-center gap-3', !deplie && 'justify-center')}>
+          <div className="w-8 h-8 rounded-full bg-[rgb(var(--accent))] flex items-center justify-center text-xs font-bold flex-shrink-0">
+            {nom?.charAt(0)?.toUpperCase() || 'U'}
+          </div>
+          {deplie && (
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium truncate">{nom}</p>
+              <p className="text-xs text-blue-200 truncate">{userRole}</p>
+            </div>
+          )}
+          {deplie && (
+            <button
+              onClick={async () => {
+                // Route maison : le signOut() d'Auth.js (bêta) laissait vivre
+                // les cookies de session découpés en morceaux (cf.
+                // app/api/deconnexion/route.ts). Navigation complète ensuite.
+                try { await fetch('/api/auth/deconnexion', { method: 'POST' }); } catch { /* on navigue quand même */ }
+                window.location.assign('/login?deconnexion=1');
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded hover:text-red-300 transition-colors max-md:h-11 max-md:w-11" title="Déconnexion" aria-label="Se déconnecter">
+              <LogOut size={16} />
+            </button>
+          )}
+        </div>
+        {/* Version déployée : la question du support (« quelle version vois-tu ? »). */}
+        {deplie && (
+          <p className="mt-2 text-center text-xs text-blue-200">E&M OpS v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
+        )}
+      </div>
+    </>
+  );
+}
+
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [tiroir, setTiroir] = useState(false);
   const pathname = usePathname();
-  // Sur petit écran la barre ouverte écrasait le contenu (2/3 de la largeur) :
-  // repliée par défaut sous 1024 px, et repliée après chaque navigation mobile.
+  // Téléphone : le menu est un tiroir. Il se ferme à la navigation, et si
+  // l'écran s'élargit (rotation) la barre latérale reprend sa place.
+  useEffect(() => { setTiroir(false); }, [pathname]);
+  useEffect(() => {
+    const large = window.matchMedia('(min-width: 768px)');
+    const fermer = () => { if (large.matches) setTiroir(false); };
+    large.addEventListener('change', fermer);
+    return () => large.removeEventListener('change', fermer);
+  }, []);
+  // Tablette : la barre ouverte écrasait le contenu, elle est repliée par défaut
+  // sous 1024 px et après chaque navigation. Sous 768 px, elle est masquée.
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) setSidebarOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,6 +222,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     .map((g) => ({ ...g, items: visibleItems.filter((i) => (i as { groupe?: string }).groupe === g.key) }))
     .filter((g) => g.items.length > 0);
 
+  const menu = { groupesVisibles, pathname, nom: session?.user?.name, userRole };
+
   // Garde de rôle. La déduction par préfixe de menu laissait SANS AUCUNE GARDE
   // les pages qu'aucune entrée ne préfixe (/carburant/depotages, /carburant/
   // livraisons, /supervision/alertes…) : elles étaient ouvertes à tout rôle
@@ -154,14 +255,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   const accesRefuse = userRole && rolesAutorises && !rolesAutorises.includes(userRole) && pathname !== '/ma-societe';
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-gray-50 overflow-hidden">
       {/* Premier arrêt du clavier : passer les vingt entrées du menu. */}
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[rgb(var(--brand))] focus:shadow-lg">
         Aller au contenu
       </a>
       {/* ── Sidebar ─────────────────────────────────────────── */}
       <aside className={cn(
-        'fond-sombre flex flex-col bg-[rgb(var(--brand))] text-white transition-all duration-300 z-20',
+        'fond-sombre hidden md:flex flex-col bg-[rgb(var(--brand))] text-white transition-all duration-300 z-20',
         sidebarOpen ? 'w-64' : 'w-16'
       )}>
         {/* Logo */}
@@ -178,105 +279,55 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </button>
         </div>
 
-        {/* Nav items */}
-        <nav aria-label="Menu principal" className="flex-1 overflow-y-auto py-3 px-2">
-          {groupesVisibles.map((g, gi) => (
-            <div key={g.key} className={gi > 0 ? 'mt-3' : undefined}>
-              {g.titre && (sidebarOpen ? (
-                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#A9C0DB]">{g.titre}</p>
-              ) : (
-                <div className="mx-2 mb-2 border-t border-[rgb(var(--brand-light)/0.6)]" />
-              ))}
-              <div className="space-y-1">
-                {g.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        active
-                          // Liseré en couleur d'IDENTITÉ : le seul endroit de
-                          // l'interface, avec le logo, où la marque s'affiche
-                          // en tant que telle. Rare, donc lisible.
-                          ? 'bg-[rgb(var(--brand-light))] text-white font-medium border-l-[3px] border-[rgb(var(--brand-accent))]'
-                          : 'text-blue-100 hover:bg-[rgb(var(--brand-light)/0.6)] border-l-[3px] border-transparent'
-                      )}
-                      title={!sidebarOpen ? item.label : undefined}
-                    >
-                      <Icon size={18} className="flex-shrink-0" />
-                      {sidebarOpen && <span>{item.label}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        {/* User info */}
-        <div className="border-t border-[rgb(var(--brand-light))] p-3">
-          <div className={cn('flex items-center gap-3', !sidebarOpen && 'justify-center')}>
-            <div className="w-8 h-8 rounded-full bg-[rgb(var(--accent))] flex items-center justify-center text-xs font-bold flex-shrink-0">
-              {session?.user?.name?.charAt(0)?.toUpperCase() || 'U'}
-            </div>
-            {sidebarOpen && (
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium truncate">{session?.user?.name}</p>
-                <p className="text-xs text-blue-200 truncate">{userRole}</p>
-              </div>
-            )}
-            {sidebarOpen && (
-              <button
-                onClick={async () => {
-                  // Route maison : le signOut() d'Auth.js (bêta) laissait vivre
-                  // les cookies de session découpés en morceaux (cf.
-                  // app/api/deconnexion/route.ts). Navigation complète ensuite.
-                  try { await fetch('/api/auth/deconnexion', { method: 'POST' }); } catch { /* on navigue quand même */ }
-                  window.location.assign('/login?deconnexion=1');
-                }}
-                className="p-1 rounded hover:text-red-300 transition-colors" title="Déconnexion" aria-label="Se déconnecter">
-                <LogOut size={16} />
-              </button>
-            )}
-          </div>
-          {/* Version déployée : la question du support (« quelle version vois-tu ? »). */}
-          {sidebarOpen && (
-            <p className="mt-2 text-center text-xs text-blue-200">E&M OpS v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
-          )}
-        </div>
+        <ContenuMenu {...menu} deplie={sidebarOpen} />
       </aside>
 
+      {/* ── Menu du téléphone ───────────────────────────────── */}
+      {tiroir && (
+        <Modale onClose={() => setTiroir(false)} etiquette="Menu"
+          fond="items-stretch justify-start p-0 md:hidden"
+          className="fond-sombre flex h-full w-[min(18rem,85vw)] flex-col rounded-none bg-[rgb(var(--brand))] p-0 text-white">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-[rgb(var(--brand-light))] pl-4 pr-2">
+            <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+              <LogoIcon size={26} variant="dark" />
+              <LogoWordmark variant="dark" />
+            </span>
+            <BoutonIcone label="Fermer le menu" icon={X} onClick={() => setTiroir(false)}
+              className="text-white hover:bg-[rgb(var(--brand-light))] hover:text-white max-md:h-11 max-md:w-11" />
+          </div>
+          <ContenuMenu {...menu} deplie onNaviguer={() => setTiroir(false)} />
+        </Modale>
+      )}
+
       {/* ── Main content ────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 flex-shrink-0">
-          <div className="flex items-center gap-4">
+        <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between gap-2 px-2 md:px-6 flex-shrink-0">
+          <div className="flex min-w-0 items-center gap-1">
+            <BoutonIcone label="Ouvrir le menu" icon={Menu} aria-haspopup="dialog" aria-expanded={tiroir} onClick={() => setTiroir(true)}
+              className="text-gray-700 max-md:h-11 max-md:w-11 md:hidden [&>svg]:h-5 [&>svg]:w-5" />
             {/* Fil de section (PAS un h1 : le titre de page est l'unique h1,
                 deux h1 identiques cassaient l'accessibilité et les tests). */}
-            <p className="text-gray-800 font-semibold text-sm">
+            <p className="truncate text-gray-800 font-semibold text-sm">
               {visibleItems.find(i => pathname.startsWith(i.href))?.label || 'Portail'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3 max-md:pr-2">
             <NotificationBell />
-            <div className="text-xs text-gray-500">
+            <div className="hidden text-xs text-gray-500 sm:block">
               {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </div>
           </div>
         </header>
 
         {/* Page content */}
-        <main id="contenu" tabIndex={-1} className="flex-1 overflow-auto p-6">
+        <main id="contenu" tabIndex={-1} className="flex-1 overflow-auto p-4 md:p-6">
           {accesRefuse ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="rounded-full bg-red-50 p-4"><ShieldAlert size={32} className="text-red-600" /></div>
               <h2 className="mt-4 text-lg font-semibold text-gray-800">Accès refusé</h2>
               <p className="mt-1 max-w-sm text-sm text-gray-500">Cette section n&apos;est pas ouverte à votre profil. Contactez votre responsable si vous pensez y avoir droit.</p>
-              <Link href="/dashboard" className="mt-4 rounded-lg bg-[rgb(var(--brand))] px-4 py-2 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))]">Retour au tableau de bord</Link>
+              <ButtonLink href="/dashboard" className="mt-4">Retour au tableau de bord</ButtonLink>
             </div>
           ) : children}
         </main>

@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading } from '@/components/shared/states';
+import { ButtonLink } from '@/components/shared/Button';
 
 interface ServiceHealth { service: string; status: 'up' | 'down' | 'degraded'; latencyMs: number }
 
@@ -36,9 +37,7 @@ export default function ServeurPage() {
         subtitle={health ? `État global : ${health.status}` : 'Monitoring temps réel'}
         backHref="/administration"
         actions={
-          <a href="/grafana" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-white border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-            <ExternalLink size={15} /> Ouvrir Grafana
-          </a>
+          <ButtonLink href="/grafana" externe variant="secondary" icon={ExternalLink}>Ouvrir Grafana</ButtonLink>
         }
       />
 

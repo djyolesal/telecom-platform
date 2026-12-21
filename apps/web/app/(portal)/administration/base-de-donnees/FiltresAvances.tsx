@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Filter, Plus, X } from 'lucide-react';
 import { ChampMeta, Operateur, TableMeta } from './types';
 import { SelecteurRelation } from './SelecteurRelation';
+import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
 
 export interface FiltreActif {
   id: string;
@@ -163,22 +164,16 @@ export function FiltresAvances({
         {filtres.map((f) => (
           <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--brand-light)/0.3)] bg-[rgb(var(--brand-light)/0.06)] py-1 pl-3 pr-1.5 text-xs text-gray-700">
             {etiquette(f, meta.champs.find((c) => c.nom === f.champ))}
-            <button type="button" onClick={() => onChange(filtres.filter((x) => x.id !== f.id))}
-              className="rounded-full p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-700" title="Retirer ce filtre">
-              <X size={12} />
-            </button>
+            <BoutonIcone label="Retirer ce filtre" icon={X} petit onClick={() => onChange(filtres.filter((x) => x.id !== f.id))} />
           </span>
         ))}
         {!ouvert && (
-          <button type="button" onClick={() => setOuvert(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:border-gray-400 hover:bg-gray-50">
-            <Plus size={13} /> Ajouter un filtre
-          </button>
+          <Button type="button" variant="secondary" size="sm" icon={Plus} onClick={() => setOuvert(true)}>Ajouter un filtre</Button>
         )}
         {filtres.length > 0 && !ouvert && (
-          <button type="button" onClick={() => onChange([])} className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">
+          <BoutonTexte onClick={() => onChange([])}>
             Retirer tous les filtres
-          </button>
+          </BoutonTexte>
         )}
       </div>
 
@@ -195,11 +190,10 @@ export function FiltresAvances({
             </select>
           )}
           {saisie()}
-          <button type="button" disabled={!pret} onClick={ajouter}
-            className="rounded-lg bg-[rgb(var(--brand))] px-3 py-2 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))] disabled:cursor-not-allowed disabled:opacity-50">
+          <Button type="button" disabled={!pret} onClick={ajouter}>
             Ajouter
-          </button>
-          <button type="button" onClick={reinitialiser} className="px-2 py-2 text-sm text-gray-500 hover:text-gray-800">Annuler</button>
+          </Button>
+          <Button type="button" variant="ghost" onClick={reinitialiser}>Annuler</Button>
         </div>
       )}
     </div>

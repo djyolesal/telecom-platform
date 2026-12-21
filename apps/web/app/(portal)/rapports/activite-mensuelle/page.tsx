@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Mail, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { downloadFile, downloadFileNommeParServeur } from '@/lib/download';
+import { downloadFileNommeParServeur } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FormCard, Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { Button } from '@/components/shared/Button';

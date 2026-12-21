@@ -9,6 +9,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -102,7 +103,7 @@ export default function RapprochementPage() {
       )}
 
       {/* ── Volet logistique : où sont partis les litres commandés ── */}
-      <div className="mb-4 overflow-x-auto rounded-xl border border-gray-100 bg-white p-5">
+      <div ref={defilable} className="mb-4 overflow-x-auto rounded-xl border border-gray-100 bg-white p-5">
         <h3 className="mb-1 text-sm font-semibold text-gray-700">Volet logistique - du bon de commande au site</h3>
         <p className="mb-3 text-xs text-gray-500">
           Écart non expliqué = chargé − livré − retour dépôt − perte − report. C’est la colonne à lire.
@@ -156,7 +157,7 @@ export default function RapprochementPage() {
       </div>
 
       {/* ── Volet physique : équation de conservation par site ── */}
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white p-5">
+      <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white p-5">
         <h3 className="mb-1 text-sm font-semibold text-gray-700">Volet physique - équation de conservation par site</h3>
         <p className="mb-3 text-xs text-gray-500">
           stock début + livré + transferts/purges − consommé = stock fin. La consommation théorique vient des heures compteur × débit des GE actifs ;

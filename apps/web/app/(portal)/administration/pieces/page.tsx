@@ -6,12 +6,13 @@ import { Plus, Trash2, Check, X, Pencil, Link2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Form';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { SaisiesHorsCatalogue } from './SaisiesHorsCatalogue';
+import { defilable } from '@/lib/defilable';
 
 interface PieceRef {
   id: string; code: string; libelle: string; categorie: string | null;
@@ -107,7 +108,7 @@ export default function PiecesRefPage() {
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+      <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
             <th className="py-3 pl-5 pr-3 font-medium">Code</th>
@@ -159,29 +160,20 @@ export default function PiecesRefPage() {
                 <td className="px-3 py-2.5 text-center">
                   <button type="button" title={p.actif ? 'Désactiver (plus proposée, historique conservé)' : 'Réactiver'}
                     onClick={() => save.mutate({ id: p.id, libelle: p.libelle, actif: !p.actif })}
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${p.actif ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                    className={`min-h-6 rounded-full px-2.5 py-0.5 text-xs font-medium ${p.actif ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                     {p.actif ? 'Actif' : 'Inactif'}
                   </button>
                 </td>
                 <td className="px-3 py-2.5 pr-5 text-right">
                   {editId === p.id ? (
                     <span className="inline-flex gap-1">
-                      <button aria-label="Enregistrer" type="button" className="rounded p-1 text-green-700 hover:text-green-800"
-                        onClick={() => save.mutate({ id: p.id, libelle: edit.libelle, unite: edit.unite || undefined, coutStandard: edit.coutStandard ? Number(edit.coutStandard) : undefined, synonymes: edit.synonymes })}>
-                        <Check size={16} />
-                      </button>
-                      <button aria-label="Annuler" type="button" className="rounded p-1 text-gray-500 hover:text-gray-700" onClick={() => setEditId(null)}><X size={16} /></button>
+                      <BoutonIcone label="Enregistrer" icon={Check} ton="valider" onClick={() => save.mutate({ id: p.id, libelle: edit.libelle, unite: edit.unite || undefined, coutStandard: edit.coutStandard ? Number(edit.coutStandard) : undefined, synonymes: edit.synonymes })} />
+                      <BoutonIcone label="Annuler" icon={X} onClick={() => setEditId(null)} />
                     </span>
                   ) : (
                     <span className="inline-flex gap-2">
-                      <button aria-label="Modifier" type="button" className="rounded p-1 text-gray-500 hover:text-gray-700"
-                        onClick={() => { setEditId(p.id); setEdit({ libelle: p.libelle, unite: p.unite, coutStandard: p.coutStandard != null ? String(p.coutStandard) : '', synonymes: (p.synonymes ?? []).join(', ') }); }}>
-                        <Pencil size={15} />
-                      </button>
-                      <button aria-label="Supprimer" type="button" className="rounded p-1 text-red-600 hover:text-red-700"
-                        onClick={() => { if (confirm(`Supprimer « ${p.libelle} » du catalogue ? Les consommations passées gardent leur texte.`)) remove.mutate(p.id); }}>
-                        <Trash2 size={15} />
-                      </button>
+                      <BoutonIcone label="Modifier" icon={Pencil} onClick={() => { setEditId(p.id); setEdit({ libelle: p.libelle, unite: p.unite, coutStandard: p.coutStandard != null ? String(p.coutStandard) : '', synonymes: (p.synonymes ?? []).join(', ') }); }} />
+                      <BoutonIcone label="Supprimer" icon={Trash2} ton="danger" onClick={() => { if (confirm(`Supprimer « ${p.libelle} » du catalogue ? Les consommations passées gardent leur texte.`)) remove.mutate(p.id); }} />
                     </span>
                   )}
                 </td>

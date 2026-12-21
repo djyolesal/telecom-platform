@@ -3,16 +3,16 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Download, CalendarDays, Camera, FileText } from 'lucide-react';
+import { Plus, CalendarDays, Camera, FileText } from 'lucide-react';
 import { api } from '@/lib/api';
-import { downloadFile, downloadFileNommeParServeur } from '@/lib/download';
+import { downloadFileNommeParServeur } from '@/lib/download';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { BoutonTexte, Button, ButtonLink } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { StatutMaintBadge } from '@/components/shared/Badge';
 import { TYPES_MAINTENANCE, STATUTS_MAINTENANCE, CATEGORIES_EQUIPEMENT } from '@/lib/constants';
@@ -169,8 +169,7 @@ function MaintenancePageInner() {
         <input aria-label="Au" type="date" value={au} min={du || undefined} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
           className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         {(du || au) && (
-          <button type="button" onClick={() => appliquer({ du: '', au: '', champ: '', page: '1' })}
-            className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer la période</button>
+          <BoutonTexte onClick={() => appliquer({ du: '', au: '', champ: '', page: '1' })}>Effacer la période</BoutonTexte>
         )}
       </div>
 
@@ -250,10 +249,8 @@ function RecueilPdfBouton(
 
   return (
     <>
-      <button type="button" onClick={() => setOuvert(true)}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-        <FileText size={15} /> Rapport d’activité
-      </button>
+      <Button variant="secondary" icon={FileText} type="button" onClick={() => setOuvert(true)}>Rapport d’activité
+      </Button>
       {ouvert && (
         <Modale onClose={() => setOuvert(false)} className="max-w-md">
             <h2 className="mb-1 text-lg font-bold text-gray-800">Rapport mensuel d&apos;activité</h2>

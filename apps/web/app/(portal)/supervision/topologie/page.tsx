@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,12 +8,14 @@ import { Network, WifiOff, Radio, ChevronRight, ChevronDown, Upload, X, CheckCir
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { couleurLiaison, useTypesLiaison } from '@/lib/liaisons';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { Modale } from '@/components/shared/Modale';
+import { Segments } from '@/components/shared/Onglets';
+import { defilable } from '@/lib/defilable';
 
 interface SiteNode {
   id: string;
@@ -250,7 +252,7 @@ export default function TopologiePage() {
           fallait remonter pour corriger le terme. Elle reste accrochée au haut
           de la zone de défilement (fond opaque + ombre légère pour se détacher
           du contenu qui passe dessous). */}
-      <div className="sticky top-0 z-20 -mx-6 mb-4 flex flex-wrap items-center gap-3 bg-gray-50/95 px-6 py-3 shadow-[0_4px_10px_-6px_rgba(0,0,0,0.15)] backdrop-blur-sm">
+      <div className="sticky top-0 z-20 -mx-4 mb-4 md:-mx-6 flex flex-wrap items-center gap-3 bg-gray-50/95 px-4 py-3 md:px-6 shadow-[0_4px_10px_-6px_rgba(0,0,0,0.15)] backdrop-blur-sm">
         <input aria-label="Rechercher un site dans les chaînes"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
@@ -258,18 +260,8 @@ export default function TopologiePage() {
           className="w-72 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]"
         />
         {/* Basculement de représentation : schéma de réseau ou arborescence textuelle. */}
-        <div className="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-sm font-medium">
-          {(['graphe', 'liste'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setVue(v)}
-              className={`px-3 py-2 ${vue === v ? 'bg-[rgb(var(--brand))] text-white' : 'text-gray-600 hover:bg-gray-50'}`}
-            >
-              {v === 'graphe' ? 'Graphe' : 'Liste'}
-            </button>
-          ))}
-        </div>
+        <Segments etiquette="Présentation" value={vue} onChange={setVue}
+          options={[{ value: 'graphe', label: 'Graphe' }, { value: 'liste', label: 'Liste' }]} />
         {/* Excel ré-importable (colonnes site/parent/type) + PDF tabulaire. */}
         {peutExporter && (
           <MenuExport base="/sites/topologie/export" name="topologie" imports={peutImporter
@@ -290,7 +282,7 @@ export default function TopologiePage() {
           <p className="mb-3 text-xs text-gray-500">
             Nombre de sites suspendus à chaque liaison amont - les plus lourdes en <b>FH</b> sont candidates à une sécurisation (bouclage fibre, lien de secours).
           </p>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-1.5 pr-4 font-medium">Liaison</th>
@@ -371,13 +363,9 @@ export default function TopologiePage() {
               {siteIsole ? (
                 <>
                   <p><b>{siteIsole.nom}</b> ({siteIsole.code}) existe mais n&apos;appartient à aucune chaîne - aucune liaison de transmission déclarée.</p>
-                  <button
-                    type="button"
-                    onClick={() => router.push(`/sites/${siteIsole.id}`)}
-                    className="mt-3 rounded-lg bg-[rgb(var(--brand))] px-3 py-1.5 text-xs font-medium text-white hover:bg-[rgb(var(--brand-light))]"
-                  >
+                  <Button size="sm" className="mt-3" type="button" onClick={() => router.push(`/sites/${siteIsole.id}`)}>
                     Ouvrir la fiche du site
-                  </button>
+                  </Button>
                   <p className="mt-2 text-xs text-gray-500">Pour l&apos;intégrer : fiche du site → Modifier → « Site parent (transmission) ».</p>
                 </>
               ) : (
@@ -428,7 +416,7 @@ function ImportTopologieModal({ onClose, onDone }: { onClose: () => void; onDone
           <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800">
             <Network size={17} className="text-[rgb(var(--brand))]" /> Importer la topologie
           </h3>
-          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <p className="mb-3 text-sm text-gray-600">
           Fichier <b>.xlsx</b> avec les colonnes <code className="text-xs">site</code>, <code className="text-xs">parent</code> et{' '}
@@ -462,9 +450,9 @@ function ImportTopologieModal({ onClose, onDone }: { onClose: () => void; onDone
           </div>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">
+          <Button variant="ghost" type="button" onClick={onClose}>
             {result ? 'Fermer' : 'Annuler'}
-          </button>
+          </Button>
           {!result && (
             <Button onClick={() => mutation.mutate()} disabled={!file || mutation.isPending}>
               {mutation.isPending ? 'Import en cours…' : 'Importer'}
@@ -569,6 +557,7 @@ function GrapheChaine({ racine, enfants, sitesDown, sitesImpactes, terme }: {
   // Zoom : boutons +/−/Ajuster, et molette avec Ctrl/⌘ (le SVG reste net, il est vectoriel).
   const [zoom, setZoom] = useState(1);
   const boxRef = useRef<HTMLDivElement>(null);
+  const cadre = useCallback((el: HTMLDivElement | null) => { boxRef.current = el; return defilable(el); }, []);
   const clamp = (z: number) => Math.min(2.5, Math.max(0.15, z));
 
   // Déplacement à la souris (cliquer-glisser = défilement du cadre). On mémorise
@@ -646,30 +635,19 @@ function GrapheChaine({ racine, enfants, sitesDown, sitesImpactes, terme }: {
     <div>
       <div className="mb-1.5 flex items-center justify-end gap-1 text-xs text-gray-500">
         <span className="mr-1 hidden sm:inline">Ctrl + molette pour zoomer</span>
-        <button type="button" onClick={() => setZoom((z) => clamp(z / 1.25))} title="Réduire"
-          className="rounded-md border border-gray-200 bg-white p-1.5 text-gray-600 hover:bg-gray-50">
-          <ZoomOut size={14} />
-        </button>
+        <BoutonIcone label="Réduire" icon={ZoomOut} className="border border-gray-200 bg-white" onClick={() => setZoom((z) => clamp(z / 1.25))} />
         <span className="w-11 text-center font-medium tabular-nums">{Math.round(zoom * 100)} %</span>
-        <button type="button" onClick={() => setZoom((z) => clamp(z * 1.25))} title="Agrandir"
-          className="rounded-md border border-gray-200 bg-white p-1.5 text-gray-600 hover:bg-gray-50">
-          <ZoomIn size={14} />
-        </button>
-        <button type="button" onClick={ajuster} title="Ajuster la chaîne à la largeur"
-          className="rounded-md border border-gray-200 bg-white p-1.5 text-gray-600 hover:bg-gray-50">
-          <Maximize2 size={14} />
-        </button>
-        <button type="button" onClick={() => setZoom(1)} title="Taille réelle"
-          className="rounded-md border border-gray-200 bg-white px-2 py-1 font-medium text-gray-600 hover:bg-gray-50">
+        <BoutonIcone label="Agrandir" icon={ZoomIn} className="border border-gray-200 bg-white" onClick={() => setZoom((z) => clamp(z * 1.25))} />
+        <BoutonIcone label="Ajuster la chaîne à la largeur" icon={Maximize2} className="border border-gray-200 bg-white" onClick={ajuster} />
+        <Button variant="secondary" size="sm" type="button" onClick={() => setZoom(1)} title="Taille réelle">
           100 %
-        </button>
-        <button type="button" onClick={exporterPng} title="Télécharger cette chaîne en image PNG"
-          className="ml-1 flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 font-medium text-gray-600 hover:bg-gray-50">
-          <ImageDown size={14} /> PNG
-        </button>
+        </Button>
+        <Button variant="secondary" size="sm" icon={ImageDown} className="ml-1" type="button" onClick={exporterPng} title="Télécharger cette chaîne en image PNG">PNG
+        </Button>
       </div>
       <div
-        ref={boxRef}
+        ref={cadre}
+        aria-label="Schéma de la chaîne"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

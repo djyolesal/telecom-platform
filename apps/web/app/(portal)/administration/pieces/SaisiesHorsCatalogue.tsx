@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
+import { Button } from '@/components/shared/Button';
+import { defilable } from '@/lib/defilable';
 
 interface Saisie {
   cle: string;
@@ -54,7 +56,7 @@ export function SaisiesHorsCatalogue({ pieces }: { pieces: Array<{ id: string; l
         Pièces tapées par le terrain sans correspondance au catalogue. Choisissez la bonne pièce puis « Rattacher » : le texte
         devient un synonyme, tout l&apos;historique se rattache, et la même saisie sera reconnue seule la prochaine fois.
       </p>
-      <div className="max-h-[28rem] overflow-auto">
+      <div ref={defilable} className="max-h-[28rem] overflow-auto">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-white text-left text-xs text-gray-500">
             <tr>
@@ -89,11 +91,8 @@ export function SaisiesHorsCatalogue({ pieces }: { pieces: Array<{ id: string; l
                     )}
                   </td>
                   <td className="py-1.5 text-right">
-                    <button type="button" disabled={!valeur || rattacher.isPending}
-                      onClick={() => rattacher.mutate({ pieceId: valeur, textes: x.textes.slice(0, 20) })}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[rgb(var(--brand))] px-2.5 py-1 text-xs font-medium text-white hover:bg-[rgb(var(--brand-light))] disabled:opacity-40">
-                      <Link2 size={12} /> Rattacher
-                    </button>
+                    <Button size="sm" icon={Link2} type="button" disabled={!valeur || rattacher.isPending} onClick={() => rattacher.mutate({ pieceId: valeur, textes: x.textes.slice(0, 20) })}>Rattacher
+                    </Button>
                   </td>
                 </tr>
               );

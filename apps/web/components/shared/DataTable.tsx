@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronUp, Columns3, Inbox, Rows3 } from 'lucide-react';
 import { cn, compter } from '@/lib/utils';
 import { useAnnoncerTableau, useExportPresent } from '@/lib/colonnesTableau';
+import { Button } from '@/components/shared/Button';
 
 export interface Column<T> {
   key: string;
@@ -26,8 +27,6 @@ export interface Column<T> {
   /** Clé(s) de cette donnée dans le fichier exporté, si ni l'intitulé ni la clé ne la désignent. */
   exportKey?: string | string[];
 }
-
-const BOUTON_BARRE = 'inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50';
 
 /** Un clic sur un lien, un bouton ou un champ DANS la ligne n'ouvre pas la ligne. */
 const surElementActif = (e: React.MouseEvent) =>
@@ -188,25 +187,10 @@ export function DataTable<T>({
       {toolbar && (
       <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-3 py-2">
         <span className="mr-auto text-xs text-gray-600">{compte ?? compter(data.length, 'ligne')}</span>
-        <button
-          type="button"
-          onClick={() => { const d = !dense; setDense(d); savePrefs(hidden, d); }}
-          className={BOUTON_BARRE}
-          title="Densité d'affichage"
-        >
-          <Rows3 size={14} /> {dense ? 'Confort' : 'Compact'}
-        </button>
+        <Button type="button" size="sm" variant="secondary" icon={Rows3} title="Densité d\'affichage" onClick={() => { const d = !dense; setDense(d); savePrefs(hidden, d); }}>{dense ? 'Confort' : 'Compact'}</Button>
         <div className="relative" ref={panelRef}
           onKeyDown={(e) => { if (pickerOpen && e.key === 'Escape') { e.stopPropagation(); fermerPicker(); } }}>
-          <button
-            ref={pickerRef}
-            type="button"
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((o) => !o)}
-            className={BOUTON_BARRE}
-          >
-            <Columns3 size={14} /> Colonnes ({visibles.length})
-          </button>
+          <Button ref={pickerRef} type="button" size="sm" variant="secondary" icon={Columns3} aria-expanded={pickerOpen} onClick={() => setPickerOpen((o) => !o)}>Colonnes ({visibles.length})</Button>
           {pickerOpen && (
             <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
               <p className="px-1.5 text-sm font-semibold text-gray-800">Colonnes du tableau</p>
@@ -274,7 +258,7 @@ export function DataTable<T>({
                     {triable ? (
                       <button type="button" onClick={cycle} title="Trier"
                         className={cn(
-                          'inline-flex min-h-6 select-none items-center gap-0.5 rounded font-semibold uppercase tracking-wide hover:text-gray-700',
+                          'inline-flex min-h-6 min-w-6 select-none items-center gap-0.5 rounded font-semibold uppercase tracking-wide hover:text-gray-700',
                           c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'
                         )}>
                         {c.header}

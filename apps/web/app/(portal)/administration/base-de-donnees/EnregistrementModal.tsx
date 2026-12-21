@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { errorMessage, toast } from '@/lib/toast';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SelecteurRelation } from './SelecteurRelation';
 import { ChampMeta, Ligne, Relations, TableMeta, versFormulaire } from './types';
@@ -157,7 +157,7 @@ export function EnregistrementModal({
               {modification && ` · ${String(ligne![meta.idChamp])}`}
             </p>
           </div>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
 
         {erreur && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}

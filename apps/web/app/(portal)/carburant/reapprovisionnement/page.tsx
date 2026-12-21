@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Droplet, Truck, MapPin, Check, Sparkles, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
@@ -12,11 +11,12 @@ import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { Button, ButtonLink } from '@/components/shared/Button';
 import { Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { regionOptions } from '@/lib/constants';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { Onglets } from '@/components/shared/Onglets';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const PRIO_COLORS: Record<string, string> = { CRITIQUE: 'bg-red-600 text-white', URGENT: 'bg-amber-100 text-amber-700', A_PLANIFIER: 'bg-gray-100 text-gray-600' };
@@ -46,7 +46,6 @@ interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees
 interface BCOption { id: string; numero: string }
 
 export default function ReapprovisionnementPage() {
-  const router = useRouter();
   const [tab, setTab] = useState<'sites' | 'tournees' | 'anomalies'>('sites');
   const [region, setRegion] = useState('');
   const [horizon, setHorizon] = useState('14');
@@ -162,13 +161,11 @@ export default function ReapprovisionnementPage() {
         <div className="w-36"><Select aria-label="Horizon de prévision" value={horizon} onChange={(e) => setHorizon(e.target.value)} options={[{ value: '7', label: '7 jours' }, { value: '14', label: '14 jours' }, { value: '30', label: '30 jours' }, { value: '60', label: '60 jours' }]} /></div>
       </div>
 
-      <div className="flex gap-1 border-b border-gray-200 mb-4">
-        {(['sites', 'tournees', 'anomalies'] as const).map((k) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-[rgb(var(--brand))] text-[rgb(var(--brand))]' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-            {k === 'sites' ? <><MapPin size={15} /> Sites à livrer</> : k === 'tournees' ? <><Truck size={15} /> Tournées suggérées</> : <><ShieldAlert size={15} /> Anomalies conso {anomData?.totaux.nb ? <Badge className="bg-red-100 text-red-700 ml-1">{anomData.totaux.nb}</Badge> : null}</>}
-          </button>
-        ))}
-      </div>
+      <Onglets etiquette="Volets" value={tab} onChange={setTab} options={[
+        { value: 'sites', label: 'Sites à livrer', icon: MapPin },
+        { value: 'tournees', label: 'Tournées suggérées', icon: Truck },
+        { value: 'anomalies', label: <>Anomalies conso {anomData?.totaux.nb ? <Badge className="ml-1 bg-red-100 text-red-700">{anomData.totaux.nb}</Badge> : null}</>, icon: ShieldAlert },
+      ]} />
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
@@ -236,20 +233,15 @@ export default function ReapprovisionnementPage() {
                       ))}
                     </ul>
                     {created ? (
-                      <button onClick={() => router.push(`/carburant/livraisons/${created}`)} className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm font-medium text-green-700">
-                        <Check size={15} /> Brouillon créé - ouvrir
-                      </button>
+                      <ButtonLink href={`/carburant/livraisons/${created}`} variant="secondary" icon={Check} className="w-full border-green-200 bg-green-50 text-green-700 hover:bg-green-100">Brouillon créé - ouvrir</ButtonLink>
                     ) : (
-                      <button
-                        disabled={!bcId || createBrouillon.isPending}
-                        onClick={async () => {
+                      <Button className="w-full" disabled={!bcId || createBrouillon.isPending} onClick={async () => {
                           const r = await createBrouillon.mutateAsync({ tournee: tr });
                           setDone((d) => ({ ...d, [i]: r.id }));
                           refetch();
-                        }}
-                        className="w-full rounded-lg bg-[rgb(var(--brand))] px-3 py-2 text-sm font-medium text-white disabled:opacity-40">
+                        }}>
                         {bcId ? 'Créer le brouillon de livraison' : 'Choisir un bon de commande'}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 );

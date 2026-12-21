@@ -15,6 +15,7 @@ import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/state
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { BoutonTexte, Pastille } from '@/components/shared/Button';
 
 interface LignePiece {
   id: string;
@@ -78,9 +79,6 @@ function periode(cle: 'mois' | 'precedent' | 'trois'): { debut: string; fin: str
 
 const champDate =
   'rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white focus:border-[rgb(var(--brand-light))]';
-const raccourci =
-  'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50';
-
 function PiecesChangeesInner() {
   // Filtres dans l'URL : ouvrir une intervention puis revenir ne les efface pas,
   // et une vue filtrée se partage par simple copie du lien.
@@ -214,19 +212,18 @@ function PiecesChangeesInner() {
           <input type="date" value={fin} min={debut || undefined} className={champDate}
             onChange={(e) => appliquer({ fin: e.target.value, page: '1' })} />
         </label>
-        <button type="button" className={raccourci} onClick={() => { const p = periode('mois'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>Ce mois</button>
-        <button type="button" className={raccourci} onClick={() => { const p = periode('precedent'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>Mois précédent</button>
-        <button type="button" className={raccourci} onClick={() => { const p = periode('trois'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>3 derniers mois</button>
+        <Pastille actif={debut === periode('mois').debut && fin === periode('mois').fin} onClick={() => { const p = periode('mois'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>Ce mois</Pastille>
+        <Pastille actif={debut === periode('precedent').debut && fin === periode('precedent').fin} onClick={() => { const p = periode('precedent'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>Mois précédent</Pastille>
+        <Pastille actif={debut === periode('trois').debut && fin === periode('trois').fin} onClick={() => { const p = periode('trois'); appliquer({ debut: p.debut, fin: p.fin, page: '1' }); }}>3 derniers mois</Pastille>
         <label className="ml-2 flex items-center gap-1.5 text-xs text-gray-600">
           <input type="checkbox" checked={invalidees === '1'} className="h-4 w-4 rounded border-gray-300"
             onChange={(e) => appliquer({ invalidees: e.target.checked ? '1' : '', page: '1' })} />
           Inclure les interventions invalidées
         </label>
         {filtreActif && (
-          <button type="button" className="ml-auto text-xs font-medium text-[rgb(var(--brand-light))] hover:underline"
-            onClick={() => { setSearch(''); reinitialiser(); }}>
+          <BoutonTexte className="ml-auto" onClick={() => { setSearch(''); reinitialiser(); }}>
             Réinitialiser les filtres
-          </button>
+          </BoutonTexte>
         )}
       </div>
 

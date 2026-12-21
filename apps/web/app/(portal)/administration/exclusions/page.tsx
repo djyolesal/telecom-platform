@@ -10,7 +10,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { StatCard } from '@/components/shared/StatCard';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button, Pastille } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtDate } from '@/lib/utils';
@@ -86,16 +86,15 @@ function DeclarerModal({ taches, typesSite, onClose }: {
     <Modale onClose={onClose} fermerAuFond={false} className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">Déclarer une exclusion contractuelle</h2>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {erreur && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}
 
         <div className="mb-4 flex gap-2">
           {([['TYPE', 'Toute une nature de site'], ['SITES', 'Des sites choisis']] as const).map(([v, l]) => (
-            <button key={v} type="button" onClick={() => setPortee(v)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium ${portee === v ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+            <Pastille actif={portee === v} key={v} onClick={() => setPortee(v)}>
               {l}
-            </button>
+            </Pastille>
           ))}
         </div>
 
@@ -118,7 +117,7 @@ function DeclarerModal({ taches, typesSite, onClose }: {
                 return (
                   <span key={id} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs">
                     {s ? s.code : id.slice(0, 8)}
-                    <button aria-label={`Retirer ${s ? s.code : 'ce site'}`} type="button" onClick={() => setSiteIds((l) => l.filter((x) => x !== id))}><X size={11} /></button>
+                    <BoutonIcone label={`Retirer ${s ? s.code : 'ce site'}`} icon={X} petit onClick={() => setSiteIds((l) => l.filter((x) => x !== id))} />
                   </span>
                 );
               })}
@@ -221,11 +220,7 @@ export default function ExclusionsPage() {
     ) },
     ...(peutDeclarer ? [{
       key: 'actions', header: '', align: 'right' as const, render: (e: Exclusion) => e.finLe ? null : (
-        <button
-          onClick={() => { if (confirm(`Lever l'exclusion « ${e.tacheLibelle} » sur ${e.site.nom} ?\nLa tâche redeviendra due à partir d'aujourd'hui. L'historique est conservé.`)) lever.mutate(e.id); }}
-          title="Lever l'exclusion" className="rounded p-1.5 hover:bg-gray-100">
-          <Undo2 size={15} className="text-[#7D3C98]" />
-        </button>
+        <BoutonIcone label="Lever l'exclusion" icon={Undo2} onClick={() => { if (confirm(`Lever l'exclusion « ${e.tacheLibelle} » sur ${e.site.nom} ?\nLa tâche redeviendra due à partir d'aujourd'hui. L'historique est conservé.`)) lever.mutate(e.id); }} />
       ),
     }] : []),
   ];

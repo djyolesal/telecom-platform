@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { toast } from '@/lib/toast';
 import { fmtDateTime } from '@/lib/utils';
+import { BoutonTexte } from '@/components/shared/Button';
 
 interface Notif {
   id: string;
@@ -102,7 +103,7 @@ export function NotificationBell() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors"
+        className="relative flex h-9 w-9 items-center justify-center max-md:h-11 max-md:w-11 rounded-lg hover:bg-gray-100 transition-colors"
         aria-label={unread > 0 ? `Notifications, ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
       >
         <Bell size={18} className="text-gray-600" />
@@ -116,16 +117,12 @@ export function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg z-20">
+          <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-gray-200 bg-white shadow-lg z-20">
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
               <span className="text-sm font-semibold text-gray-700">Notifications</span>
               {unread > 0 && (
-                <button
-                  onClick={() => markAll.mutate()}
-                  className="flex items-center gap-1 text-xs text-[rgb(var(--brand-light))] hover:underline"
-                >
-                  <Check size={12} /> Tout marquer lu
-                </button>
+                <BoutonTexte icon={Check} onClick={() => markAll.mutate()}>Tout marquer lu
+                </BoutonTexte>
               )}
             </div>
             <div className="max-h-96 overflow-y-auto">

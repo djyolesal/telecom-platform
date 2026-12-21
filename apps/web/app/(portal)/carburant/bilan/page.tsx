@@ -14,6 +14,7 @@ import { Badge } from '@/components/shared/Badge';
 import { Input, Select } from '@/components/shared/Form';
 import { regionOptions } from '@/lib/constants';
 import { fmtNumber } from '@/lib/utils';
+import { Pastille } from '@/components/shared/Button';
 
 const MOIS_COURT = ['', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 
@@ -140,10 +141,9 @@ export default function BilanCarburantPage() {
         </div>
         <div className="flex flex-wrap gap-1.5 pb-0.5">
           {Object.entries(p).map(([label, v]) => (
-            <button key={label} onClick={() => { setDebut(v.debut); setFin(v.fin); }}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium ${debut === v.debut && fin === v.fin ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+            <Pastille actif={debut === v.debut && fin === v.fin} key={label} onClick={() => { setDebut(v.debut); setFin(v.fin); }}>
               {label}
-            </button>
+            </Pastille>
           ))}
         </div>
       </div>

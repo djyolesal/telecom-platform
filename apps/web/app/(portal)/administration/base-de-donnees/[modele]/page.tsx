@@ -156,15 +156,10 @@ export default function TablePage() {
           <option value="">Tri par défaut</option>
           {champsTriables.map((c) => <option key={c.nom} value={c.nom}>Trier : {c.nom}</option>)}
         </select>
-        <button
-          type="button"
-          onClick={() => setSens((s) => (s === 'asc' ? 'desc' : 'asc'))}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-          title={sens === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'}
-        >
+        <Button variant="secondary" type="button" onClick={() => setSens((s) => (s === 'asc' ? 'desc' : 'asc'))} title={sens === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'}>
           {sens === 'asc' ? <ArrowUpNarrowWide size={15} /> : <ArrowDownWideNarrow size={15} />}
           {sens === 'asc' ? 'Croissant' : 'Décroissant'}
-        </button>
+        </Button>
         <select
           value={limit}
           onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}

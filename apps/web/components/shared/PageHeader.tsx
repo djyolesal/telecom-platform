@@ -59,7 +59,7 @@ export function PageHeader({
             <ArrowLeft size={14} /> Retour
           </button>
         ) : null}
-        <h1 className="text-xl font-bold text-gray-800 truncate">{title}</h1>
+        <h1 className="text-xl font-bold text-gray-800 break-words sm:truncate">{title}</h1>
         {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">{actions}</div>}

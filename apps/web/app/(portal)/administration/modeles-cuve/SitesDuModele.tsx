@@ -6,9 +6,10 @@ import { Link2, Link2Off, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { fmtNumber } from '@/lib/utils';
 import { LIBELLES_SOURCE_CUVE } from '@/lib/cuve';
-import { Button } from '@/components/shared/Button';
+import { Button, Pastille } from '@/components/shared/Button';
 import { Loading } from '@/components/shared/states';
 import { ModeleCuve, SitePourModele } from './types';
+import { defilable } from '@/lib/defilable';
 
 type Vue = 'equipes' | 'candidats' | 'tous';
 
@@ -92,10 +93,9 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
   if (isLoading) return <Loading />;
 
   const onglet = (v: Vue, libelle: string) => (
-    <button type="button" onClick={() => { setVue(v); setSelection(new Set()); }}
-      className={`rounded-full px-3 py-1 text-xs font-medium ${vue === v ? 'bg-[rgb(var(--brand))] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+    <Pastille actif={vue === v} onClick={() => { setVue(v); setSelection(new Set()); }}>
       {libelle} ({fmtNumber(parVue[v].length)})
-    </button>
+    </Pastille>
   );
 
   return (
@@ -137,7 +137,7 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
       {visibles.length === 0 ? (
         <p className="rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-500">Aucun site dans cette vue.</p>
       ) : (
-        <div className="max-h-[32rem] overflow-auto rounded-xl border border-gray-100">
+        <div ref={defilable} className="max-h-[32rem] overflow-auto rounded-xl border border-gray-100">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-gray-50 text-left text-xs text-gray-500">
               <tr>

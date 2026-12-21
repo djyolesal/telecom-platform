@@ -2,6 +2,7 @@
 
 import { Check, X } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { defilable } from '@/lib/defilable';
 
 const MODULES = ['Saisie terrain', 'Validation / assignation', 'Rapports', 'Configuration', 'Gestion utilisateurs', 'Monitoring serveur', 'Base de données'];
 
@@ -23,7 +24,7 @@ export default function RolesPage() {
     <div>
       <PageHeader title="Rôles & permissions" subtitle="Matrice des droits par rôle (RBAC)" backHref="/administration" />
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+      <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50/60">

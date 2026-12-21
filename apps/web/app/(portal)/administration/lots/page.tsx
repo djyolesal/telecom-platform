@@ -11,7 +11,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { regionOptions, SCOPES_MAINTENANCE, SCOPE_COLORS } from '@/lib/constants';
@@ -46,7 +46,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-md">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau lot</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">

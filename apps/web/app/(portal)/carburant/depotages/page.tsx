@@ -4,10 +4,9 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Camera } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
-import { downloadFile } from '@/lib/download';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
@@ -18,6 +17,7 @@ import { useDebounce } from '@/lib/hooks/useDebounce';
 import { fmtNumber, fmtDate } from '@/lib/utils';
 
 import { useColonnesOptionnelles } from '@/lib/hooks/useColonnesOptionnelles';
+import { BoutonTexte } from '@/components/shared/Button';
 
 interface Depotage {
   id: string;
@@ -120,7 +120,7 @@ function DepotagesPageInner() {
       {siteId && (
         <div className="mb-3 flex items-center gap-2 text-sm text-blue-700">
           <span>Filtré sur le site sélectionné{rows[0]?.site ? ` (${rows[0].site.nom})` : ''}.</span>
-          <button onClick={() => router.push('/carburant/depotages')} className="underline hover:no-underline">Voir tous les dépotages</button>
+          <BoutonTexte className="text-[length:inherit] underline hover:no-underline" onClick={() => router.push('/carburant/depotages')}>Voir tous les dépotages</BoutonTexte>
         </div>
       )}
 

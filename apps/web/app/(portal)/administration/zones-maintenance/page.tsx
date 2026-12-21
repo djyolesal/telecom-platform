@@ -2,11 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Trash2, Upload, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { fmtNumber } from '@/lib/utils';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
 import { Loading, ErrorState } from '@/components/shared/states';
 
 interface Responsable { id: string; nom: string; prenom: string; telephone: string | null; email: string | null; societe: string }
@@ -47,10 +47,8 @@ function Liste({ titre, aide, nb, onCsv, children }: { titre: string; aide: stri
       <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm">
         <span><span className="font-medium text-gray-800">{titre}</span> <span className="text-gray-500">({fmtNumber(nb)})</span></span>
         {onCsv && (
-          <button type="button" onClick={(e) => { e.preventDefault(); onCsv(); }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">
-            <Download size={13} /> CSV
-          </button>
+          <BoutonTexte icon={Download} onClick={(e) => { e.preventDefault(); onCsv(); }}>CSV
+          </BoutonTexte>
         )}
       </summary>
       <div className="border-t border-gray-50 px-4 py-3">
@@ -175,9 +173,8 @@ export default function ZonesMaintenancePage() {
                       {z.equipiers.map((e) => (
                         <span key={e.id} className="inline-flex items-center gap-1 rounded-full bg-gray-100 py-0.5 pl-2 pr-1 text-xs text-gray-700">
                           {e.nom} {e.prenom}{e.telephone ? ` · ${e.telephone}` : ''}
-                          <button type="button" title="Retirer de l'équipe"
-                            onClick={() => changerEquipiers.mutate({ id: z.id, equipiersContactIds: z.equipiers.filter((x) => x.id !== e.id).map((x) => x.id) })}
-                            className="rounded-full px-1 text-gray-500 hover:bg-gray-200 hover:text-gray-700">×</button>
+                          <BoutonIcone label={`Retirer ${e.nom} ${e.prenom} de l\'équipe`} icon={X} petit
+                            onClick={() => changerEquipiers.mutate({ id: z.id, equipiersContactIds: z.equipiers.filter((x) => x.id !== e.id).map((x) => x.id) })} />
                         </span>
                       ))}
                       <select aria-label="Ajouter un équipier" value="" disabled={changerEquipiers.isPending}
@@ -191,11 +188,7 @@ export default function ZonesMaintenancePage() {
                   </td>
                   <td className="px-4 py-2.5 text-gray-600">{z.responsable?.telephone ?? '-'}</td>
                   <td className="px-2 py-2.5">
-                    <button type="button" title="Supprimer la zone"
-                      onClick={() => { if (confirm(`Supprimer la zone « ${z.nom} » ? Ses ${z.nbSites} site(s) deviendront sans zone.`)) supprimer.mutate(z.id); }}
-                      className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">
-                      <Trash2 size={15} />
-                    </button>
+                    <BoutonIcone label="Supprimer la zone" icon={Trash2} ton="danger" onClick={() => { if (confirm(`Supprimer la zone « ${z.nom} » ? Ses ${z.nbSites} site(s) deviendront sans zone.`)) supprimer.mutate(z.id); }} />
                   </td>
                 </tr>
               ))}

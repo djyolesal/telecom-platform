@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, Droplets, ReceiptText, Plus, X, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Droplets, ReceiptText, X, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtNumber, fmtDate } from '@/lib/utils';
@@ -109,29 +109,24 @@ export default function MouvementsCarburantPage() {
       key: 'actions', header: '', align: 'right',
       render: (m) => m.statut === 'EN_ATTENTE' && peutEcrire ? (
         <div className="flex justify-end gap-1">
-          <button
-            onClick={() => { if (window.confirm('Valider ce mouvement ? Il entrera dans le stock du site.')) valider.mutate(m.id); }}
-            className="rounded px-2 py-1 text-xs font-semibold text-green-700 hover:bg-green-50">Valider</button>
-          <button
+          <Button size="sm"
+            onClick={() => { if (window.confirm('Valider ce mouvement ? Il entrera dans le stock du site.')) valider.mutate(m.id); }}>Valider</Button>
+          <Button size="sm" variant="secondary"
             onClick={() => {
               const motif = window.prompt('Motif du refus (10 caractères minimum) :');
               if (motif && motif.trim().length >= 10) refuser.mutate({ id: m.id, motif: motif.trim() });
               else if (motif !== null) window.alert('Motif trop court : expliquez pourquoi la déclaration est refusée.');
-            }}
-            className="rounded px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100">Refuser</button>
+            }}>Refuser</Button>
         </div>
       ) : role === 'ADMIN' ? (
-        <button aria-label="Supprimer"
-          onClick={() => {
+        <BoutonIcone label="Supprimer" icon={Trash2} ton="danger" onClick={() => {
             // Un transfert part avec ses DEUX jambes : n'en retirer qu'une
             // créerait ou détruirait du carburant dans le bilan du parc.
             const avert = m.type.startsWith('TRANSFERT')
               ? 'Supprimer ce transfert ? Les deux écritures (départ et arrivée) seront retirées.'
               : 'Supprimer ce mouvement ?';
             if (window.confirm(avert)) supprimer.mutate(m.id);
-          }}
-          className="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} />
-        </button>
+          }} />
       ) : null,
     },
   ];
@@ -180,7 +175,7 @@ function Cadre({ titre, aide, onClose, children }: { titre: string; aide: string
     <Modale onClose={onClose} className="max-h-[90vh] max-w-md overflow-y-auto">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">{titre}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <p className="mb-4 text-xs text-gray-500">{aide}</p>
         {children}

@@ -13,6 +13,8 @@ import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
 import { useOptionsZones } from '@/lib/zones';
+import { Pastille } from '@/components/shared/Button';
+import { defilable } from '@/lib/defilable';
 
 interface SiteRow { nom: string; region: string; coupures: number; enCours: number; indisponibilitéHeures: number; dispoPct: number }
 
@@ -20,8 +22,6 @@ const TECHNOS = ['SITE', '2G', '3G', '4G', '5G'];
 const ALARMES = ['AE', 'GE', 'EN', 'FO', 'TX', 'RA', 'MI', 'MD', 'NA'];
 const basculer = (set: React.Dispatch<React.SetStateAction<Set<string>>>, v: string) =>
   set((prev) => { const n = new Set(prev); if (n.has(v)) n.delete(v); else n.add(v); return n; });
-const puce = (actif: boolean) =>
-  `rounded-full border px-2.5 py-0.5 text-xs font-medium ${actif ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`;
 interface AlarmeRow { type: string; coupures: number; indisponibilitéHeures: number }
 interface PrestaRow {
   nom: string; nbSites: number; coupures: number; enCours: number; sitesTouches: number;
@@ -111,17 +111,17 @@ export default function DisponibiliteReseauPage() {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-gray-500">Technologies :</span>
           {TECHNOS.map((t) => (
-            <button key={t} type="button" onClick={() => basculer(setTechnos, t)} className={puce(technos.has(t))}>
+            <Pastille actif={technos.has(t)} key={t} onClick={() => basculer(setTechnos, t)}>
               {t === 'SITE' ? 'Site entier' : t}
-            </button>
+            </Pastille>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-gray-500">Alarmes :</span>
           {ALARMES.map((a) => (
-            <button key={a} type="button" onClick={() => basculer(setAlarmes, a)} className={puce(alarmes.has(a))}>
+            <Pastille actif={alarmes.has(a)} key={a} onClick={() => basculer(setAlarmes, a)}>
               {a === 'NA' ? 'N/A' : a}
-            </button>
+            </Pastille>
           ))}
           {alarmes.size > 0 && (
             <span className="text-xs text-amber-700" title="Les coupures sans type d'alarme renseigné - dont les détections détections automatiques - sont exclues par ce filtre.">
@@ -160,7 +160,7 @@ export default function DisponibiliteReseauPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Sites les plus longtemps coupés</h3>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Site</th>
@@ -212,7 +212,7 @@ export default function DisponibiliteReseauPage() {
             Indispo. des sites de leurs lots sur la période - le <b>passif</b> (énergie/environnement) relève de leur responsabilité O&M,
             l'<b>actif</b> (radio/transmission) des équipes réseau.
           </p>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Prestataire</th>

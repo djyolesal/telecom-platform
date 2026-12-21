@@ -6,7 +6,8 @@ import { Bookmark, Check, Pencil, Save, Trash2, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import { BOUTON, CHAMP, usePanneau } from './panneau';
+import { CHAMP, usePanneau } from './panneau';
+import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
 
 /** Ce qu'une vue retient : colonnes, filtres, tri et listes déroulantes (pas la recherche libre). */
 export const CLES_ETAT = ['cols', 'f', 'tri', 'region', 'zone', 'prestataire', 'energie'] as const;
@@ -77,8 +78,8 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
       {renomme?.id === v.id ? (
         <form className="flex flex-1 items-center gap-2 py-1" onSubmit={(e) => { e.preventDefault(); modifier.mutate({ id: v.id, nom: renomme.nom }); }}>
           <input aria-label="Nouveau nom" autoFocus maxLength={60} className={CHAMP} value={renomme.nom} onChange={(e) => setRenomme({ id: v.id, nom: e.target.value })} />
-          <button type="submit" disabled={renomme.nom.trim().length < 2 || modifier.isPending} className="text-sm font-medium text-[rgb(var(--brand))] disabled:opacity-40">OK</button>
-          <button type="button" className="text-sm text-gray-500" onClick={() => setRenomme(null)}>Annuler</button>
+          <Button type="submit" size="sm" disabled={renomme.nom.trim().length < 2 || modifier.isPending}>OK</Button>
+          <BoutonTexte ton="discret" onClick={() => setRenomme(null)}>Annuler</BoutonTexte>
         </form>
       ) : (
         <>
@@ -91,18 +92,15 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
           </button>
           {v.modifiable && (
             <>
-              <button type="button" disabled={modifier.isPending} aria-pressed={v.partagee}
-                title={v.partagee ? 'Ne plus partager' : "Partager avec l'équipe"} aria-label={`${v.partagee ? 'Ne plus partager' : 'Partager'} la vue ${v.nom}`}
-                className={cn('rounded p-1.5 hover:bg-white', v.partagee ? 'text-[rgb(var(--brand))]' : 'text-gray-500')}
+              <BoutonIcone label={`${v.partagee ? 'Ne plus partager' : 'Partager'} la vue ${v.nom}`} title={v.partagee ? 'Ne plus partager' : "Partager avec l'équipe"} icon={Users} ton={v.partagee ? 'marque' : 'neutre'}
+                disabled={modifier.isPending} aria-pressed={v.partagee}
                 onClick={() => {
                   // Retirer le partage de la vue d'un AUTRE la fait disparaître de cet écran.
                   if (v.partagee && !confirm(v.mienne ? `Ne plus partager « ${v.nom} » ? Vos collègues ne la verront plus.` : `Ne plus partager « ${v.nom} » ? Seul son auteur (${v.auteur}) la verra encore.`)) return;
                   modifier.mutate({ id: v.id, partagee: !v.partagee });
-                }}><Users size={15} /></button>
-              <button type="button" title="Renommer" aria-label={`Renommer la vue ${v.nom}`} className="rounded p-1.5 text-gray-500 hover:bg-white hover:text-gray-700"
-                onClick={() => setRenomme({ id: v.id, nom: v.nom })}><Pencil size={15} /></button>
-              <button type="button" title="Supprimer" aria-label={`Supprimer la vue ${v.nom}`} disabled={supprimer.isPending} className="rounded p-1.5 text-gray-500 hover:bg-white hover:text-red-600"
-                onClick={() => { if (confirm(`Supprimer la vue « ${v.nom} » ?${v.partagee ? " Elle est partagée : toute l'équipe la perdra." : ''}`)) supprimer.mutate(v); }}><Trash2 size={15} /></button>
+                }} />
+              <BoutonIcone label={`Renommer la vue ${v.nom}`} icon={Pencil} title="Renommer" onClick={() => setRenomme({ id: v.id, nom: v.nom })} />
+              <BoutonIcone label={`Supprimer la vue ${v.nom}`} icon={Trash2} ton="danger" title="Supprimer" disabled={supprimer.isPending} onClick={() => { if (confirm(`Supprimer la vue « ${v.nom} » ?${v.partagee ? " Elle est partagée : toute l'équipe la perdra." : ''}`)) supprimer.mutate(v); }} />
             </>
           )}
         </>
@@ -116,9 +114,7 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
   return (
     <>
       <div className="xl:relative" ref={liste.ref}>
-        <button type="button" className={BOUTON} onClick={() => liste.setOuvert(!liste.ouvert)} aria-expanded={liste.ouvert}>
-          <Bookmark size={15} /> Vues enregistrées ({vues.length})
-        </button>
+        <Button type="button" variant="secondary" icon={Bookmark} onClick={() => liste.setOuvert(!liste.ouvert)} aria-expanded={liste.ouvert}>Vues enregistrées ({vues.length})</Button>
         {liste.ouvert && (
           <div className="absolute left-0 top-full z-40 mt-2 max-h-[65vh] w-[min(80vw,380px)] space-y-3 overflow-y-auto rounded-xl border border-gray-100 bg-white p-3 shadow-xl">
             {isError ? <p className="text-sm text-red-600">Les vues n&apos;ont pas pu être chargées.</p> : (
@@ -140,9 +136,7 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
       </div>
 
       <div className="xl:relative" ref={ajout.ref}>
-        <button type="button" className={BOUTON} onClick={() => ajout.setOuvert(!ajout.ouvert)} aria-expanded={ajout.ouvert}>
-          <Save size={15} /> Enregistrer la vue
-        </button>
+        <Button type="button" variant="secondary" icon={Save} onClick={() => ajout.setOuvert(!ajout.ouvert)} aria-expanded={ajout.ouvert}>Enregistrer la vue</Button>
         {ajout.ouvert && (
           <form className="absolute left-0 top-full z-40 mt-2 w-72 space-y-3 rounded-xl border border-gray-100 bg-white p-3 shadow-xl"
             onSubmit={(e) => { e.preventDefault(); if (nom.trim().length >= 2 && !creer.isPending) creer.mutate(); }}>
@@ -151,7 +145,7 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
               <input type="checkbox" checked={partager} onChange={(e) => setPartager(e.target.checked)} /> Partager avec l&apos;équipe
             </label>
             <p className="text-xs text-gray-500">Retient les colonnes, les filtres et le tri, pas la recherche. Chacun y voit ses propres sites et les colonnes de son profil.</p>
-            <button type="submit" disabled={nom.trim().length < 2 || creer.isPending} className="w-full rounded-lg bg-[rgb(var(--brand))] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer</button>
+            <Button className="w-full" type="submit" disabled={nom.trim().length < 2 || creer.isPending}>Enregistrer</Button>
           </form>
         )}
       </div>
@@ -160,14 +154,13 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
         <span className="inline-flex items-center gap-2 text-sm text-gray-600">
           <span>Vue <strong className="font-semibold text-gray-800">{courante.nom}</strong>{modifiee && ' (modifiée)'}</span>
           {modifiee && courante.modifiable && (
-            <button type="button" disabled={modifier.isPending} className="font-medium text-[rgb(var(--brand))] hover:underline disabled:opacity-40"
-              onClick={() => {
+            <BoutonTexte className="text-[length:inherit]" disabled={modifier.isPending} onClick={() => {
                 if (courante.partagee && !confirm(`« ${courante.nom} » est partagée : la mise à jour vaudra pour toute l'équipe. Continuer ?`)) return;
                 modifier.mutate({ id: courante.id, etat });
-              }}>Mettre à jour</button>
+              }}>Mettre à jour</BoutonTexte>
           )}
           {modifiee && (
-            <button type="button" className="text-gray-500 hover:underline" onClick={() => onOuvrir({ ...courante.etat, vue: courante.id })}>Revenir</button>
+            <BoutonTexte ton="discret" className="text-[length:inherit]" onClick={() => onOuvrir({ ...courante.etat, vue: courante.id })}>Revenir</BoutonTexte>
           )}
         </span>
       )}

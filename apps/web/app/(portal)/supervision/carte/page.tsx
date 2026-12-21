@@ -12,6 +12,8 @@ import { useSupervisionSocket } from '@/lib/hooks/useSupervisionSocket';
 import type { SiteFeature, EtatReseau, Liaison } from '@/components/maps/SitesMap';
 import { COULEUR_MULTI_CAMIONS, PALETTE_CAMIONS } from '@/components/maps/couleursCamions';
 import { couleurLiaison, useTypesLiaison } from '@/lib/liaisons';
+import { BoutonTexte } from '@/components/shared/Button';
+import { Segments } from '@/components/shared/Onglets';
 
 // Couleur d'un site/liaison selon son état réseau (mode topologie « par état »).
 const ETAT_COULEUR: Record<string, string> = { DOWN: '#C0392B', PARTIEL: '#E67E22', IMPACTE: '#8E44AD', OK: 'rgb(var(--accent))' };
@@ -235,23 +237,13 @@ export default function CartePage() {
             périmètre, sa carte est toujours en lecture réseau. */}
         {/* Le NOC n'a pas le mode Stock (logistique hors périmètre) mais garde
             Réseau et Topologie. */}
-        <div className="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-sm font-medium">
-          {(role === 'NOC' ? (['reseau', 'topologie'] as const) : (['stock', 'reseau', 'topologie'] as const)).map((m) => (
-            <button key={m} type="button" onClick={() => setModeChoisi(m)}
-              className={`px-3 py-2 ${mode === m ? 'bg-[rgb(var(--brand))] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>
-              {m === 'stock' ? 'Stock' : m === 'reseau' ? 'Réseau' : 'Topologie'}
-            </button>
-          ))}
-        </div>
+        <Segments etiquette="Vue de la carte" value={mode} onChange={setModeChoisi}
+          options={(role === 'NOC' ? (['reseau', 'topologie'] as const) : (['stock', 'reseau', 'topologie'] as const)).map((m) => ({ value: m, label: m === 'stock' ? 'Stock' : m === 'reseau' ? 'Réseau' : 'Topologie' }))} />
         {modeTopo && (
-          <div className="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-xs font-medium">
-            <span className="px-2 py-2 text-gray-500">Liaisons&nbsp;:</span>
-            {(['type', 'etat'] as const).map((c) => (
-              <button key={c} type="button" onClick={() => setColorationTopo(c)}
-                className={`px-3 py-2 ${colorationTopo === c ? 'bg-[rgb(var(--brand-light))] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>
-                {c === 'type' ? 'Par type' : 'Par état'}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <span>Liaisons&nbsp;:</span>
+            <Segments etiquette="Couleur des liaisons" value={colorationTopo} onChange={setColorationTopo}
+              options={[{ value: 'type', label: 'Par type' }, { value: 'etat', label: 'Par état' }]} />
           </div>
         )}
         <div className="w-44"><Select value={region} onChange={(e) => setRegion(e.target.value)} options={regionOptions} placeholder="Toutes régions" /></div>
@@ -272,14 +264,14 @@ export default function CartePage() {
           </div>
         )}
         {(region || statut || stock) && (
-          <button onClick={() => { setRegion(''); setStatut(''); setStock(''); }} className="text-sm text-blue-600 underline hover:no-underline">Réinitialiser</button>
+          <BoutonTexte className="text-sm underline hover:no-underline" onClick={() => { setRegion(''); setStatut(''); setStock(''); }}>Réinitialiser</BoutonTexte>
         )}
         </>)}
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
           {vueLivraison ? (<>
             {camionsEnTournee.map((c) => (
-              <button key={c} onClick={() => setCamion(camion === c ? '' : c)}
-                className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${camion === c ? 'bg-gray-200 font-semibold text-gray-800' : 'hover:bg-gray-100'}`}
+              <button key={c} type="button" aria-pressed={camion === c} onClick={() => setCamion(camion === c ? '' : c)}
+                className={`flex min-h-6 items-center gap-1 rounded px-1.5 py-0.5 max-md:min-h-10 ${camion === c ? 'bg-gray-200 font-semibold text-gray-800' : 'hover:bg-gray-100'}`}
                 title="Cliquer pour filtrer sur ce camion">
                 <span className="h-3 w-3 rounded-full" style={{ background: couleurParCamion[c] }} /> {c}
               </button>

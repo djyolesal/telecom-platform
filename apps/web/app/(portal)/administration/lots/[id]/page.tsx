@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Select } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { SCOPES_MAINTENANCE, SCOPE_COLORS } from '@/lib/constants';
@@ -75,9 +75,7 @@ export default function LotDetailPage() {
                   <span className="font-medium text-gray-800 text-sm">{a.prestataire.nom}</span>
                   <Badge className={SCOPE_COLORS[a.scope] || 'bg-gray-100 text-gray-600'}>{scopeLabel(a.scope)}</Badge>
                 </div>
-                <button onClick={() => removeAssignment.mutate(a.id)} className="p-1 rounded hover:bg-red-50" title="Retirer">
-                  <Trash2 size={15} className="text-red-600" />
-                </button>
+                <BoutonIcone label="Retirer" icon={Trash2} ton="danger" onClick={() => removeAssignment.mutate(a.id)} />
               </div>
             ))}
           </div>
@@ -102,9 +100,7 @@ export default function LotDetailPage() {
             {sitesDuLot.map((s) => (
               <div key={s.id} className="flex items-center justify-between rounded-lg border border-gray-50 px-3 py-1.5 text-sm">
                 <span><span className="font-medium text-gray-800">{s.nom}</span> <span className="text-gray-500">· {s.region}</span></span>
-                <button onClick={() => removeSite.mutate(s.id)} className="p-1 rounded hover:bg-red-50" title="Retirer du lot">
-                  <X size={14} className="text-gray-500" />
-                </button>
+                <BoutonIcone label="Retirer du lot" icon={X} ton="danger" onClick={() => removeSite.mutate(s.id)} />
               </div>
             ))}
           </div>

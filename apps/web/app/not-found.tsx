@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { LogoIcon } from '@/components/shared/Logo';
+import { ButtonLink } from '@/components/shared/Button';
 
 export const metadata = { title: 'Page introuvable - E&M OpS' };
 
@@ -12,9 +12,7 @@ export default function PageIntrouvable() {
       <p className="mt-2 max-w-sm text-sm text-gray-600">
         Cette adresse n&apos;existe pas ou n&apos;existe plus. Vérifiez le lien, ou repartez du tableau de bord.
       </p>
-      <Link href="/dashboard" className="mt-6 rounded-lg bg-[rgb(var(--brand))] px-4 py-2.5 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))]">
-        Aller au tableau de bord
-      </Link>
+      <ButtonLink href="/dashboard" className="mt-6">Aller au tableau de bord</ButtonLink>
     </main>
   );
 }

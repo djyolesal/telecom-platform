@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 interface Marque { marque: string; nbGE: number; nbCuratives: number; tauxPanne: number; heuresTotales: number; mtbfHeures: number | null }
 interface Report {
@@ -69,7 +70,7 @@ export default function FiabiliteGePage() {
             </ResponsiveContainer>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+          <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-3 pl-5 pr-4 font-medium">Marque</th>

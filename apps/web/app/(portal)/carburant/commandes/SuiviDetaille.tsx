@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, FileText, ListTree, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
+import { BoutonIcone, Button, Pastille } from '@/components/shared/Button';
 
 interface BcOption { id: string; numero: string; annee: number; trimestre: number; volumesMensuels: Array<{ mois: number }> }
 
@@ -33,8 +34,6 @@ function raccourci(cle: 'trimestre' | 'trimestrePrecedent' | 'moisPrecedent' | '
 
 const champ =
   'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]';
-const puce = 'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50';
-
 /**
  * Export « suivi détaillé » des commandes : la chaîne BC → bons de livraison →
  * livraisons par site → dépotages, sur une période en mois. Sur un trimestre
@@ -94,10 +93,8 @@ export function SuiviDetaille() {
 
   return (
     <div className="relative" ref={boite}>
-      <button type="button" onClick={() => setOuvert((v) => !v)}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-        <ListTree size={15} /> Suivi détaillé
-      </button>
+      <Button variant="secondary" icon={ListTree} type="button" onClick={() => setOuvert((v) => !v)}>Suivi détaillé
+      </Button>
 
       {ouvert && (
         <div className="absolute right-0 z-30 mt-2 w-[26rem] rounded-xl border border-gray-100 bg-white p-4 shadow-xl">
@@ -108,7 +105,7 @@ export function SuiviDetaille() {
                 Synthèse par BC, bons de livraison, livraisons par site et dépotages, reliés.
               </p>
             </div>
-            <button aria-label="Fermer" type="button" onClick={() => setOuvert(false)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><X size={15} /></button>
+            <BoutonIcone label="Fermer" icon={X} onClick={() => setOuvert(false)} />
           </div>
 
           <label id="champ-bon-de-commande-label" htmlFor="champ-bon-de-commande" className="mb-1 block text-xs font-medium text-gray-600">Bon de commande</label>
@@ -125,7 +122,7 @@ export function SuiviDetaille() {
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {([['trimestre', 'Trimestre en cours'], ['trimestrePrecedent', 'Trimestre précédent'], ['moisPrecedent', 'Mois précédent'], ['annee', 'Depuis janvier']] as const).map(([cle, lib]) => (
-              <button key={cle} type="button" className={puce} onClick={() => { const r = raccourci(cle); setDu(r.du); setAu(r.au); }}>{lib}</button>
+              <Pastille key={cle} actif={raccourci(cle).du === du && raccourci(cle).au === au} onClick={() => { const r = raccourci(cle); setDu(r.du); setAu(r.au); }}>{lib}</Pastille>
             ))}
           </div>
 
@@ -135,14 +132,10 @@ export function SuiviDetaille() {
           </p>
 
           <div className="flex gap-2">
-            <button type="button" disabled={!valide || !!enCours} onClick={() => exporter('xlsx')}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[rgb(var(--brand))] px-3 py-2 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))] disabled:opacity-50">
-              <FileSpreadsheet size={15} /> {enCours === 'xlsx' ? 'Préparation…' : 'Excel (complet)'}
-            </button>
-            <button type="button" disabled={!valide || !!enCours} onClick={() => exporter('pdf')}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-              <FileText size={15} /> {enCours === 'pdf' ? 'Préparation…' : 'PDF (essentiel)'}
-            </button>
+            <Button icon={FileSpreadsheet} className="flex-1" type="button" disabled={!valide || !!enCours} onClick={() => exporter('xlsx')}>{enCours === 'xlsx' ? 'Préparation…' : 'Excel (complet)'}
+            </Button>
+            <Button variant="secondary" icon={FileText} className="flex-1" type="button" disabled={!valide || !!enCours} onClick={() => exporter('pdf')}>{enCours === 'pdf' ? 'Préparation…' : 'PDF (essentiel)'}
+            </Button>
           </div>
         </div>
       )}

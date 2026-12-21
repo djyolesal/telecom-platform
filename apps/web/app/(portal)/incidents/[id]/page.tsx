@@ -80,11 +80,8 @@ export default function IncidentDetailPage() {
           <div className="flex items-center gap-2">
             {/* Le rapport existe à tout moment de la vie de l'incident : c'est
                 souvent AVANT la résolution qu'on a besoin de le transmettre. */}
-            <button type="button"
-              onClick={() => downloadFile(`/incidents/${id}/pdf`, `incident-${inc.reference ?? id}.pdf`, true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-              <FileText size={15} /> PDF
-            </button>
+            <Button variant="secondary" icon={FileText} type="button" onClick={() => downloadFile(`/incidents/${id}/pdf`, `incident-${inc.reference ?? id}.pdf`, true)}>PDF
+            </Button>
             <SeveriteBadge value={inc.severite} /><StatutIncidentBadge value={inc.statut} />
           </div>
         }

@@ -11,7 +11,7 @@ import { downloadFile } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtNumber, fmtDate } from '@/lib/utils';
@@ -137,7 +137,7 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Plan de livraison - {bl.numeroBL}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         {warnings.length > 0 && (
@@ -151,12 +151,12 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
           <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }}>
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-semibold text-gray-500">Sites à approvisionner <span className="font-normal text-gray-500">(sites à cuve, une ligne par site)</span></p>
-              <button type="button" onClick={() => setLignes((l) => [...l, { siteId: '', volume: '', pickup: null }])} className="text-sm text-blue-600 flex items-center gap-1"><Plus size={14} /> Ajouter un site</button>
+              <BoutonTexte icon={Plus} className="shrink-0 text-sm" onClick={() => setLignes((l) => [...l, { siteId: '', volume: '', pickup: null }])}>Ajouter un site</BoutonTexte>
             </div>
             <div className="space-y-2">
               {lignes.map((l, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <div className="flex-1">
+                <div key={i} className="flex flex-wrap items-center gap-2 max-sm:border-b max-sm:border-gray-100 max-sm:pb-2 sm:flex-nowrap">
+                  <div className="flex-1 max-sm:basis-full">
                     <SearchSelect value={l.siteId} onChange={(v) => setLignes((arr) => arr.map((x, j) => j === i ? { ...x, siteId: v } : x))}
                       placeholder="Rechercher un site (nom ou code)…"
                       options={optionsPour(l.siteId)} />
@@ -164,13 +164,13 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
                       <p className="mt-0.5 text-xs text-amber-700">Aucune cuve renseignée sur la fiche de ce site.</p>
                     )}
                   </div>
-                  <div className="w-28"><Input aria-label={`Volume de la ligne ${i + 1}, en litres`} type="number" value={l.volume} placeholder="L" onChange={(e) => setLignes((arr) => arr.map((x, j) => j === i ? { ...x, volume: e.target.value } : x))} /></div>
-                  <button type="button" onClick={() => basculerPickup(i)} disabled={!l.siteId}
+                  <div className="w-28 shrink-0"><Input aria-label={`Volume de la ligne ${i + 1}, en litres`} type="number" value={l.volume} placeholder="L" onChange={(e) => setLignes((arr) => arr.map((x, j) => j === i ? { ...x, volume: e.target.value } : x))} /></div>
+                  <button type="button" onClick={() => basculerPickup(i)} disabled={!l.siteId} aria-pressed={pickupEffectif(l)}
                     title={pickupEffectif(l) ? 'Site inaccessible au camion citerne : livraison par pickup. Cliquer pour revenir à l’accès direct.' : 'Accès direct du camion citerne. Cliquer si le site nécessite un pickup.'}
-                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium disabled:opacity-40 ${pickupEffectif(l) ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium max-sm:min-h-10 disabled:opacity-40 ${pickupEffectif(l) ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-1"><Truck size={12} /> Pickup</span>
                   </button>
-                  <button aria-label={`Supprimer la ligne ${i + 1}`} type="button" onClick={() => setLignes((arr) => arr.filter((_, j) => j !== i))} className="p-1 text-gray-500 hover:text-red-600"><Trash2 size={16} /></button>
+                  <BoutonIcone label={`Supprimer la ligne ${i + 1}`} icon={Trash2} ton="danger" className="max-sm:ml-auto" onClick={() => setLignes((arr) => arr.filter((_, j) => j !== i))} />
                 </div>
               ))}
             </div>
@@ -240,7 +240,7 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Entête du bon de livraison</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -308,10 +308,9 @@ function LignePlan({ ligne: l }: { ligne: Ligne }) {
         <td className="text-right">
           {l.volumeLivreReel > 0 ? fmtNumber(l.volumeLivreReel) : '-'}
           {nbDepotages > 0 && (
-            <button type="button" onClick={() => setOuvert((o) => !o)}
-              className="ml-1.5 text-xs text-blue-600 hover:underline">
+            <BoutonTexte className="ml-1.5" onClick={() => setOuvert((o) => !o)}>
               {ouvert ? 'masquer' : `${nbDepotages} dépotage${nbDepotages > 1 ? 's' : ''}`}
-            </button>
+            </BoutonTexte>
           )}
         </td>
         <td className={`text-right font-medium ${Math.abs(l.ecart) <= 0.5 ? 'text-gray-500' : l.ecart > 0 ? 'text-blue-600' : 'text-amber-700'}`}>
@@ -395,7 +394,7 @@ function ClotureModal({ bl, reste, onClose }: { bl: BL; reste: number; onClose: 
     <Modale onClose={onClose} className="max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">Clôturer le chargement {bl.numeroBL}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <p className="mb-4 text-xs text-gray-500">
           Reste en citerne à expliquer : <strong className="text-gray-800">{fmtNumber(reste)} L</strong>
@@ -502,7 +501,7 @@ export default function BonLivraisonDetailPage() {
         subtitle={`${MOIS[data.mois]} ${data.annee} · BC ${data.bonCommande?.numero ?? ''} · Camion ${data.immatriculation}`}
         backHref={retour}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {hasPlan && <Button variant="secondary" icon={Download} onClick={() => downloadFile(`/bons-livraison/${data.id}/plan.xlsx`, `plan-${data.numeroBL}.xlsx`)}>Excel</Button>}
             {hasPlan && <Button variant="secondary" icon={FileText} onClick={() => downloadFile(`/bons-livraison/${data.id}/plan.pdf`, `plan-${data.numeroBL}.pdf`)}>PDF</Button>}
             {isManager && <Button variant="secondary" icon={Pencil} onClick={() => setShowHeader(true)}>Entête</Button>}

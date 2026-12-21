@@ -12,9 +12,10 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { MenuExport } from '@/components/shared/MenuExport';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { Modale } from '@/components/shared/Modale';
+import { defilable } from '@/lib/defilable';
 
 interface Actif {
   id: string;
@@ -80,7 +81,7 @@ function CreateActifModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouvel actif</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <p className="mb-3 text-xs text-gray-500">L’actif est enregistré au dépôt (EN_STOCK). Il sera posé sur un site via un travail d’installation.</p>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
@@ -209,6 +210,7 @@ export default function ActifsPage() {
   const statCard = (label: string, value: number, Icon: React.ElementType, cls: string, filtre: string) => (
     <button
       type="button"
+      aria-pressed={statut === filtre}
       onClick={() => setStatut(statut === filtre ? '' : filtre)}
       className={`flex items-center gap-3 rounded-xl border bg-white p-4 text-left transition hover:border-gray-300 ${statut === filtre ? 'border-[rgb(var(--brand-light))] ring-1 ring-[rgb(var(--brand-light)/0.3)]' : 'border-gray-100'}`}
     >
@@ -250,16 +252,14 @@ export default function ActifsPage() {
 
       {ges.length > 0 && (
         <div className="mb-4 rounded-xl border border-gray-100 bg-white">
-          <button
-            type="button"
-            onClick={() => setShowRecap((v) => !v)}
+          <button type="button" aria-expanded={showRecap} onClick={() => setShowRecap((v) => !v)}
             className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-gray-700"
           >
             <span>Répartition des GE par marque et puissance ({ges.length} GE hors réformés)</span>
             {showRecap ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
           {showRecap && (
-            <div className="overflow-x-auto px-4 pb-4">
+            <div ref={defilable} className="overflow-x-auto px-4 pb-4">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-100 text-left text-xs text-gray-500">

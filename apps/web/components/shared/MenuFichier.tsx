@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, type LucideIcon } from 'lucide-react';
+import { Button } from '@/components/shared/Button';
 
 export interface ActionFichier { icone: LucideIcon; titre: string; detail: string; onClick: () => void }
 
@@ -52,15 +53,13 @@ export function MenuFichier({ titre, sousTitre, exports = [], imports = [], onOu
   return (
     <div ref={racine} className="relative"
       onKeyDown={(e) => { if (ouvert && e.key === 'Escape') { e.stopPropagation(); fermer(); } }}>
-      <button ref={bouton} type="button" aria-expanded={ouvert}
-        onClick={() => { if (!ouvert) onOuvrir?.(); setOuvert(!ouvert); }}
-        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+      <Button variant="secondary" ref={bouton} type="button" aria-expanded={ouvert} onClick={() => { if (!ouvert) onOuvrir?.(); setOuvert(!ouvert); }}>
         <Download size={15} aria-hidden="true" />
         {!exports.length ? 'Importer' : imports.length ? 'Exporter / importer' : 'Exporter'}
         <ChevronDown size={14} aria-hidden="true" />
-      </button>
+      </Button>
       {ouvert && (
-        <div className="absolute left-0 top-full z-30 mt-2 flex w-80 max-w-[calc(100vw-7rem)] flex-col gap-2 rounded-xl border border-gray-100 bg-white p-3.5 text-left shadow-xl sm:left-auto sm:right-0">
+        <div className="absolute left-0 top-full z-30 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-xl border border-gray-100 bg-white p-3.5 text-left shadow-xl sm:left-auto sm:right-0">
           {exports.length > 0 && (
             <>
               {titre && <p className="text-sm font-semibold text-gray-800">{titre}</p>}

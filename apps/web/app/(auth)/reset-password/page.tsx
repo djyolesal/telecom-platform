@@ -3,8 +3,9 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Loader2, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
+import { Button } from '@/components/shared/Button';
 
 function ResetForm() {
   const router = useRouter();
@@ -94,14 +95,9 @@ function ResetForm() {
             placeholder="••••••••"
           />
         </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-[rgb(var(--brand))] px-4 py-2.5 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))] transition-colors disabled:opacity-60"
-        >
-          {loading ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}
+        <Button className="w-full py-2.5" type="submit" loading={loading} icon={KeyRound}>
           Réinitialiser
-        </button>
+        </Button>
       </form>
     </>
   );

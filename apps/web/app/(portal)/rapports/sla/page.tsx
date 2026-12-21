@@ -9,6 +9,7 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtFCFA } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 interface Sla {
   prestataireId: string; prestataireNom: string;
@@ -61,7 +62,7 @@ export default function SlaPage() {
       {data.parPrestataire.length === 0 ? (
         <EmptyState title="Aucune donnée SLA" hint="Aucun prestataire rattaché à des sites/incidents sur la période." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+        <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
               <th className="py-3 pl-5 pr-4 font-medium">Prestataire</th>

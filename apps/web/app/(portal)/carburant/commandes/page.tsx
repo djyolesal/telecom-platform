@@ -4,10 +4,9 @@ import { useState, Suspense } from 'react';
 import { L_STATUT_BC } from '@/lib/constants';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, X, Download, GitCompare, AlertTriangle, Sparkles } from 'lucide-react';
+import { Plus, X, GitCompare, AlertTriangle, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
-import { downloadFile } from '@/lib/download';
 import { MenuExport } from '@/components/shared/MenuExport';
 import { SuiviDetaille } from './SuiviDetaille';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,7 +14,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { BoutonIcone, Button, ButtonLink } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { fmtNumber } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
@@ -111,7 +110,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau bon de commande</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">

@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Form';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 
@@ -73,26 +73,19 @@ export default function TypesPylonePage() {
       ) : (
         <div className="divide-y divide-gray-50 rounded-xl border border-gray-100 bg-white">
           {types.map((t) => (
-            <div key={t.code} className="flex items-center gap-3 p-3.5">
-              <code className="w-56 shrink-0 text-xs text-gray-500">{t.code}</code>
+            <div key={t.code} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3.5">
+              <code className="w-full shrink-0 md:w-56 text-xs text-gray-500">{t.code}</code>
               {editCode === t.code ? (
                 <>
                   <Input aria-label="Libellé du type de pylône" value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} className="flex-1" autoFocus />
-                  <button type="button" className="rounded p-1.5 text-green-700 hover:bg-green-50" onClick={() => save.mutate({ code: t.code, libelle: editLibelle })} title="Enregistrer"><Check size={16} /></button>
-                  <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50" onClick={() => setEditCode(null)} title="Annuler"><X size={16} /></button>
+                  <BoutonIcone label="Enregistrer" icon={Check} ton="valider" onClick={() => save.mutate({ code: t.code, libelle: editLibelle })} />
+                  <BoutonIcone label="Annuler" icon={X} onClick={() => setEditCode(null)} />
                 </>
               ) : (
                 <>
-                  <span className="flex-1 text-sm font-medium text-gray-800">{t.libelle}</span>
-                  <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-700" onClick={() => { setEditCode(t.code); setEditLibelle(t.libelle); }} title="Renommer"><Pencil size={15} /></button>
-                  <button
-                    type="button"
-                    className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
-                    onClick={() => { if (confirm(`Supprimer le type « ${t.libelle} » ? Refusé s'il est utilisé par des sites.`)) remove.mutate(t.code); }}
-                    title="Supprimer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <span className="min-w-32 flex-1 text-sm font-medium text-gray-800">{t.libelle}</span>
+                  <BoutonIcone label="Renommer" icon={Pencil} onClick={() => { setEditCode(t.code); setEditLibelle(t.libelle); }} />
+                  <BoutonIcone label="Supprimer" icon={Trash2} ton="danger" onClick={() => { if (confirm(`Supprimer le type « ${t.libelle} » ? Refusé s'il est utilisé par des sites.`)) remove.mutate(t.code); }} />
                 </>
               )}
             </div>

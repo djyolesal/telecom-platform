@@ -3,7 +3,7 @@
 import 'leaflet/dist/leaflet.css';
 import { Fragment, useState, useRef, useEffect } from 'react';
 import L from 'leaflet';
-import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, Tooltip, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, Tooltip, useMap, ZoomControl } from 'react-leaflet';
 import { Search, X } from 'lucide-react';
 import { COULEUR_MULTI_CAMIONS } from './couleursCamions';
 
@@ -102,7 +102,7 @@ function SearchControl({ features, markers, onSelect }: { features: SiteFeature[
           className="w-full rounded-lg border border-gray-200 bg-white/95 py-2 pl-8 pr-8 text-sm shadow-md focus:border-[rgb(var(--brand-light))]"
         />
         {q && (
-          <button aria-label="Effacer la recherche" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700">
+          <button aria-label="Effacer la recherche" onClick={() => setQ('')} className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-gray-500 hover:text-gray-700">
             <X size={15} />
           </button>
         )}
@@ -179,7 +179,9 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
   const highlighted = highlightId ? features.find((f) => f.properties.id === highlightId) : null;
 
   return (
-    <MapContainer center={[8.6, 1.0]} zoom={7} scrollWheelZoom className="h-full w-full rounded-xl">
+    <MapContainer center={[8.6, 1.0]} zoom={7} scrollWheelZoom zoomControl={false} className="h-full w-full rounded-xl">
+      {/* En bas : en haut à gauche, la recherche le recouvrait sur téléphone. */}
+      <ZoomControl position="bottomright" zoomInTitle="Agrandir" zoomOutTitle="Réduire" />
       <SearchControl features={features} markers={markers} onSelect={setHighlightId} />
       {highlighted && (
         <CircleMarker

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AlertTriangle, Fuel, WifiOff, type LucideIcon } from 'lucide-react';
 import { useTypesIncident } from '@/lib/typesIncident';
 import { cn, compter, fmtDate, fmtNumber } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 /** Réponse de /rapports/dashboard, pour la partie « à traiter » et « état du parc ». */
 export interface DonneesDashboard {
@@ -108,7 +109,7 @@ function Tableau({ titre, aide, vide, tetes, droite, lignes }: {
         <p className="mt-0.5 text-xs text-gray-600">{aide}</p>
       </div>
       {lignes.length === 0 ? <p className="border-t border-gray-100 px-5 py-6 text-sm text-gray-600">{vide}</p> : (
-        <div className="overflow-x-auto">
+        <div ref={defilable} className="overflow-x-auto">
           <table className="w-full text-sm" aria-label={titre}>
             <thead>
               <tr className="bg-gray-50 text-xs text-gray-600">

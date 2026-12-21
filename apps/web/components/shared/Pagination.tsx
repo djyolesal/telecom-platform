@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { compter } from '@/lib/utils';
+import { Button } from '@/components/shared/Button';
 
 export interface PaginationMeta {
   page: number;
@@ -20,30 +21,18 @@ export function Pagination({ meta, onChange }: { meta?: PaginationMeta; onChange
   const end = Math.min(meta.page * meta.limit, meta.total);
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between px-1 py-3 text-xs text-gray-500">
+    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-2 px-1 py-3 text-xs text-gray-500">
       <span>
         {start}–{end} sur {meta.total.toLocaleString('fr-FR')}
       </span>
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onChange(meta.page - 1)}
-          disabled={!meta.hasPrev}
-          className="flex items-center gap-1 rounded border border-gray-200 px-2 py-1 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <ChevronLeft size={14} aria-hidden="true" /> Précédent
-        </button>
+        <Button type="button" size="sm" variant="secondary" icon={ChevronLeft} onClick={() => onChange(meta.page - 1)} disabled={!meta.hasPrev}>Précédent</Button>
         <span className="px-2 font-medium text-gray-600">
           {meta.page} / {meta.totalPages}
         </span>
-        <button
-          type="button"
-          onClick={() => onChange(meta.page + 1)}
-          disabled={!meta.hasNext}
-          className="flex items-center gap-1 rounded border border-gray-200 px-2 py-1 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Suivant <ChevronRight size={14} aria-hidden="true" />
-        </button>
+        <Button type="button" size="sm" variant="secondary" onClick={() => onChange(meta.page + 1)} disabled={!meta.hasNext}>
+          Suivant <ChevronRight size={13} aria-hidden="true" />
+        </Button>
       </div>
     </nav>
   );

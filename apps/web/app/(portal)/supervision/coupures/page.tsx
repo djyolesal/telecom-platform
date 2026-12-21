@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte, Button, Pastille } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { useDebounce } from '@/lib/hooks/useDebounce';
@@ -21,6 +21,7 @@ import { fmtDateTime } from '@/lib/utils';
 import { useOptionsZones } from '@/lib/zones';
 import { TechnicienContacte } from './TechnicienContacte';
 import { Modale } from '@/components/shared/Modale';
+import { Segments } from '@/components/shared/Onglets';
 
 interface Coupure {
   id: string;
@@ -530,7 +531,7 @@ function CoupuresReseauPageInner() {
               {stats.nouvellesDerniereHeure}
             </p>
           </div>
-          <button type="button" onClick={() => { const actif = !aQualifier; setAQualifier(actif); if (actif) setStatut(''); setPage(1); }}
+          <button type="button" aria-pressed={aQualifier} onClick={() => { const actif = !aQualifier; setAQualifier(actif); if (actif) setStatut(''); setPage(1); }}
             title="Coupures des 30 derniers jours - en cours OU clôturées - sans alarme, classement, cause ou actions : à compléter pour les rapports. Cliquer pour filtrer."
             className={`rounded-xl border px-4 py-3 text-left transition-colors ${aQualifier ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand-tint))]' : 'border-gray-100 bg-white hover:bg-gray-50'}`}>
             <p className="text-xs text-gray-500">À qualifier {aQualifier && '· filtre actif'}</p>
@@ -541,36 +542,22 @@ function CoupuresReseauPageInner() {
 
       {/* Onglets d'état + héritées : la vue par défaut = coupures actives, racines seulement. */}
       <div className="mb-3 flex flex-wrap items-center gap-4">
-        <div className="flex w-fit gap-1 rounded-lg bg-gray-100 p-1">
-          {[
-            { v: 'EN_COURS', l: `En cours${stats ? ` (${Math.max(0, stats.enCours - stats.enCoursHeritees)})` : ''}` },
-            { v: 'TERMINEE', l: 'Rétablies' },
-            { v: '', l: 'Toutes' },
-          ].map((o) => (
-            <button key={o.v} type="button" onClick={() => { setStatut(o.v); setPage(1); }}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${statut === o.v ? 'bg-white text-[rgb(var(--brand))] shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              {o.l}
-            </button>
-          ))}
-        </div>
+        <Segments etiquette="État des coupures" value={statut} onChange={(v) => { setStatut(v); setPage(1); }} options={[
+            { value: 'EN_COURS', label: `En cours${stats ? ` (${Math.max(0, stats.enCours - stats.enCoursHeritees)})` : ''}` },
+            { value: 'TERMINEE', label: 'Rétablies' },
+            { value: '', label: 'Toutes' },
+          ]} />
         {/* Sas AUTO (détections non traitées) vs rapport NOC : une AUTO prise
             en charge REJOINT le rapport NOC - c'est lui qui est envoyé et qui
             fonde la disponibilité. Compteurs sur les coupures en cours.
             Masqué pour les prestataires : leur sas AUTO est invisible par
             construction (serveur), l'aiguillage n'aurait aucun effet. */}
         {!stats?.perimetreRestreint && (
-        <div className="flex w-fit gap-1 rounded-lg bg-gray-100 p-1">
-          {[
-            { v: '', l: 'Toutes sources' },
-            { v: 'OSS', l: `AUTO à traiter${stats ? ` (${stats.enCoursAuto})` : ''}` },
-            { v: 'MANUEL', l: `Rapport NOC${stats ? ` (${stats.enCoursManuel})` : ''}` },
-          ].map((o) => (
-            <button key={o.v} type="button" onClick={() => { setSource(o.v); setPage(1); }}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${source === o.v ? 'bg-white text-[rgb(var(--brand))] shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              {o.l}
-            </button>
-          ))}
-        </div>
+        <Segments etiquette="Origine des coupures" value={source} onChange={(v) => { setSource(v); setPage(1); }} options={[
+            { value: '', label: 'Toutes sources' },
+            { value: 'OSS', label: `AUTO à traiter${stats ? ` (${stats.enCoursAuto})` : ''}` },
+            { value: 'MANUEL', label: `Rapport NOC${stats ? ` (${stats.enCoursManuel})` : ''}` },
+          ]} />
         )}
         <label className="flex cursor-pointer items-center gap-1.5 text-sm text-gray-600">
           <input type="checkbox" checked={avecHeritees} onChange={(e) => { setAvecHeritees(e.target.checked); setPage(1); }}
@@ -593,22 +580,19 @@ function CoupuresReseauPageInner() {
         </div>
         <span className="flex items-center gap-1.5">
           {TECHNOS.map((t) => (
-            <button key={t.value} type="button"
-              onClick={() => {
+            <Pastille actif={technosFiltre.has(t.value)} key={t.value} onClick={() => {
                 setTechnosFiltre((prev) => {
                   const next = new Set(prev);
                   if (next.has(t.value)) next.delete(t.value); else next.add(t.value);
                   return next;
                 });
                 setPage(1);
-              }}
-              className={`rounded-full border px-2.5 py-1 text-xs font-medium ${technosFiltre.has(t.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+              }}>
               {t.label}
-            </button>
+            </Pastille>
           ))}
           {technosFiltre.size > 0 && (
-            <button type="button" onClick={() => { setTechnosFiltre(new Set()); setPage(1); }}
-              className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Toutes</button>
+            <BoutonTexte onClick={() => { setTechnosFiltre(new Set()); setPage(1); }}>Toutes</BoutonTexte>
           )}
         </span>
         <Select value={typeAlarme} onChange={(e) => { setTypeAlarme(e.target.value); setPage(1); }}
@@ -617,15 +601,14 @@ function CoupuresReseauPageInner() {
           <Select value={zone} onChange={(e) => { setZone(e.target.value); setPage(1); }}
             options={optionsZones} placeholder="Toutes zones" className="w-40" />
         )}
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           <input aria-label="Du" type="date" value={du} onChange={(e) => { setDu(e.target.value); setPage(1); }}
             className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
           <span className="text-gray-500">→</span>
           <input aria-label="Au" type="date" value={au} onChange={(e) => { setAu(e.target.value); setPage(1); }}
             className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
           {(du || au) && (
-            <button type="button" onClick={() => { setDu(''); setAu(''); setPage(1); }}
-              className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer</button>
+            <BoutonTexte onClick={() => { setDu(''); setAu(''); setPage(1); }}>Effacer</BoutonTexte>
           )}
         </span>
       </div>
@@ -752,10 +735,9 @@ function CoupureFormModal({ onClose, onDone, onOuvrirExistante }: {
       <Field label="Portée">
         <div className="flex flex-wrap gap-2">
           {TECHNOS.map((t) => (
-            <button key={t.value} type="button" aria-pressed={technos.has(t.value)} onClick={() => toggleTechno(t.value)}
-              className={`rounded-full border px-3 py-1 text-sm font-medium ${technos.has(t.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+            <Pastille actif={technos.has(t.value)} key={t.value} onClick={() => toggleTechno(t.value)}>
               {t.label}
-            </button>
+            </Pastille>
           ))}
         </div>
         <p className="mt-1 text-xs text-gray-500">« Site entier » = toutes les technologies down ; sinon une seule coupure combinée (ex. 2G/4G).</p>
@@ -792,16 +774,14 @@ function CoupureFormModal({ onClose, onDone, onOuvrirExistante }: {
         <div className="rounded-lg bg-red-50 p-3">
           <p className="text-sm text-red-700">{errMsg}</p>
           {coupureExistanteId && onOuvrirExistante && (
-            <button type="button"
-              onClick={() => onOuvrirExistante(coupureExistanteId, siteId)}
-              className="mt-2 rounded-lg bg-[rgb(var(--brand))] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#16345a]">
+            <Button className="mt-2" type="button" onClick={() => onOuvrirExistante(coupureExistanteId, siteId)}>
               Ouvrir la coupure en cours de ce site →
-            </button>
+            </Button>
           )}
         </div>
       )}
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">Annuler</button>
+        <Button variant="ghost" type="button" onClick={onClose}>Annuler</Button>
         <Button onClick={() => mutation.mutate()} disabled={!siteId || !dateDebut || mutation.isPending}>
           {mutation.isPending ? 'Enregistrement…' : 'Déclarer la coupure'}
         </Button>
@@ -982,13 +962,9 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
               placeholder="Motif (ex. vol de batterie constaté sur place)"
               className="min-w-[240px] flex-1 rounded-lg border border-amber-300 px-2 py-1 text-xs"
             />
-            <button
-              onClick={() => detacher.mutate()}
-              disabled={detacher.isPending}
-              className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
-            >
+            <Button size="sm" className="bg-amber-700 hover:bg-amber-800" onClick={() => detacher.mutate()} disabled={detacher.isPending}>
               {detacher.isPending ? 'Détachement…' : "Détacher de l'amont"}
-            </button>
+            </Button>
           </div>
           {errDetache && <p className="mt-1 text-xs font-medium text-red-700">{errDetache}</p>}
         </div>
@@ -1020,13 +996,9 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
                 </option>
               ))}
             </select>
-            <button
-              onClick={() => rattacher.mutate()}
-              disabled={!amontChoisi || rattacher.isPending}
-              className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
+            <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700" onClick={() => rattacher.mutate()} disabled={!amontChoisi || rattacher.isPending}>
               {rattacher.isPending ? 'Rattachement…' : "Rattacher à l'amont"}
-            </button>
+            </Button>
           </div>
           {errRattache && <p className="mt-1 text-xs font-medium text-red-700">{errRattache}</p>}
         </div>
@@ -1050,10 +1022,9 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
       <Field label="Technologie">
         <div className="flex flex-wrap gap-2">
           {TECHNOS.map((t) => (
-            <button key={t.value} type="button" aria-pressed={technos.has(t.value)} onClick={() => toggleTechno(t.value)}
-              className={`rounded-full border px-3 py-1 text-sm font-medium ${technos.has(t.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+            <Pastille actif={technos.has(t.value)} key={t.value} onClick={() => toggleTechno(t.value)}>
               {t.label}
-            </button>
+            </Pastille>
           ))}
         </div>
       </Field>
@@ -1128,23 +1099,21 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
             {coupure.incident ? ' ; l’incident lié sera résolu s’il ne reste plus de coupure ouverte' : ''}.
           </p>
           <div className="mt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setConfirmerSuppression(false)} className="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-white">Garder</button>
-            <button type="button" onClick={() => suppression.mutate()} disabled={suppression.isPending}
-              className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+            <Button variant="ghost" type="button" onClick={() => setConfirmerSuppression(false)}>Garder</Button>
+            <Button variant="danger" type="button" onClick={() => suppression.mutate()} disabled={suppression.isPending}>
               {suppression.isPending ? 'Suppression…' : 'Supprimer définitivement'}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
         <div className="mt-4 flex items-center justify-between gap-2">
           {peutSupprimer ? (
-            <button type="button" onClick={() => setConfirmerSuppression(true)}
-              className="text-xs font-medium text-red-600 hover:underline">
+            <BoutonTexte ton="danger" onClick={() => setConfirmerSuppression(true)}>
               Supprimer (saisie erronée)
-            </button>
+            </BoutonTexte>
           ) : <span />}
           <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">Annuler</button>
+            <Button variant="ghost" type="button" onClick={onClose}>Annuler</Button>
             <Button onClick={() => mutation.mutate()} disabled={mutation.isPending || inchange}
               title={inchange ? 'Aucune modification à enregistrer' : undefined}>
               {mutation.isPending ? 'Enregistrement…' : dateFin ? 'Clôturer la coupure' : 'Enregistrer'}
@@ -1339,13 +1308,11 @@ function EscaladeTerrainBloc({ coupureId, siteEntier, onDone }: {
               ? 'Aucun incident terrain sur cette coupure.'
               : "Dépannage à distance sans succès ? Envoyez quelqu'un sur place."}
           </p>
-          <button type="button" onClick={() => mutation.mutate()} disabled={mutation.isPending}
-            title={siteEntier
+          <BoutonTexte className="text-orange-700 text-[length:inherit]" onClick={() => mutation.mutate()} disabled={mutation.isPending} title={siteEntier
               ? 'Crée un incident CRITIQUE, notifie les contacts passifs et les techniciens du lot.'
-              : 'Crée un incident MAJEUR (le site reste alimenté), notifie les contacts passifs et les techniciens du lot.'}
-            className="font-medium text-orange-700 hover:underline disabled:opacity-50">
+              : 'Crée un incident MAJEUR (le site reste alimenté), notifie les contacts passifs et les techniciens du lot.'}>
             {mutation.isPending ? 'Envoi…' : 'Envoyer au terrain'}
-          </button>
+          </BoutonTexte>
           {errMsg && <p className="w-full text-red-600">{errMsg}</p>}
         </div>
       )}
@@ -1378,11 +1345,9 @@ function AnnulationPriseEnChargeBloc({ coupureId, priseEnChargePar, onDone }: {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p>Prise en charge par <b>{priseEnChargePar}</b>.</p>
-          <button type="button" onClick={() => mutation.mutate()} disabled={mutation.isPending}
-            title="Erreur d'adoption : supprime les héritées fabriquées, re-déclasse les autres en locales, retire l'estampille."
-            className="font-medium text-red-600 hover:underline disabled:opacity-50">
+          <BoutonTexte ton="danger" className="text-[length:inherit]" onClick={() => mutation.mutate()} disabled={mutation.isPending} title="Erreur d'adoption : supprime les héritées fabriquées, re-déclasse les autres en locales, retire l'estampille.">
             {mutation.isPending ? 'Annulation…' : 'Annuler la prise en charge'}
-          </button>
+          </BoutonTexte>
           {errMsg && <p className="w-full text-red-600">{errMsg}</p>}
         </div>
       )}
@@ -1460,7 +1425,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
         </div>
       )}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50">{result ? 'Fermer' : 'Annuler'}</button>
+        <Button variant="ghost" type="button" onClick={onClose}>{result ? 'Fermer' : 'Annuler'}</Button>
         {!result && (
           <Button onClick={() => mutation.mutate()} disabled={!file || mutation.isPending}>
             {mutation.isPending ? 'Import en cours…' : 'Importer'}
@@ -1546,7 +1511,7 @@ function Modal({ titre, children, onClose }: { titre: string; children: React.Re
     <Modale onClose={onClose} className="max-h-[90vh] max-w-lg overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800"><WifiOff size={17} className="text-[rgb(var(--brand))]" /> {titre}</h3>
-          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {children}
       </Modale>

@@ -10,7 +10,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { Modale } from '@/components/shared/Modale';
@@ -72,7 +72,7 @@ function PrestataireModal({ prestataire, onClose }: { prestataire: Prestataire |
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg max-h-[90vh] overflow-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">{editing ? `Modifier - ${prestataire!.nom}` : 'Nouveau prestataire'}</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -151,12 +151,8 @@ export default function PrestatairesPage() {
     {
       key: 'actions', header: '', align: 'right', render: (p) => (
         <div className="flex items-center justify-end gap-1">
-          <button onClick={() => setModal(p)} title="Modifier" className="p-1.5 rounded hover:bg-gray-100">
-            <Pencil size={15} className="text-gray-500" />
-          </button>
-          <button onClick={() => toggle.mutate(p.id)} title={p.isActive ? 'Désactiver' : 'Activer'} className="p-1.5 rounded hover:bg-gray-100">
-            <Power size={15} className={p.isActive ? 'text-green-700' : 'text-gray-500'} />
-          </button>
+          <BoutonIcone label="Modifier" icon={Pencil} onClick={() => setModal(p)} />
+          <BoutonIcone label={p.isActive ? 'Désactiver' : 'Activer'} icon={Power} ton={p.isActive ? 'valider' : 'neutre'} onClick={() => toggle.mutate(p.id)} />
         </div>
       ),
     },

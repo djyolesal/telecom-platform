@@ -11,6 +11,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { Badge } from '@/components/shared/Badge';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const STATUT_COULEURS: Record<string, string> = {
@@ -102,7 +103,7 @@ export function TransporteurDashboard() {
         {recents.length === 0 ? (
           <EmptyState title="Aucun chargement" hint="Vos bons de livraison apparaîtront ici." />
         ) : (
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 text-left text-xs text-gray-500">

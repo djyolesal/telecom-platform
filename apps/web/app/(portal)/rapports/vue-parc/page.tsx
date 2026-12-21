@@ -14,8 +14,9 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { TableSkeleton, ErrorState } from '@/components/shared/states';
 import { cn, fmtNumber } from '@/lib/utils';
-import { BOUTON, CHAMP, usePanneau } from './panneau';
+import { CHAMP, usePanneau } from './panneau';
 import { CLES_ETAT, EtatVue, VuesEnregistrees } from './VuesEnregistrees';
+import { BoutonIcone, BoutonTexte, Button, Pastille } from '@/components/shared/Button';
 
 type TypeColonne = 'texte' | 'nombre' | 'date' | 'booleen';
 type Valeur = string | number | boolean | null;
@@ -92,9 +93,7 @@ function ChoixColonnes({ colonnes, choisies, onChange }: {
   };
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={BOUTON} onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>
-        <Columns3 size={15} /> Colonnes ({choisies.length})
-      </button>
+      <Button type="button" variant="secondary" icon={Columns3} onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>Colonnes ({choisies.length})</Button>
       {ouvert && (
         <div className="absolute left-0 top-full z-40 mt-2 max-h-[65vh] w-[min(90vw,760px)] overflow-y-auto rounded-xl border border-gray-100 bg-white p-4 shadow-xl">
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,8 +104,7 @@ function ChoixColonnes({ colonnes, choisies, onChange }: {
                 <div key={r}>
                   <div className="mb-1 flex items-center justify-between border-b border-gray-100 pb-1">
                     <p className="text-xs font-semibold text-gray-700">{r}</p>
-                    <button type="button" className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline"
-                      onClick={() => basculer(cs.map((c) => c.key), !toutes)}>{toutes ? 'Aucune' : 'Toutes'}</button>
+                    <BoutonTexte onClick={() => basculer(cs.map((c) => c.key), !toutes)}>{toutes ? 'Aucune' : 'Toutes'}</BoutonTexte>
                   </div>
                   {cs.map((c) => (
                     <label key={c.key} title={c.aide} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm text-gray-700 hover:bg-gray-50">
@@ -135,9 +133,7 @@ function AjoutFiltre({ colonnes, onAjout }: { colonnes: ColonneParc[]; onAjout: 
   const pret = !!choisi && (choisi.sansValeur || (col!.type === 'texte' ? !!valeur.trim() : valeur !== '' && Number.isFinite(Number(valeur))));
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={BOUTON} onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>
-        <Plus size={15} /> Filtre
-      </button>
+      <Button type="button" variant="secondary" icon={Plus} onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>Filtre</Button>
       {ouvert && (
         <form
           className="absolute left-0 top-full z-40 mt-2 w-72 space-y-2 rounded-xl border border-gray-100 bg-white p-3 shadow-xl"
@@ -171,7 +167,7 @@ function AjoutFiltre({ colonnes, onAjout }: { colonnes: ColonneParc[]; onAjout: 
               {choisi.unite && <span className="text-sm text-gray-500">{choisi.unite}</span>}
             </div>
           )}
-          <button type="submit" disabled={!pret} className="w-full rounded-lg bg-[rgb(var(--brand))] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40">Ajouter</button>
+          <Button className="w-full" type="submit" disabled={!pret}>Ajouter</Button>
         </form>
       )}
     </div>
@@ -290,12 +286,9 @@ function VueParc() {
         {VUES.map((v) => {
           const active = !valeurs.vue && v.etat.cols === valeurs.cols && v.etat.f === valeurs.f && v.etat.tri === valeurs.tri;
           return (
-            <button key={v.nom} type="button" title={v.aide} aria-pressed={active} onClick={() => appliquer({ ...v.etat, vue: '' })}
-              className={cn('rounded-full border px-3 py-1 text-sm font-medium', active
-                ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white'
-                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50')}>
+            <Pastille actif={active} key={v.nom} title={v.aide} onClick={() => appliquer({ ...v.etat, vue: '' })}>
               {v.nom}
-            </button>
+            </Pastille>
           );
         })}
         <VuesEnregistrees etat={etat} vueId={valeurs.vue} onOuvrir={appliquer} />
@@ -311,7 +304,7 @@ function VueParc() {
           return texte && (
             <span key={`${f}-${i}`} className="inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--brand)/0.08)] px-3 py-1 text-xs font-medium text-[rgb(var(--brand))]">
               <Filter size={12} /> {texte}
-              <button type="button" aria-label={`Retirer le filtre ${texte}`} onClick={() => appliquer({ f: filtres.filter((_, j) => j !== i).join('|') })}><X size={13} /></button>
+              <BoutonIcone label={`Retirer le filtre ${texte}`} icon={X} petit onClick={() => appliquer({ f: filtres.filter((_, j) => j !== i).join('|') })} />
             </span>
           );
         })}
@@ -320,10 +313,7 @@ function VueParc() {
             {filtresIgnores > 1 ? `${filtresIgnores} filtres portent` : '1 filtre porte'} sur une colonne fermée à votre profil : la liste peut être plus longue que prévu
           </span>
         )}
-        <button type="button" className="inline-flex items-center gap-1 px-2 py-1 text-xs text-gray-500 hover:text-gray-700"
-          onClick={() => { setRecherche(''); reinitialiser(); }}>
-          <RotateCcw size={13} /> Réinitialiser
-        </button>
+        <BoutonTexte ton="discret" icon={RotateCcw} onClick={() => { setRecherche(''); reinitialiser(); }}>Réinitialiser</BoutonTexte>
         <span className={cn('ml-auto text-sm text-gray-500', isFetching && 'opacity-50')}>
           {data && (data.lignes.length === data.total ? `${fmtNumber(data.total)} sites` : `${fmtNumber(data.lignes.length)} sites sur ${fmtNumber(data.total)}`)}
         </span>

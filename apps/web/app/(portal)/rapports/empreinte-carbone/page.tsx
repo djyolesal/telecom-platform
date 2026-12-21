@@ -14,6 +14,7 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { fmtNumber } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 const fmtT = (kg: number) => `${(kg / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} t`;
 
@@ -91,7 +92,7 @@ export default function EmpreinteCarbonePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Émissions par région</h3>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Région</th>
@@ -117,7 +118,7 @@ export default function EmpreinteCarbonePage() {
         </div>
         <div className="rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Top 10 des sites émetteurs</h3>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Site</th>

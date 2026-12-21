@@ -12,7 +12,7 @@ import { DataTable, Column } from '@/components/shared/DataTable';
 import { Pagination, PaginationMeta, compteListe } from '@/components/shared/Pagination';
 import { TableSkeleton, EmptyState, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { ButtonLink } from '@/components/shared/Button';
+import { BoutonTexte, ButtonLink } from '@/components/shared/Button';
 import { SOURCES_ENERGIE } from '@/lib/constants';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
@@ -195,8 +195,7 @@ function RelevesPageInner() {
         <input aria-label="Au" type="date" value={au} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
           className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         {(du || au) && (
-          <button type="button" onClick={() => appliquer({ du: '', au: '', page: '1' })}
-            className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer</button>
+          <BoutonTexte onClick={() => appliquer({ du: '', au: '', page: '1' })}>Effacer</BoutonTexte>
         )}
       </div>
 

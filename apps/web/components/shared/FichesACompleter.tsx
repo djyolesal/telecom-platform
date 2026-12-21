@@ -7,6 +7,7 @@ import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api';
 import { compter, fmtDate } from '@/lib/utils';
 import { Button } from './Button';
+import { defilable } from '@/lib/defilable';
 
 interface Fiche {
   id: string; nom: string; region: string; type: 'ROLE' | 'GE_NON_PREVU' | 'GE_ABSENT';
@@ -135,7 +136,7 @@ function DetailEnergie({ data }: { data: Fiche[] }) {
           <div key={type} className="mt-3">
             <p className="text-sm font-semibold text-gray-800">{TITRES[type].titre} ({fiches.length})</p>
             <p className="mt-0.5 text-xs text-gray-600">{TITRES[type].aide}</p>
-            <div className="mt-2 max-h-80 overflow-auto rounded-lg border border-amber-200 bg-white">
+            <div ref={defilable} className="mt-2 max-h-80 overflow-auto rounded-lg border border-amber-200 bg-white">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-gray-50 text-left text-xs text-gray-500">
                   <tr>

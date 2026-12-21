@@ -6,7 +6,7 @@ import { CheckCircle2, Columns3 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, ErrorState } from '@/components/shared/states';
-import { Button } from '@/components/shared/Button';
+import { BoutonTexte, Button } from '@/components/shared/Button';
 import { COLONNES_OPTIONNELLES, TableOptionnelle } from '@/lib/optionalColumns';
 
 const TABLES = Object.keys(COLONNES_OPTIONNELLES) as TableOptionnelle[];
@@ -128,17 +128,13 @@ export default function ColonnesTableauxPage() {
                 <Columns3 size={15} className="text-[rgb(var(--brand))]" />
                 <span className="text-sm font-semibold text-gray-800">{def.titre}</span>
                 <span className="ml-auto text-xs text-gray-500">{actives[table].size}/{def.colonnes.length}</span>
-                <button
-                  type="button"
-                  onClick={() => {
+                <BoutonTexte onClick={() => {
                     const toutes = actives[table].size === def.colonnes.length;
                     setActives((prev) => ({ ...prev, [table]: new Set(toutes ? [] : def.colonnes.map((c) => c.key)) }));
                     setSavedOk(false);
-                  }}
-                  className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline"
-                >
+                  }}>
                   {actives[table].size === def.colonnes.length ? 'Tout décocher' : 'Tout cocher'}
-                </button>
+                </BoutonTexte>
               </div>
               <div className="divide-y divide-gray-50">
                 {def.colonnes.map((c) => (

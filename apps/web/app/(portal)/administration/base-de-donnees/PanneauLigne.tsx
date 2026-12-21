@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Lock, Pencil, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Modale } from '@/components/shared/Modale';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { ChampMeta, ImpactSuppression, Ligne, Relations, TableMeta, afficher } from './types';
 
 /** Formulation de ce que la base fera des lignes liées. */
@@ -61,7 +61,7 @@ export function PanneauLigne({
             <h2 className="truncate text-base font-bold text-gray-800">{meta.libelle}</h2>
             <p className="mt-0.5 truncate font-mono text-xs text-gray-500">{meta.table} · {id}</p>
           </div>
-          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </header>
 
         <div className="flex-1 overflow-auto px-5 py-4">

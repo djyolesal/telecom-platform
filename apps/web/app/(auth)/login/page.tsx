@@ -4,8 +4,9 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
-import { Loader2, LogIn, AlertCircle } from 'lucide-react';
+import { LogIn, AlertCircle } from 'lucide-react';
 import { LogoIcon, LogoWordmark } from '@/components/shared/Logo';
+import { Button } from '@/components/shared/Button';
 
 function LoginForm() {
   const params = useSearchParams();
@@ -122,14 +123,9 @@ function LoginForm() {
           </Link>
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-2 rounded-lg bg-[rgb(var(--brand))] px-4 py-2.5 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))] transition-colors disabled:opacity-60"
-        >
-          {loading ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
+        <Button className="w-full py-2.5" type="submit" loading={loading} icon={LogIn}>
           {loading ? 'Connexion...' : 'Se connecter'}
-        </button>
+        </Button>
       </form>
 
       <p className="mt-6 text-center text-xs text-gray-500">

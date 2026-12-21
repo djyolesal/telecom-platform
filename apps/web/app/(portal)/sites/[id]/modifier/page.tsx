@@ -7,7 +7,7 @@ import { Save, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FormCard, Field, Input, Select } from '@/components/shared/Form';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { regionOptions, POWER_CONFIGS, TYPES_PYLONE, FORMES_CUVE, OUI_NON, ACCES_OPTIONS } from '@/lib/constants';
@@ -390,7 +390,7 @@ export default function ModifierSitePage() {
             <p className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               Ce site a son propre barème ({pointsBareme().length} points) : c&apos;est lui qui sert, pas celui du modèle. Si la cuve est
               bien une « {modelesCuve?.find((m) => m.id === form.modeleCuveId)?.nom} », videz la table de barémage ci-dessous.
-              <button type="button" onClick={() => setBareme([])} className="ml-2 font-medium underline">Vider la table</button>
+              <BoutonTexte className="ml-2 text-[length:inherit] underline hover:no-underline" onClick={() => setBareme([])}>Vider la table</BoutonTexte>
             </p>
           )}
           <Field label="Forme de la cuve">
@@ -420,8 +420,8 @@ export default function ModifierSitePage() {
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-medium text-gray-700">Table de barémage <span className="font-normal text-gray-500">(certificat de jaugeage - prioritaire sur les dimensions)</span></span>
               <span className="flex gap-3">
-                <button type="button" onClick={() => setCollerBareme((v) => !v)} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">Coller un barème</button>
-                <button type="button" onClick={() => setBareme((b) => [...b, { hauteurCm: '', litres: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un point</button>
+                <BoutonTexte className="text-sm" onClick={() => setCollerBareme((v) => !v)}>Coller un barème</BoutonTexte>
+                <BoutonTexte className="text-sm" onClick={() => setBareme((b) => [...b, { hauteurCm: '', litres: '' }])}>+ Ajouter un point</BoutonTexte>
               </span>
             </div>
             {collerBareme && (
@@ -430,8 +430,8 @@ export default function ModifierSitePage() {
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-mono"
                   placeholder={'Une ligne par point : hauteur_cm;litres\n20;300\n60;1100\n100;1900'} />
                 <div className="mt-2 flex justify-end gap-2">
-                  <button type="button" onClick={() => setCollerBareme(false)} className="rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-white">Annuler</button>
-                  <button type="button" onClick={collerLignesBareme} className="rounded-lg bg-[rgb(var(--brand))] px-3 py-1.5 text-sm font-medium text-white">Remplacer la table</button>
+                  <Button variant="ghost" type="button" onClick={() => setCollerBareme(false)}>Annuler</Button>
+                  <Button type="button" onClick={collerLignesBareme}>Remplacer la table</Button>
                 </div>
               </div>
             )}
@@ -451,7 +451,7 @@ export default function ModifierSitePage() {
                     <input aria-label={`Volume du point ${i + 1}, en litres`} value={b.litres} onChange={(e) => setBareme((arr) => arr.map((x, j) => j === i ? { ...x, litres: e.target.value } : x))}
                       className="w-16 border-0 p-0 text-right text-sm focus:ring-0" placeholder="L" inputMode="decimal" />
                     <span className="text-xs text-gray-500">L</span>
-                    <button aria-label={`Supprimer le point ${i + 1}`} type="button" onClick={() => setBareme((arr) => arr.filter((_, j) => j !== i))} className="ml-1 text-red-600 hover:text-red-700"><Trash2 size={13} /></button>
+                    <BoutonIcone label={`Supprimer le point ${i + 1}`} icon={Trash2} ton="danger" className="ml-1" onClick={() => setBareme((arr) => arr.filter((_, j) => j !== i))} />
                   </span>
                 ))}
               </div>
@@ -511,7 +511,7 @@ export default function ModifierSitePage() {
           <div className="md:col-span-2 mt-2 border-t border-gray-100 pt-3">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-semibold text-gray-700">Groupes électrogènes supplémentaires</span>
-              {avecGE && <button type="button" onClick={() => setExtraGEs((g) => [...g, { puissanceKva: '0', statut: 'GE_SECOURS', marque: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un GE</button>}
+              {avecGE && <BoutonTexte className="text-sm" onClick={() => setExtraGEs((g) => [...g, { puissanceKva: '0', statut: 'GE_SECOURS', marque: '' }])}>+ Ajouter un GE</BoutonTexte>}
             </div>
             {!avecGE ? (
               <p className="text-xs text-gray-500">Configuration sans groupe électrogène.</p>
@@ -531,7 +531,7 @@ export default function ModifierSitePage() {
                     <Field label="Marque" className="flex-1">
                       <Input value={g.marque} onChange={(e) => setExtraGEs((arr) => arr.map((x, j) => j === i ? { ...x, marque: e.target.value } : x))} placeholder="CATERPILLAR" />
                     </Field>
-                    <button aria-label="Supprimer" type="button" onClick={() => setExtraGEs((arr) => arr.filter((_, j) => j !== i))} className="pb-2 text-red-600 hover:text-red-700"><Trash2 size={16} /></button>
+                    <BoutonIcone label="Supprimer" icon={Trash2} ton="danger" onClick={() => setExtraGEs((arr) => arr.filter((_, j) => j !== i))} />
                   </div>
                 ))}
               </div>

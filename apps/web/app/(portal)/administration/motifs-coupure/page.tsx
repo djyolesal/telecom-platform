@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Check, X, Pencil } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button, Pastille } from '@/components/shared/Button';
 import { Input } from '@/components/shared/Form';
 import { Loading, ErrorState } from '@/components/shared/states';
 
@@ -68,10 +68,9 @@ export default function MotifsCoupurePage() {
 
       <div className="mb-4 flex gap-2">
         {CHAMPS.map((c) => (
-          <button key={c.value} type="button" onClick={() => { setChamp(c.value); setError(''); }}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium ${champ === c.value ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+          <Pastille actif={champ === c.value} key={c.value} onClick={() => { setChamp(c.value); setError(''); }}>
             {c.label}
-          </button>
+          </Pastille>
         ))}
       </div>
 
@@ -94,20 +93,19 @@ export default function MotifsCoupurePage() {
             {editId === m.id ? (
               <>
                 <div className="flex-1"><Input aria-label="Formulation du motif" value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} maxLength={150} autoFocus /></div>
-                <button aria-label="Enregistrer" type="button" className="p-1 text-green-700" onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: editLibelle, actif: m.actif })}><Check size={16} /></button>
-                <button aria-label="Annuler" type="button" className="p-1 text-gray-500" onClick={() => setEditId(null)}><X size={16} /></button>
+                <BoutonIcone label="Enregistrer" icon={Check} ton="valider" onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: editLibelle, actif: m.actif })} />
+                <BoutonIcone label="Annuler" icon={X} onClick={() => setEditId(null)} />
               </>
             ) : (
               <>
                 <span className={`flex-1 text-sm ${m.actif ? 'text-gray-800' : 'text-gray-500 line-through'}`}>{m.libelle}</span>
-                <button type="button" title="Renommer" className="p-1 text-gray-500 hover:text-[rgb(var(--brand))]" onClick={() => { setEditId(m.id); setEditLibelle(m.libelle); }}><Pencil size={15} /></button>
+                <BoutonIcone label="Renommer" icon={Pencil} onClick={() => { setEditId(m.id); setEditLibelle(m.libelle); }} />
                 <button type="button" title={m.actif ? 'Désactiver (ne sera plus suggérée)' : 'Réactiver'}
-                  className={`rounded px-2 py-0.5 text-xs font-medium ${m.actif ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`}
+                  className={`min-h-6 rounded px-2 py-0.5 text-xs font-medium ${m.actif ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`}
                   onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: m.libelle, actif: !m.actif })}>
                   {m.actif ? 'Active' : 'Inactive'}
                 </button>
-                <button type="button" title="Supprimer (l'historique des coupures n'est pas touché)" className="p-1 text-gray-500 hover:text-red-600"
-                  onClick={() => remove.mutate(m.id)}><Trash2 size={15} /></button>
+                <BoutonIcone label="Supprimer (l'historique des coupures n'est pas touché)" icon={Trash2} ton="danger" onClick={() => remove.mutate(m.id)} />
               </>
             )}
           </div>

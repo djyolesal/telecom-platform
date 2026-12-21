@@ -6,8 +6,9 @@ import { ChevronDown, ChevronRight, Download, History, Play, Search, ShieldCheck
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/toast';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonTexte, Button } from '@/components/shared/Button';
 import { fmtNumber } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 interface Resultat {
   colonnes: string[];
@@ -181,16 +182,14 @@ export default function ConsoleSqlPage() {
               <select aria-label="Charger un exemple de requête"
                 value=""
                 onChange={(e) => { const ex = EXEMPLES[Number(e.target.value)]; if (ex) setSql(ex.sql); }}
-                className="ml-auto rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
+                className="min-w-0 max-w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm sm:ml-auto"
               >
                 <option value="">Exemples…</option>
                 {EXEMPLES.map((ex, i) => <option key={ex.titre} value={i}>{ex.titre}</option>)}
               </select>
               <div className="relative">
-                <button type="button" onClick={() => setVoirHistorique((v) => !v)} disabled={!historique.length}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 disabled:opacity-50">
-                  <History size={14} /> Historique
-                </button>
+                <Button variant="secondary" icon={History} type="button" onClick={() => setVoirHistorique((v) => !v)} disabled={!historique.length}>Historique
+                </Button>
                 {voirHistorique && historique.length > 0 && (
                   <div className="absolute right-0 z-20 mt-1 max-h-80 w-[28rem] overflow-y-auto rounded-xl border border-gray-100 bg-white p-1 shadow-lg">
                     {historique.map((h) => (
@@ -218,16 +217,14 @@ export default function ConsoleSqlPage() {
                 <span>{r.dureeMs} ms</span>
                 {r.tronque && <span className="rounded bg-amber-50 px-2 py-0.5 font-medium text-amber-700">Limité aux 1 000 premières lignes</span>}
                 {r.nbLignes > 0 && (
-                  <button type="button" onClick={() => telechargerCsv(r)}
-                    className="ml-auto inline-flex items-center gap-1.5 font-medium text-[rgb(var(--brand-light))] hover:underline">
-                    <Download size={13} /> CSV
-                  </button>
+                  <BoutonTexte icon={Download} className="ml-auto text-[length:inherit]" onClick={() => telechargerCsv(r)}>CSV
+                  </BoutonTexte>
                 )}
               </div>
               {r.nbLignes === 0 ? (
                 <p className="px-4 py-6 text-center text-sm text-gray-500">Aucune ligne.</p>
               ) : (
-                <div className="max-h-[60vh] overflow-auto">
+                <div ref={defilable} className="max-h-[60vh] overflow-auto">
                   <table className="min-w-full text-xs">
                     <thead className="sticky top-0 bg-gray-50">
                       <tr>
@@ -268,12 +265,12 @@ export default function ConsoleSqlPage() {
             return (
               <div key={table} className="mb-0.5">
                 <div className="flex items-center gap-1">
-                  <button type="button" aria-expanded={ouverte} aria-label={`Colonnes de ${table}`} className="p-0.5 text-gray-500"
+                  <button type="button" aria-expanded={ouverte} aria-label={`Colonnes de ${table}`} className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-100"
                     onClick={() => setOuvertes((o) => { const n = new Set(o); if (n.has(table)) n.delete(table); else n.add(table); return n; })}>
                     {ouverte ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </button>
                   <button type="button" onClick={() => inserer(table)}
-                    className="flex min-w-0 items-center gap-1.5 truncate rounded px-1 py-0.5 font-mono text-xs text-gray-800 hover:bg-gray-100">
+                    className="flex min-w-0 items-center gap-1.5 min-h-6 truncate rounded px-1 py-0.5 font-mono text-xs text-gray-800 hover:bg-gray-100">
                     <Table2 size={12} className="shrink-0 text-gray-500" /> {table}
                   </button>
                 </div>

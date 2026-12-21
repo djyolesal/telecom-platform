@@ -9,11 +9,11 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
-import { ButtonLink } from '@/components/shared/Button';
+import { ButtonLink, Pastille } from '@/components/shared/Button';
 import { Loading, EmptyState, ErrorState } from '@/components/shared/states';
 import { NiveauStockBadge } from '@/components/shared/Badge';
 import { regionOptions } from '@/lib/constants';
-import { cn, compter, fmtNumber, fmtDate } from '@/lib/utils';
+import { compter, fmtNumber, fmtDate } from '@/lib/utils';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 
 interface SiteStock {
@@ -177,12 +177,9 @@ function StockCarburantPageInner() {
           {NIVEAUX.map((n) => {
             const actif = n.value === choix.value;
             return (
-              <button key={n.value} type="button" aria-pressed={actif} onClick={() => appliquer({ niveau: n.value })}
-                className={cn('min-h-9 rounded-full border px-3.5 text-sm font-medium', actif
-                  ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50')}>
+              <Pastille actif={actif} key={n.value} onClick={() => appliquer({ niveau: n.value })}>
                 {n.label} ({duNiveau(n.niveaux).length})
-              </button>
+              </Pastille>
             );
           })}
         </div>

@@ -6,7 +6,7 @@ import { Save, CheckCircle2, Upload, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, EmptyState } from '@/components/shared/states';
-import { Button } from '@/components/shared/Button';
+import { BoutonTexte, Button } from '@/components/shared/Button';
 
 interface Setting {
   key: string;
@@ -346,8 +346,7 @@ export default function ParametresPage() {
                       <code key={v} className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{`{${v}}`}</code>
                     ))}
                     {(tplEdits[t.key] ?? '') !== t.defaut && (
-                      <button type="button" onClick={() => { setTplEdits((p) => ({ ...p, [t.key]: t.defaut })); setSavedOk(false); }}
-                        className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">défaut</button>
+                      <BoutonTexte onClick={() => { setTplEdits((p) => ({ ...p, [t.key]: t.defaut })); setSavedOk(false); }}>défaut</BoutonTexte>
                     )}
                   </div>
                 </div>

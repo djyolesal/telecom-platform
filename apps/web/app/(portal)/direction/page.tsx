@@ -14,6 +14,8 @@ import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { fmtNumber, fmtFCFA } from '@/lib/utils';
+import { BoutonTexte } from '@/components/shared/Button';
+import { defilable } from '@/lib/defilable';
 
 const fmtDuree = (min: number | null) =>
   min == null ? '-' : min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim();
@@ -63,7 +65,7 @@ export default function DirectionPage() {
       {/* ── Empreinte carbone ── */}
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-gray-700">Empreinte carbone</h3>
-        <button onClick={() => router.push('/rapports/empreinte-carbone')} className="text-xs font-medium text-[rgb(var(--accent))] hover:underline">Détail par mois, région et site →</button>
+        <BoutonTexte onClick={() => router.push('/rapports/empreinte-carbone')}>Détail par mois, région et site →</BoutonTexte>
       </div>
       <div className="mb-6 grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard title="CO₂ émis" value={`${fmtNumber(k.co2TotalTonnes)} t`} subtitle={`sur ${data.periodeMois} mois`} icon={Leaf} color="bg-[rgb(var(--accent))]" />
@@ -106,7 +108,7 @@ export default function DirectionPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Coût énergie par région</h3>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Région</th>
@@ -129,7 +131,7 @@ export default function DirectionPage() {
         </div>
         <div className="rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-3 text-sm font-semibold text-gray-700">Top 10 des sites les plus coûteux (énergie)</h3>
-          <div className="overflow-x-auto">
+          <div ref={defilable} className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
                 <th className="py-2 pr-4 font-medium">Site</th>

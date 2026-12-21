@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, FileText, RefreshCw, ClipboardCheck, Archive } from 'lucide-react';
+import { FileText, RefreshCw, ClipboardCheck, Archive } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFileNommeParServeur } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';

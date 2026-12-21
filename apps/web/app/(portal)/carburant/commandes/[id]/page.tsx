@@ -11,10 +11,11 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button, ButtonLink, Pastille } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { fmtNumber, fmtDate } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
+import { defilable } from '@/lib/defilable';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const TOL = 0.5;
@@ -175,7 +176,7 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
     <Modale onClose={onClose} fermerAuFond={false} className="max-w-xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau bon de livraison</h2>
-          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
         <p className="text-xs text-gray-500 mb-3">Renseignez le chargement et joignez les PDF. Le plan de livraison sera défini par le manager.</p>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
@@ -204,10 +205,9 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
             {extraits.length > 1 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {extraits.map((d) => (
-                  <button key={d.page} type="button" onClick={() => appliquerExtrait(d)}
-                    className={`rounded-full border px-2.5 py-1 text-xs font-medium ${pageChoisie === d.page ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+                  <Pastille actif={pageChoisie === d.page} key={d.page} onClick={() => appliquerExtrait(d)}>
                     {d.numeroBL ?? `page ${d.page}`}{d.volumeChargeLitres ? ` · ${d.volumeChargeLitres.toLocaleString('fr-FR')} L` : ''}
-                  </button>
+                  </Pastille>
                 ))}
               </div>
             )}
@@ -303,7 +303,7 @@ export default function BonCommandeDetailPage() {
         subtitle={`T${data.trimestre} ${data.annee}${data.numeroClient ? ` · Client ${data.numeroClient}` : ''}`}
         backHref="/carburant/commandes"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge className={BC_COLORS[data.statut] || ''}>{L_STATUT_BC[data.statut] ?? data.statut}</Badge>
             <Button variant="secondary" icon={Scale} onClick={() => router.push(`/carburant/commandes/${id}/rapprochement`)}>Rapprochement</Button>
             {isManager && data.statut !== 'ANNULE' && (
@@ -323,17 +323,14 @@ export default function BonCommandeDetailPage() {
         </div>
       )}
 
-      {data.bcPdfPath && (
-        <a href={data.bcPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer"
-          className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-          <FileText size={15} className="text-red-600" /> PDF de la commande
-        </a>
+      {data.bcPdfUrl && (
+        <ButtonLink href={data.bcPdfUrl} externe variant="secondary" icon={FileText} className="mb-4">PDF de la commande</ButtonLink>
       )}
 
       {/* Suivi prévu vs livré par mois */}
       <div className="bg-white rounded-xl border border-gray-100 p-5 mb-4">
         <h3 className="font-semibold text-gray-700 text-sm mb-3">Suivi commandé vs livré</h3>
-        <table className="w-full text-sm">
+        <div ref={defilable} className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm">
           <thead>
             <tr className="text-gray-500 text-xs border-b">
               <th className="text-left py-2">Mois</th>
@@ -370,7 +367,7 @@ export default function BonCommandeDetailPage() {
               <td className={`text-right ${totalCharge > totalPrevu + TOL ? 'text-red-600' : 'text-gray-700'}`}>{totalCharge - totalPrevu > 0 ? '+' : ''}{fmtNumber(totalCharge - totalPrevu)}</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       {/* Bons de livraison rattachés */}
@@ -379,7 +376,7 @@ export default function BonCommandeDetailPage() {
         {data.bonsLivraison.length === 0 ? (
           <p className="text-sm text-gray-500">Aucun bon de livraison. Créez-en un pour exécuter les volumes du mois.</p>
         ) : (
-          <table className="w-full text-sm">
+          <div ref={defilable} className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm">
             <thead>
               <tr className="text-gray-500 text-xs border-b">
                 <th className="text-left py-2">N° BL</th>
@@ -404,7 +401,7 @@ export default function BonCommandeDetailPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
 

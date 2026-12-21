@@ -13,7 +13,7 @@ import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FilterBar } from '@/components/shared/FilterBar';
 import { StatCard } from '@/components/shared/StatCard';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { BoutonIcone, Button, ButtonLink } from '@/components/shared/Button';
 import { Loading } from '@/components/shared/states';
 import { fmtNumber, fmtFCFA } from '@/lib/utils';
 import { Modale } from '@/components/shared/Modale';
@@ -207,7 +207,7 @@ function ImportRelevesModal({ onClose }: { onClose: () => void }) {
     <Modale onClose={onClose} className="max-w-lg">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Importer l&apos;historique des relevés</h3>
-          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
+          <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
         </div>
 
         <p className="mb-3 text-sm text-gray-600">

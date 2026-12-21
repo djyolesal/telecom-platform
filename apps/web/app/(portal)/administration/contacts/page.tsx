@@ -7,10 +7,11 @@ import { Plus, Pencil, Trash2, Upload, X, MessageSquareText, Search, Send } from
 import { api } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Button } from '@/components/shared/Button';
+import { BoutonIcone, Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { fmtDateTime } from '@/lib/utils';
+import { defilable } from '@/lib/defilable';
 
 interface Contact {
   id: string; nom: string; prenom: string; telephone: string; email: string | null;
@@ -207,7 +208,7 @@ export default function ContactsPage() {
       {contacts.length === 0 ? (
         <EmptyState title="Aucun contact" hint="Ajoutez un contact ou importez le fichier Excel du personnel." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+        <div ref={defilable} className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-gray-100 text-left text-xs text-gray-500">
               <th className="w-10 py-3 pl-5 pr-1">
@@ -257,17 +258,15 @@ export default function ContactsPage() {
                     </div>
                   </td>
                   <td className="px-3 py-2.5 text-center">
-                    <button type="button" onClick={() => toggle.mutate(c)}
-                      className={`h-5 w-9 rounded-full transition-colors ${c.actif ? 'bg-green-500' : 'bg-gray-300'}`}
+                    <button type="button" role="switch" aria-checked={c.actif} aria-label={`Alertes SMS de ${c.nom} ${c.prenom}`} onClick={() => toggle.mutate(c)}
+                      className={`h-6 w-10 rounded-full transition-colors ${c.actif ? 'bg-green-600' : 'bg-gray-400'}`}
                       title={c.actif ? 'Désactiver (ne recevra plus de SMS)' : 'Réactiver'}>
-                      <span className={`block h-4 w-4 rounded-full bg-white shadow transition-transform ${c.actif ? 'translate-x-4' : 'translate-x-0.5'}`} />
+                      <span className={`block h-5 w-5 rounded-full bg-white shadow transition-transform ${c.actif ? 'translate-x-[1.125rem]' : 'translate-x-0.5'}`} />
                     </button>
                   </td>
                   <td className="px-3 py-2.5 pr-5 text-right">
-                    <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-700" title="Modifier"
-                      onClick={() => { setEdit(c); setCreation(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Pencil size={15} /></button>
-                    <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600" title="Supprimer"
-                      onClick={() => { if (confirm(`Supprimer ${c.nom} ${c.prenom} du carnet ?`)) remove.mutate(c.id); }}><Trash2 size={15} /></button>
+                    <BoutonIcone label="Modifier" icon={Pencil} onClick={() => { setEdit(c); setCreation(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+                    <BoutonIcone label="Supprimer" icon={Trash2} ton="danger" onClick={() => { if (confirm(`Supprimer ${c.nom} ${c.prenom} du carnet ?`)) remove.mutate(c.id); }} />
                   </td>
                 </tr>
               ))}
@@ -318,7 +317,7 @@ function SmsForm({ selection, contacts, onClose, onSent }: {
       onSubmit={(e) => { e.preventDefault(); if (!envoi.isPending && !resultat) envoi.mutate(); }}>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700">Envoyer un SMS</p>
-        <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
+        <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
       </div>
 
       {resultat ? (
@@ -404,7 +403,7 @@ function CoherenceBloc({ rows }: { rows: Coherence[] }) {
 
   return (
     <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left">
         <p className="text-sm font-semibold text-amber-800">
           {nb} écart{nb > 1 ? 's' : ''} entre comptes utilisateurs et fiches contact
         </p>
@@ -427,20 +426,14 @@ function CoherenceBloc({ rows }: { rows: Coherence[] }) {
                     <span>fiche : <b>{e.contact ?? '(vide)'}</b></span>
                     <span className="flex gap-1.5">
                       {e.compte && (
-                        <button type="button"
+                        <Button size="sm" variant="secondary" type="button"
                           onClick={() => versFiche.mutate({ contactId: r.contactId, champ: e.champ, valeur: e.compte! })}
-                          disabled={versFiche.isPending}
-                          className="rounded-md border border-[rgb(var(--brand)/0.3)] px-2 py-0.5 font-medium text-[rgb(var(--brand))] hover:bg-[rgb(var(--brand-tint))] disabled:opacity-50">
-                          Copier vers la fiche
-                        </button>
+                          disabled={versFiche.isPending}>Copier vers la fiche</Button>
                       )}
                       {e.champ === 'telephone' && e.contact && (
-                        <button type="button"
+                        <Button size="sm" variant="secondary" type="button"
                           onClick={() => versCompte.mutate({ userId: r.userId, valeur: e.contact! })}
-                          disabled={versCompte.isPending}
-                          className="rounded-md border border-[rgb(var(--brand)/0.3)] px-2 py-0.5 font-medium text-[rgb(var(--brand))] hover:bg-[rgb(var(--brand-tint))] disabled:opacity-50">
-                          Copier vers le compte
-                        </button>
+                          disabled={versCompte.isPending}>Copier vers le compte</Button>
                       )}
                     </span>
                   </div>
@@ -489,7 +482,7 @@ function ContactForm({ initial, societes, nomsPrestataires, loading, onCancel, o
       onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700">{'id' in initial ? 'Modifier le contact' : 'Nouveau contact'}</p>
-        <button aria-label="Fermer" type="button" onClick={onCancel} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
+        <BoutonIcone label="Fermer" icon={X} onClick={onCancel} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Nom"><Input value={f.nom} onChange={(e) => set({ nom: e.target.value })} required /></Field>
