@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import { ShieldOff, Users, ShieldCheck, Settings, SlidersHorizontal, ScrollText, ServerCog, Building2, Boxes, ClipboardList, RadioTower, MessageSquareText, Columns3, Database, AlertTriangle, Wrench, WifiOff, Cog, Cylinder, MapPinned } from 'lucide-react';
 
 const SECTIONS = [
@@ -27,6 +28,7 @@ const SECTIONS = [
 ];
 
 export default function AdministrationHubPage() {
+  useTitrePage('Administration');
   return (
     <div>
       <div className="mb-6">

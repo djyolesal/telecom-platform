@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Columns3, Download, FileText, Filter, Plus, RotateCcw, X } from 'lucide-react';
@@ -105,7 +104,7 @@ function ChoixColonnes({ colonnes, choisies, onChange }: {
                 <div key={r}>
                   <div className="mb-1 flex items-center justify-between border-b border-gray-100 pb-1">
                     <p className="text-xs font-semibold text-gray-700">{r}</p>
-                    <button type="button" className="text-[11px] font-medium text-[rgb(var(--brand-light))] hover:underline"
+                    <button type="button" className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline"
                       onClick={() => basculer(cs.map((c) => c.key), !toutes)}>{toutes ? 'Aucune' : 'Toutes'}</button>
                   </div>
                   {cs.map((c) => (
@@ -179,7 +178,6 @@ function AjoutFiltre({ colonnes, onAjout }: { colonnes: ColonneParc[]; onAjout: 
 }
 
 function VueParc() {
-  const router = useRouter();
   const { data: session } = useSession();
   const role = (session?.user as { role?: string })?.role ?? '';
   const { valeurs, appliquer, reinitialiser } = useFiltresUrl(FILTRES_DEFAUT);
@@ -242,7 +240,7 @@ function VueParc() {
       if (c.key === 'nom') return <span className="font-medium text-gray-800">{texte}</span>;
       const niveau = l.alertes[c.key];
       if (niveau) return <span className={cn('rounded px-1.5 py-0.5', COULEUR[niveau])}>{texte === '-' ? 'Jamais' : texte}</span>;
-      return texte === '-' ? <span className="text-gray-300">-</span> : texte;
+      return texte === '-' ? <span className="text-gray-500">-</span> : texte;
     },
   }));
 
@@ -336,11 +334,11 @@ function VueParc() {
             columns={colonnes} data={data.lignes} rowKey={(l) => l.siteId} toolbar={false} maxHeight="65vh"
             emptyMessage="Aucun site ne correspond à ces filtres"
             // La fiche du site n'est pas ouverte au profil Direction.
-            onRowClick={role === 'DIRECTION' ? undefined : (l) => router.push(`/sites/${l.siteId}`)}
+            rowHref={role === 'DIRECTION' ? undefined : (l) => `/sites/${l.siteId}`}
             serverSort={cleTri ? { key: cleTri, dir: sensTri === 'desc' ? -1 : 1 } : null}
             onServerSort={(s) => appliquer({ tri: s ? `${s.key}:${s.dir === -1 ? 'desc' : 'asc'}` : '' })}
           />
-          <p className="mt-2 text-xs text-gray-400">
+          <p className="mt-2 text-xs text-gray-500">
             Rouge : à traiter (rupture proche ou passée, vidange dépassée, plus de 60 jours sans visite). Orange : à surveiller.
             Stock estimé et rupture supposent une consommation régulière depuis la dernière mesure : vérifiez « Mesuré le ».
           </p>

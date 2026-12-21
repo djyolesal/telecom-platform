@@ -54,7 +54,7 @@ export default function CorrelationCarburantPage() {
     // les heures de marche, il compare ce qu'on a livré à ce que les relevés
     // déclarent consommé. C'est un écart de COUVERTURE logistique, pas un
     // verdict de perte - celui-là se lit sur « Pertes carburant ».
-    { key: 'anomalie', header: 'Couverture', align: 'center', render: (l) => l.anomalie ? <Badge className="bg-amber-100 text-amber-800">À couvrir</Badge> : <span className="text-gray-300">-</span> },
+    { key: 'anomalie', header: 'Couverture', align: 'center', render: (l) => l.anomalie ? <Badge className="bg-amber-100 text-amber-800">À couvrir</Badge> : <span className="text-gray-500">-</span> },
   ];
 
   return (

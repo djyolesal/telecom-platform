@@ -49,7 +49,7 @@ export default function FiabiliteGePage() {
         {data.curativesNonImputables > 0 && (
           <span className="text-gray-600">· {data.curativesNonImputables} panne(s) non rattachable(s) à une marque</span>
         )}
-        <span className="text-xs text-gray-400">Renseignez les marques (fiche GE / import) et rattachez les curatives au GE pour affiner.</span>
+        <span className="text-xs text-gray-500">Renseignez les marques (fiche GE / import) et rattachez les curatives au GE pour affiner.</span>
       </div>
 
       {marquesReelles.length === 0 ? (
@@ -62,7 +62,7 @@ export default function FiabiliteGePage() {
               <BarChart data={marquesReelles}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey="marque" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip formatter={(v: number, n: string) => [n === 'tauxPanne' ? `${v} panne(s)/GE` : v, n]} />
                 <Bar dataKey="tauxPanne" name="Pannes / GE" fill="#DC2626" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -82,24 +82,24 @@ export default function FiabiliteGePage() {
               <tbody>
                 {marquesReelles.map((m) => (
                   <tr key={m.marque} className="border-b border-gray-50 last:border-0">
-                    <td className="py-3 pl-5 pr-4 font-medium text-gray-800 flex items-center gap-2"><Gauge size={15} className="text-gray-400" />{m.marque}</td>
+                    <td className="py-3 pl-5 pr-4 font-medium text-gray-800 flex items-center gap-2"><Gauge size={15} className="text-gray-500" />{m.marque}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{m.nbGE}</td>
                     <td className="px-3 py-3 text-right tabular-nums">{m.nbCuratives}</td>
                     <td className="px-3 py-3 text-right tabular-nums">
-                      <span className={m.tauxPanne >= 1 ? 'font-semibold text-red-600' : m.tauxPanne >= 0.5 ? 'text-amber-600' : 'text-gray-700'}>
+                      <span className={m.tauxPanne >= 1 ? 'font-semibold text-red-600' : m.tauxPanne >= 0.5 ? 'text-amber-700' : 'text-gray-700'}>
                         {m.tauxPanne} /GE
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-gray-600">{fmtNumber(m.heuresTotales)} h</td>
                     <td className="px-3 py-3 pr-5 text-right tabular-nums">
-                      {m.mtbfHeures != null ? <span className="font-medium text-gray-800">{fmtNumber(m.mtbfHeures)} h</span> : <span className="text-gray-300">-</span>}
+                      {m.mtbfHeures != null ? <span className="font-medium text-gray-800">{fmtNumber(m.mtbfHeures)} h</span> : <span className="text-gray-500">-</span>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-400">
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
             <Wrench size={13} /> MTBF = heures de marche cumulées ÷ nombre de pannes. Un MTBF élevé et un taux de panne bas = marque fiable.
           </p>
         </>

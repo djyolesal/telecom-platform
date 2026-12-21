@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, Boxes, CheckCircle2, Warehouse, Truck, Archive, ChevronDown, ChevronUp } from 'lucide-react';
@@ -14,6 +13,7 @@ import { Badge } from '@/components/shared/Badge';
 import { ExportButtons } from '@/components/shared/ExportButtons';
 import { Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
+import { Modale } from '@/components/shared/Modale';
 
 interface Actif {
   id: string;
@@ -76,11 +76,10 @@ function CreateActifModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouvel actif</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         <p className="mb-3 text-xs text-gray-500">L’actif est enregistré au dépôt (EN_STOCK). Il sera posé sur un site via un travail d’installation.</p>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
@@ -106,15 +105,13 @@ function CreateActifModal({ onClose }: { onClose: () => void }) {
             <Button type="submit" loading={mutation.isPending}>Enregistrer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
 const JOURS_TRANSIT_ALERTE = 7; // au-delà : mouvement probablement bloqué/perdu
 
 export default function ActifsPage() {
-  const router = useRouter();
   const { data: session } = useSession();
   const role = (session?.user as { role?: string })?.role ?? '';
   const canCreate = role === 'MANAGER' || role === 'ADMIN';
@@ -170,9 +167,9 @@ export default function ActifsPage() {
     a.updatedAt ? Math.floor((Date.now() - new Date(a.updatedAt).getTime()) / 86400000) : null;
 
   const columns: Column<Actif>[] = [
-    { key: 'site', header: 'Site', render: (a) => (a.site ? <span className="font-medium text-gray-800">{a.site.nom}</span> : <span className="text-gray-400">Dépôt</span>) },
-    { key: 'numero', header: 'N° GE', render: (a) => (a.numero != null ? <span className="font-semibold text-gray-700">{a.numero}</span> : <span className="text-gray-300">-</span>) },
-    { key: 'libelle', header: 'Actif', render: (a) => <span className="font-medium text-gray-800">{a.actifType === 'GE' ? (a.caracteristique ?? '-') : (a.libelle ?? a.categorie)}</span> },
+    { key: 'site', header: 'Site', render: (a) => (a.site ? <span className="font-medium text-gray-800">{a.site.nom}</span> : <span className="text-gray-500">Dépôt</span>) },
+    { key: 'numero', header: 'N° GE', render: (a) => (a.numero != null ? <span className="font-semibold text-gray-700">{a.numero}</span> : <span className="text-gray-500">-</span>) },
+    { key: 'libelle', header: 'Actif', principale: true, render: (a) => <span className="font-medium text-gray-800">{a.actifType === 'GE' ? (a.caracteristique ?? '-') : (a.libelle ?? a.categorie)}</span> },
     { key: 'categorie', header: 'Type', render: (a) => TYPE_OPTIONS.find((t) => t.value === a.actifType)?.label ?? a.actifType },
     { key: 'numeroSerie', header: 'N° série', render: (a) => a.numeroSerie || '-' },
     { key: 'marque', header: 'Marque', render: (a) => a.marque || '-' },
@@ -186,7 +183,7 @@ export default function ActifsPage() {
               {STATUT_LABEL[a.statutActif] ?? a.statutActif}
             </Badge>
             {j != null && j > 0 && (
-              <span className={`text-xs ${bloque ? 'font-semibold text-red-600' : 'text-gray-400'}`} title={bloque ? 'Mouvement probablement bloqué - vérifier' : undefined}>
+              <span className={`text-xs ${bloque ? 'font-semibold text-red-600' : 'text-gray-500'}`} title={bloque ? 'Mouvement probablement bloqué - vérifier' : undefined}>
                 depuis {j} j{bloque ? ' ⚠' : ''}
               </span>
             )}
@@ -196,11 +193,11 @@ export default function ActifsPage() {
     },
     {
       key: 'index', header: 'Index heures', render: (a) =>
-        a.dernierIndexHeures == null ? <span className="text-gray-300">-</span> : <span className="text-gray-700">{Math.round(a.dernierIndexHeures).toLocaleString('fr-FR')} h</span>,
+        a.dernierIndexHeures == null ? <span className="text-gray-500">-</span> : <span className="text-gray-700">{Math.round(a.dernierIndexHeures).toLocaleString('fr-FR')} h</span>,
     },
     {
       key: 'vidange', header: 'Vidange', render: (a) =>
-        a.heuresDepuisVidange == null ? <span className="text-gray-300">-</span> : (
+        a.heuresDepuisVidange == null ? <span className="text-gray-500">-</span> : (
           <span className={a.vidangeDue ? 'font-semibold text-amber-700' : 'text-gray-500'}>
             {Math.round(a.heuresDepuisVidange)} h{a.vidangeDue ? ' ⚠' : ''}
           </span>
@@ -297,7 +294,7 @@ export default function ActifsPage() {
                       })}
                       <td className="px-3 py-2 text-center tabular-nums font-semibold text-gray-800">
                         {nbGE(m)}
-                        <span className="ml-1.5 text-[11px] font-normal text-gray-400">{Math.round((nbGE(m) / ges.length) * 100)}%</span>
+                        <span className="ml-1.5 text-xs font-normal text-gray-500">{Math.round((nbGE(m) / ges.length) * 100)}%</span>
                       </td>
                     </tr>
                   ))}
@@ -333,7 +330,7 @@ export default function ActifsPage() {
       ) : rows.length === 0 ? (
         <EmptyState title="Aucun actif" hint={parc.length ? 'Aucun résultat avec ces filtres.' : 'Enregistrez un GE, une batterie ou un climatiseur.'} />
       ) : (
-        <DataTable columns={columns} data={rows} onRowClick={(a) => router.push(`/actifs/${a.actifType}/${a.id}`)} />
+        <DataTable columns={columns} data={rows} rowHref={(a) => `/actifs/${a.actifType}/${a.id}`} />
       )}
 
       {showCreate && <CreateActifModal onClose={() => setShowCreate(false)} />}

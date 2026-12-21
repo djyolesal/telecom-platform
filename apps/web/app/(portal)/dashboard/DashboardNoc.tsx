@@ -1,5 +1,6 @@
 'use client';
 
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { WifiOff, MapPin, Network, BarChart3, ClipboardList, ArrowRight } from 'lucide-react';
@@ -42,7 +43,7 @@ function Tuile({ titre, valeur, detail, accent }: { titre: string; valeur: strin
     <div className="rounded-xl border border-gray-100 bg-white px-4 py-3">
       <p className="text-xs text-gray-500">{titre}</p>
       <p className={`mt-0.5 text-2xl font-bold ${accent ?? 'text-gray-800'}`}>{valeur}</p>
-      {detail && <p className="text-xs text-gray-400">{detail}</p>}
+      {detail && <p className="text-xs text-gray-500">{detail}</p>}
     </div>
   );
 }
@@ -83,7 +84,7 @@ function LigneDeVie24h({ pouls }: { pouls: Pouls }) {
         <h3 className="text-sm font-semibold text-gray-700">Ligne de vie - 24 dernières heures</h3>
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-500">{totalCoup} coupure(s) · {totalInc} incident(s)</span>
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${style.badge}`}>{style.libelle}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${style.badge}`}>{style.libelle}</span>
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-1 block h-14 w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -91,7 +92,7 @@ function LigneDeVie24h({ pouls }: { pouls: Pouls }) {
           style={{ filter: `drop-shadow(0 0 5px ${style.trace}66)` }} />
         <circle cx={W - 8} cy={BASE} r="4" fill="rgb(var(--accent))" />
       </svg>
-      <div className="flex justify-between text-[10px] font-medium text-gray-400">
+      <div className="flex justify-between text-xs font-medium text-gray-500">
         <span>il y a 24 h</span>
         <span>maintenant</span>
       </div>
@@ -107,6 +108,7 @@ const ACCES = [
 ];
 
 export function DashboardNoc() {
+  useTitrePage('Supervision réseau');
   // Push temps réel (poll 5 min en filet).
   useSupervisionSocket();
   const { data: stats } = useQuery({
@@ -148,7 +150,7 @@ export function DashboardNoc() {
         <Tuile titre="À qualifier" valeur={stats?.aQualifier ?? '…'} detail="alarme ou classement manquant"
           accent={stats && stats.aQualifier > 0 ? 'text-[rgb(var(--brand))]' : undefined} />
         <Tuile titre="Nouvelles (1 h)" valeur={stats?.nouvellesDerniereHeure ?? '…'} detail="débutées dans l'heure"
-          accent={stats && stats.nouvellesDerniereHeure > 0 ? 'text-amber-600' : undefined} />
+          accent={stats && stats.nouvellesDerniereHeure > 0 ? 'text-amber-700' : undefined} />
         <div className="rounded-xl border border-gray-100 bg-white px-4 py-3">
           <p className="text-xs text-gray-500">Plus ancienne en cours</p>
           {stats?.plusAncienne ? (
@@ -156,7 +158,7 @@ export function DashboardNoc() {
               <p className="mt-0.5 truncate text-sm font-bold text-gray-800" title={stats.plusAncienne.site?.nom}>{stats.plusAncienne.site?.nom ?? '-'}</p>
               <p className="text-xs font-bold text-red-600">{duree(stats.plusAncienne.dateDebut)}</p>
             </>
-          ) : <p className="mt-0.5 text-sm font-bold text-emerald-600">aucune</p>}
+          ) : <p className="mt-0.5 text-sm font-bold text-emerald-700">aucune</p>}
         </div>
       </div>
 
@@ -172,9 +174,9 @@ export function DashboardNoc() {
           </Link>
         </div>
         {!coupures ? (
-          <p className="px-5 py-6 text-center text-sm text-gray-400">Chargement…</p>
+          <p className="px-5 py-6 text-center text-sm text-gray-500">Chargement…</p>
         ) : coupures.length === 0 ? (
-          <p className="px-5 py-6 text-center text-sm font-medium text-emerald-600">Aucune coupure en cours - réseau en service.</p>
+          <p className="px-5 py-6 text-center text-sm font-medium text-emerald-700">Aucune coupure en cours - réseau en service.</p>
         ) : (
           <ul className="divide-y divide-gray-50">
             {coupures.map((c) => (
@@ -182,18 +184,18 @@ export function DashboardNoc() {
                 <Link href={`/supervision/coupures?search=${encodeURIComponent(c.site?.nom ?? '')}`}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm hover:bg-gray-50">
                   <span className="font-medium text-gray-800">{c.site?.nom ?? '-'}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${c.technologie === 'SITE' ? 'bg-red-50 text-red-700' : 'bg-[rgb(var(--brand-tint))] text-[rgb(var(--brand))]'}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c.technologie === 'SITE' ? 'bg-red-50 text-red-700' : 'bg-[rgb(var(--brand-tint))] text-[rgb(var(--brand))]'}`}>
                     {c.technologie === 'SITE' ? 'Site entier' : c.technologie}
                   </span>
                   {c.source === 'OSS' && (
-                    <span className={`rounded px-1 py-px text-[10px] font-bold ${c.priseEnChargePar ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-600'}`}>
+                    <span className={`rounded px-1 py-px text-xs font-bold ${c.priseEnChargePar ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-600'}`}>
                       {c.priseEnChargePar ? '✓ AUTO' : 'AUTO'}
                     </span>
                   )}
                   {(c._count?.heritees ?? 0) > 0 && (
-                    <span className="rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">{nbImpactes(c)} impacté(s)</span>
+                    <span className="rounded-full bg-purple-50 px-1.5 py-0.5 text-xs font-bold text-purple-700">{nbImpactes(c)} impacté(s)</span>
                   )}
-                  <span className="text-xs text-gray-400">{c.site?.region}</span>
+                  <span className="text-xs text-gray-500">{c.site?.region}</span>
                   <span className="ml-auto text-xs text-gray-500">{fmtDateTime(c.dateDebut)}</span>
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">{duree(c.dateDebut)}</span>
                 </Link>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ChevronDown, ChevronUp, Columns3, Inbox, Rows3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +20,13 @@ export interface Column<T> {
   defaultHidden?: boolean;
   /** true = reste visible à gauche pendant le défilement horizontal (tableaux larges). */
   epinglee?: boolean;
+  /** true = cette cellule porte le lien (ou le bouton) d'ouverture de la ligne. Défaut : la première visible. */
+  principale?: boolean;
 }
+
+/** Un clic sur un lien, un bouton ou un champ DANS la ligne n'ouvre pas la ligne. */
+const surElementActif = (e: React.MouseEvent) =>
+  !!(e.target as HTMLElement).closest('a, button, input, select, textarea, label');
 
 /** Comparateur tolérant : numérique quand les deux valeurs le sont, sinon texte (fr). */
 function compare(a: unknown, b: unknown): number {
@@ -34,10 +42,16 @@ function compare(a: unknown, b: unknown): number {
  * Tableau partagé du portail. Sans rien changer aux pages appelantes, il offre :
  * tri par clic sur l'en-tête, choix des colonnes affichées (mémorisé par page
  * dans le navigateur), densité compact/confort, en-tête épinglé et état vide.
+ *
+ * Ligne qui mène à une page : passer `rowHref` - la cellule principale devient
+ * un vrai lien (clavier, nouvel onglet, lecteur d'écran) et le clic sur la
+ * ligne reste possible à la souris. `onRowClick` est réservé aux actions sur
+ * place (ouvrir un panneau) : la cellule principale devient alors un bouton.
  */
 export function DataTable<T>({
   columns,
   data,
+  rowHref,
   onRowClick,
   rowKey,
   rowClassName,
@@ -49,6 +63,8 @@ export function DataTable<T>({
 }: {
   columns: Column<T>[];
   data: T[];
+  /** Adresse de la fiche ; undefined pour une ligne sans fiche. */
+  rowHref?: (row: T) => string | undefined;
   onRowClick?: (row: T) => void;
   rowKey?: (row: T, i: number) => string;
   rowClassName?: (row: T) => string | undefined;
@@ -66,6 +82,7 @@ export function DataTable<T>({
    */
   onServerSort?: (s: { key: string; dir: 1 | -1 } | null) => void;
 }) {
+  const router = useRouter();
   // Préférences par page (les clés de colonnes distinguent plusieurs tableaux d'une même page).
   const storageKey = useMemo(
     () => `datatable:${typeof window !== 'undefined' ? window.location.pathname : ''}:${columns.map((c) => c.key).join('|')}`,
@@ -78,6 +95,7 @@ export function DataTable<T>({
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLButtonElement>(null);
 
   // Rechargement des préférences (après montage : évite tout écart SSR/client).
   useEffect(() => {
@@ -134,6 +152,19 @@ export function DataTable<T>({
     setHidden(next); savePrefs(next, dense);
   };
 
+  const clePrincipale = (visibles.find((c) => c.principale) ?? visibles[0])?.key;
+  const ouvrable = !!(rowHref || onRowClick);
+  const fermerPicker = () => { setPickerOpen(false); pickerRef.current?.focus(); };
+
+  /** Contenu de la cellule principale, rendu atteignable au clavier. */
+  const principale = (row: T, contenu: React.ReactNode) => {
+    const cls = 'inline-block min-w-6 rounded text-left hover:underline';
+    const href = rowHref?.(row);
+    if (href) return <Link href={href} className={cls}>{contenu}</Link>;
+    if (onRowClick) return <button type="button" onClick={() => onRowClick(row)} className={cls}>{contenu}</button>;
+    return contenu;
+  };
+
   const cellPad = dense ? 'px-3 py-1.5' : 'px-3 py-2.5';
 
   return (
@@ -141,7 +172,7 @@ export function DataTable<T>({
       {/* Barre d'outils du tableau */}
       {toolbar && (
       <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-1.5">
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-gray-500">
           {data.length} ligne{data.length > 1 ? 's' : ''}
           {hidden.size > 0 && ` · ${visibles.length}/${columns.length} colonnes`}
         </span>
@@ -154,9 +185,12 @@ export function DataTable<T>({
         >
           <Rows3 size={14} /> {dense ? 'Confort' : 'Compact'}
         </button>
-        <div className="relative" ref={panelRef}>
+        <div className="relative" ref={panelRef}
+          onKeyDown={(e) => { if (pickerOpen && e.key === 'Escape') { e.stopPropagation(); fermerPicker(); } }}>
           <button
+            ref={pickerRef}
             type="button"
+            aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((o) => !o)}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium hover:bg-gray-50',
@@ -167,7 +201,7 @@ export function DataTable<T>({
           </button>
           {pickerOpen && (
             <div className="absolute right-0 top-full z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
-              <p className="px-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Colonnes affichées</p>
+              <p className="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Colonnes affichées</p>
               <div className="max-h-64 overflow-y-auto">
                 {columns.map((c) => (
                   <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm text-gray-700 hover:bg-gray-50">
@@ -218,20 +252,26 @@ export function DataTable<T>({
                 return (
                   <th
                     key={c.key}
-                    onClick={triable ? cycle : undefined}
+                    scope="col"
+                    aria-sort={actif ? (sortActif!.dir === 1 ? 'ascending' : 'descending') : undefined}
                     className={cn(
                       'sticky top-0 z-10 bg-gray-50/95 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide backdrop-blur',
                       actif ? 'text-[rgb(var(--brand))]' : 'text-gray-500',
                       c.epinglee && 'left-0 z-20',
-                      triable && 'cursor-pointer select-none hover:text-gray-700',
                       c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
                       c.className
                     )}
                   >
-                    <span className="inline-flex items-center gap-0.5">
-                      {c.header}
-                      {actif && (sortActif!.dir === 1 ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
-                    </span>
+                    {triable ? (
+                      <button type="button" onClick={cycle} title="Trier"
+                        className={cn(
+                          'inline-flex min-h-6 select-none items-center gap-0.5 rounded font-semibold uppercase tracking-wide hover:text-gray-700',
+                          c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'
+                        )}>
+                        {c.header}
+                        {actif && (sortActif!.dir === 1 ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />)}
+                      </button>
+                    ) : c.header}
                   </th>
                 );
               })}
@@ -241,14 +281,21 @@ export function DataTable<T>({
             {rows.map((row, i) => (
               <tr
                 key={rowKey ? rowKey(row, i) : (row as { id?: string }).id ?? i}
-                onClick={() => onRowClick?.(row)}
+                onClick={ouvrable ? (e) => {
+                  if (surElementActif(e)) return;
+                  const href = rowHref?.(row);
+                  if (href) router.push(href);
+                  else onRowClick?.(row);
+                } : undefined}
                 className={cn(
                   'border-b border-gray-50 transition-colors last:border-0',
-                  onRowClick && 'cursor-pointer hover:bg-[rgb(var(--brand-light)/0.05)]',
+                  (rowHref ? !!rowHref(row) : !!onRowClick) && 'cursor-pointer hover:bg-[rgb(var(--brand-light)/0.05)]',
                   rowClassName?.(row)
                 )}
               >
-                {visibles.map((c) => (
+                {visibles.map((c) => {
+                  const contenu = c.render ? c.render(row) : ((row as Record<string, unknown>)[c.key] as React.ReactNode) ?? '-';
+                  return (
                   <td
                     key={c.key}
                     className={cn(
@@ -258,16 +305,17 @@ export function DataTable<T>({
                       c.className
                     )}
                   >
-                    {c.render ? c.render(row) : ((row as Record<string, unknown>)[c.key] as React.ReactNode) ?? '-'}
+                    {ouvrable && c.key === clePrincipale ? principale(row, contenu) : contenu}
                   </td>
-                ))}
+                  );
+                })}
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
                 <td colSpan={visibles.length} className="px-3 py-12 text-center">
                   <Inbox size={28} className="mx-auto mb-2 text-gray-200" />
-                  <p className="text-sm text-gray-400">{emptyMessage}</p>
+                  <p className="text-sm text-gray-500">{emptyMessage}</p>
                 </td>
               </tr>
             )}

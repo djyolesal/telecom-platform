@@ -127,7 +127,7 @@ export default function ColonnesTableauxPage() {
               <div className="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
                 <Columns3 size={15} className="text-[rgb(var(--brand))]" />
                 <span className="text-sm font-semibold text-gray-800">{def.titre}</span>
-                <span className="ml-auto text-xs text-gray-400">{actives[table].size}/{def.colonnes.length}</span>
+                <span className="ml-auto text-xs text-gray-500">{actives[table].size}/{def.colonnes.length}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -166,14 +166,14 @@ export default function ColonnesTableauxPage() {
           {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
         </Button>
         {savedOk && (
-          <span className="inline-flex items-center gap-1.5 text-sm text-emerald-600">
+          <span className="inline-flex items-center gap-1.5 text-sm text-emerald-700">
             <CheckCircle2 size={16} /> Enregistré - effet immédiat pour tous les utilisateurs
           </span>
         )}
         {save.isError && <span className="text-sm text-red-600">Échec de l’enregistrement</span>}
       </div>
 
-      <p className="mt-4 max-w-3xl text-xs text-gray-400">
+      <p className="mt-4 max-w-3xl text-xs text-gray-500">
         Les colonnes cochées apparaissent dans le menu « Colonnes » du tableau concerné, masquées par défaut :
         chaque utilisateur active celles qu'il veut, mémorisées sur son navigateur. Décocher une colonne ici la
         retire du menu pour tout le monde.

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Plus } from 'lucide-react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
@@ -108,7 +107,6 @@ const listeGE = (p: Passage, champ: 'index' | 'marche', suffixe: string) => {
 const FILTRES_DEFAUT = { page: '1', search: '', source: '', du: '', au: '', tri: '', sens: '' };
 
 function RelevesPageInner() {
-  const router = useRouter();
   const { data: session } = useSession();
   const estAdmin = (session?.user as { role?: string })?.role === 'ADMIN';
   // Filtres dans l'URL : ouvrir un passage puis revenir ne doit pas effacer la
@@ -191,11 +189,11 @@ function RelevesPageInner() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-gray-500">Période :</span>
-        <input type="date" value={du} onChange={(e) => appliquer({ du: e.target.value, page: '1' })}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
-        <span className="text-gray-400">→</span>
-        <input type="date" value={au} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
+        <input aria-label="Du" type="date" value={du} onChange={(e) => appliquer({ du: e.target.value, page: '1' })}
+          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
+        <span className="text-gray-500">→</span>
+        <input aria-label="Au" type="date" value={au} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
+          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         {(du || au) && (
           <button type="button" onClick={() => appliquer({ du: '', au: '', page: '1' })}
             className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer</button>
@@ -210,7 +208,7 @@ function RelevesPageInner() {
         <EmptyState title="Aucun relevé" />
       ) : (
         <>
-          <DataTable columns={columns} data={passages} maxHeight="65vh" onRowClick={(p) => router.push(`/energie/releves/${p.id}`)}
+          <DataTable columns={columns} data={passages} maxHeight="65vh" rowHref={(p) => `/energie/releves/${p.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />

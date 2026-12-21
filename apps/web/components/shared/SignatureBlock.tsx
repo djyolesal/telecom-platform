@@ -27,7 +27,7 @@ export function SignatureBlock({ signatures }: { signatures?: SignatureSlot[] | 
               ) : (
                 <div className="w-full px-4 text-center">
                   <div className="mb-1 border-t border-dashed border-gray-300" />
-                  <span className="text-[11px] text-gray-400">Signature manquante</span>
+                  <span className="text-xs text-gray-500">Signature manquante</span>
                 </div>
               )}
             </div>

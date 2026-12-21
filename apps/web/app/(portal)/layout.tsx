@@ -155,9 +155,13 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden">
+      {/* Premier arrêt du clavier : passer les vingt entrées du menu. */}
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[rgb(var(--brand))] focus:shadow-lg">
+        Aller au contenu
+      </a>
       {/* ── Sidebar ─────────────────────────────────────────── */}
       <aside className={cn(
-        'flex flex-col bg-[rgb(var(--brand))] text-white transition-all duration-300 z-20',
+        'fond-sombre flex flex-col bg-[rgb(var(--brand))] text-white transition-all duration-300 z-20',
         sidebarOpen ? 'w-64' : 'w-16'
       )}>
         {/* Logo */}
@@ -168,17 +172,18 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
               <LogoWordmark variant="dark" />
             </span>
           )}
-          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1 rounded hover:bg-[rgb(var(--brand-light))] transition-colors">
+          <button type="button" onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-expanded={sidebarOpen} aria-label={sidebarOpen ? 'Réduire le menu' : 'Déplier le menu'} className="p-1 rounded hover:bg-[rgb(var(--brand-light))] transition-colors">
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
         {/* Nav items */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2">
+        <nav aria-label="Menu principal" className="flex-1 overflow-y-auto py-3 px-2">
           {groupesVisibles.map((g, gi) => (
             <div key={g.key} className={gi > 0 ? 'mt-3' : undefined}>
               {g.titre && (sidebarOpen ? (
-                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#7E9CBF]">{g.titre}</p>
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#A9C0DB]">{g.titre}</p>
               ) : (
                 <div className="mx-2 mb-2 border-t border-[rgb(var(--brand-light)/0.6)]" />
               ))}
@@ -190,6 +195,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={active ? 'page' : undefined}
                       className={cn(
                         'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
                         active
@@ -220,7 +226,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             {sidebarOpen && (
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium truncate">{session?.user?.name}</p>
-                <p className="text-xs text-blue-300 truncate">{userRole}</p>
+                <p className="text-xs text-blue-200 truncate">{userRole}</p>
               </div>
             )}
             {sidebarOpen && (
@@ -232,14 +238,14 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
                   try { await fetch('/api/auth/deconnexion', { method: 'POST' }); } catch { /* on navigue quand même */ }
                   window.location.assign('/login?deconnexion=1');
                 }}
-                className="p-1 hover:text-red-300 transition-colors" title="Déconnexion">
+                className="p-1 rounded hover:text-red-300 transition-colors" title="Déconnexion" aria-label="Se déconnecter">
                 <LogOut size={16} />
               </button>
             )}
           </div>
           {/* Version déployée : la question du support (« quelle version vois-tu ? »). */}
           {sidebarOpen && (
-            <p className="mt-2 text-center text-[10px] text-blue-300/70">E&M OpS v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
+            <p className="mt-2 text-center text-xs text-blue-200">E&M OpS v{process.env.NEXT_PUBLIC_APP_VERSION}</p>
           )}
         </div>
       </aside>
@@ -264,10 +270,10 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-6">
+        <main id="contenu" tabIndex={-1} className="flex-1 overflow-auto p-6">
           {accesRefuse ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="rounded-full bg-red-50 p-4"><ShieldAlert size={32} className="text-red-500" /></div>
+              <div className="rounded-full bg-red-50 p-4"><ShieldAlert size={32} className="text-red-600" /></div>
               <h2 className="mt-4 text-lg font-semibold text-gray-800">Accès refusé</h2>
               <p className="mt-1 max-w-sm text-sm text-gray-500">Cette section n&apos;est pas ouverte à votre profil. Contactez votre responsable si vous pensez y avoir droit.</p>
               <Link href="/dashboard" className="mt-4 rounded-lg bg-[rgb(var(--brand))] px-4 py-2 text-sm font-medium text-white hover:bg-[rgb(var(--brand-light))]">Retour au tableau de bord</Link>

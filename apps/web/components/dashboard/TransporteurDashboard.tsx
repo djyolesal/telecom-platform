@@ -1,5 +1,6 @@
 'use client';
 
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import { useRouter } from 'next/navigation';
 import { L_STATUT_BL } from '@/lib/constants';
 import { useQuery } from '@tanstack/react-query';
@@ -43,6 +44,7 @@ interface BL {
  * du parc n'y transite.
  */
 export function TransporteurDashboard() {
+  useTitrePage('Mes chargements');
   const router = useRouter();
 
   const { data: bls, isLoading, isError } = useQuery({
@@ -125,7 +127,7 @@ export function TransporteurDashboard() {
                     <td className="px-4 py-2 text-right tabular-nums">
                       {b._count?.lignes
                         ? b._count.lignes
-                        : <span className="text-xs text-amber-600">à définir</span>}
+                        : <span className="text-xs text-amber-700">à définir</span>}
                     </td>
                     <td className="px-4 py-2 text-gray-600">{fmtDate(b.dateChargement)}</td>
                     <td className="px-4 py-2">

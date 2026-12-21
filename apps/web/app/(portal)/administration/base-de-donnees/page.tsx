@@ -60,12 +60,12 @@ export default function BaseDeDonneesPage() {
       </div>
 
       <div className="relative mb-5 max-w-md">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+        <input aria-label="Rechercher une table"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Rechercher une table…"
-          className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
+          className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
         />
       </div>
 
@@ -79,7 +79,7 @@ export default function BaseDeDonneesPage() {
             <section key={g.cle} className="mb-7">
               <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
                 <Database size={15} className="text-[rgb(var(--brand-light))]" /> {g.libelle}
-                <span className="text-xs font-normal text-gray-400">{tables.length}</span>
+                <span className="text-xs font-normal text-gray-500">{tables.length}</span>
               </h3>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {tables.map((t) => (
@@ -91,11 +91,11 @@ export default function BaseDeDonneesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h4 className="flex items-center gap-1.5 truncate text-sm font-semibold text-gray-800">
-                          <Table2 size={14} className="shrink-0 text-gray-400 group-hover:text-[rgb(var(--brand-light))]" />
+                          <Table2 size={14} className="shrink-0 text-gray-500 group-hover:text-[rgb(var(--brand-light))]" />
                           {t.libelle}
-                          {t.lectureSeule && <Lock size={12} className="shrink-0 text-amber-500" />}
+                          {t.lectureSeule && <Lock size={12} className="shrink-0 text-amber-700" />}
                         </h4>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-gray-400">{t.table}</p>
+                        <p className="mt-0.5 truncate font-mono text-xs text-gray-500">{t.table}</p>
                       </div>
                       <span
                         className="shrink-0 rounded-lg bg-gray-50 px-2 py-1 text-xs font-semibold text-gray-700"
@@ -104,7 +104,7 @@ export default function BaseDeDonneesPage() {
                         {t.lignes < 0 ? '-' : `${t.lignesExactes ? '' : '~'}${fmtNumber(t.lignes)}`}
                       </span>
                     </div>
-                    <p className="mt-2 text-[11px] text-gray-400">
+                    <p className="mt-2 text-xs text-gray-500">
                       {t.colonnes} colonnes · {octetsLisibles(t.octets)}
                       {t.lectureSeule && ' · consultation seule'}
                     </p>

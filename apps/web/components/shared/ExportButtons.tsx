@@ -72,8 +72,9 @@ export function ExportButtons({ base, name, query }: { base: string; name: strin
   const selectionActive = colonnes != null && exclues.size > 0 && nbGardees > 0;
 
   return (
-    <div className="relative inline-flex flex-wrap items-center gap-2">
-      <button type="button" onClick={ouvrirPicker} className={cls} title="Choisir les colonnes à exporter">
+    <div className="relative inline-flex flex-wrap items-center gap-2"
+      onKeyDown={(e) => { if (pickerOpen && e.key === 'Escape') { e.stopPropagation(); setPickerOpen(false); } }}>
+      <button type="button" onClick={ouvrirPicker} aria-expanded={pickerOpen} className={cls} title="Choisir les colonnes à exporter">
         <SlidersHorizontal size={15} />
         Colonnes{selectionActive ? ` (${nbGardees}/${colonnes!.length})` : ''}
       </button>
@@ -89,21 +90,21 @@ export function ExportButtons({ base, name, query }: { base: string; name: strin
           <div className="mb-2 flex items-center justify-between">
             <p className="text-xs font-semibold text-gray-600">Colonnes à exporter</p>
             <div className="flex items-center gap-2">
-              <button type="button" className="text-[11px] font-medium text-[rgb(var(--brand-light))] hover:underline"
+              <button type="button" className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline"
                 onClick={() => setExclues(new Set())}>Tout</button>
-              <button type="button" onClick={() => setPickerOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={14} /></button>
+              <button type="button" onClick={() => setPickerOpen(false)} aria-label="Fermer" className="-m-1 p-1 text-gray-500 hover:text-gray-700"><X size={14} /></button>
             </div>
           </div>
           {loading ? (
-            <p className="py-4 text-center text-xs text-gray-400">Chargement…</p>
+            <p className="py-4 text-center text-xs text-gray-500">Chargement…</p>
           ) : !colonnes?.length ? (
-            <p className="py-4 text-center text-xs text-gray-400">Colonnes indisponibles pour cet export.</p>
+            <p className="py-4 text-center text-xs text-gray-500">Colonnes indisponibles pour cet export.</p>
           ) : (
             <div className="max-h-64 space-y-0.5 overflow-y-auto">
               {feuilles.map((f) => (
                 <div key={f.feuille}>
                   {feuilles.length > 1 && (
-                    <p className="mt-1.5 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">{f.feuille}</p>
+                    <p className="mt-1.5 px-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{f.feuille}</p>
                   )}
                   {f.colonnes.map((c) => (
                     <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm text-gray-700 hover:bg-gray-50">
@@ -121,7 +122,7 @@ export function ExportButtons({ base, name, query }: { base: string; name: strin
             </div>
           )}
           {colonnes != null && nbGardees === 0 && (
-            <p className="mt-2 text-[11px] text-red-600">Au moins une colonne doit rester cochée (sinon tout est exporté).</p>
+            <p className="mt-2 text-xs text-red-600">Au moins une colonne doit rester cochée (sinon tout est exporté).</p>
           )}
         </div>
       )}

@@ -15,6 +15,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const TOL = 0.5;
@@ -133,11 +134,10 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Plan de livraison - {bl.numeroBL}</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         {warnings.length > 0 && (
@@ -150,7 +150,7 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
         {warnings.length === 0 && (
           <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }}>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold text-gray-500">Sites à approvisionner <span className="font-normal text-gray-400">(sites à cuve, une ligne par site)</span></p>
+              <p className="text-xs font-semibold text-gray-500">Sites à approvisionner <span className="font-normal text-gray-500">(sites à cuve, une ligne par site)</span></p>
               <button type="button" onClick={() => setLignes((l) => [...l, { siteId: '', volume: '', pickup: null }])} className="text-sm text-blue-600 flex items-center gap-1"><Plus size={14} /> Ajouter un site</button>
             </div>
             <div className="space-y-2">
@@ -161,16 +161,16 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
                       placeholder="Rechercher un site (nom ou code)…"
                       options={optionsPour(l.siteId)} />
                     {l.siteId && parId.has(l.siteId) && !aCuve(parId.get(l.siteId)) && (
-                      <p className="mt-0.5 text-[11px] text-amber-700">Aucune cuve renseignée sur la fiche de ce site.</p>
+                      <p className="mt-0.5 text-xs text-amber-700">Aucune cuve renseignée sur la fiche de ce site.</p>
                     )}
                   </div>
-                  <div className="w-28"><Input type="number" value={l.volume} placeholder="L" onChange={(e) => setLignes((arr) => arr.map((x, j) => j === i ? { ...x, volume: e.target.value } : x))} /></div>
+                  <div className="w-28"><Input aria-label={`Volume de la ligne ${i + 1}, en litres`} type="number" value={l.volume} placeholder="L" onChange={(e) => setLignes((arr) => arr.map((x, j) => j === i ? { ...x, volume: e.target.value } : x))} /></div>
                   <button type="button" onClick={() => basculerPickup(i)} disabled={!l.siteId}
                     title={pickupEffectif(l) ? 'Site inaccessible au camion citerne : livraison par pickup. Cliquer pour revenir à l’accès direct.' : 'Accès direct du camion citerne. Cliquer si le site nécessite un pickup.'}
-                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium disabled:opacity-40 ${pickupEffectif(l) ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-gray-200 bg-white text-gray-400 hover:bg-gray-50'}`}>
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium disabled:opacity-40 ${pickupEffectif(l) ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
                     <span className="flex items-center gap-1"><Truck size={12} /> Pickup</span>
                   </button>
-                  <button type="button" onClick={() => setLignes((arr) => arr.filter((_, j) => j !== i))} className="p-1 text-gray-400 hover:text-red-600"><Trash2 size={16} /></button>
+                  <button aria-label={`Supprimer la ligne ${i + 1}`} type="button" onClick={() => setLignes((arr) => arr.filter((_, j) => j !== i))} className="p-1 text-gray-500 hover:text-red-600"><Trash2 size={16} /></button>
                 </div>
               ))}
             </div>
@@ -189,8 +189,7 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -238,11 +237,10 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Entête du bon de livraison</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -261,8 +259,7 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
             <Button type="submit" loading={mutation.isPending}>Enregistrer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -289,7 +286,7 @@ function LignePlan({ ligne: l }: { ligne: Ligne }) {
           {pickup && (
             <span
               title="Le camion citerne n'accède pas à ce site : livraison par véhicule de transfert."
-              className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+              className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800"
             >
               <Truck size={11} /> Pickup
             </span>
@@ -300,7 +297,7 @@ function LignePlan({ ligne: l }: { ligne: Ligne }) {
               target="_blank" rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
               title="Ouvrir l'itinéraire vers ce site"
-              className="ml-2 inline-flex items-center gap-1 rounded border border-gray-200 px-1.5 py-0.5 text-[11px] text-gray-600 hover:bg-gray-50"
+              className="ml-2 inline-flex items-center gap-1 rounded border border-gray-200 px-1.5 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
             >
               <Navigation size={11} /> Itinéraire
             </a>
@@ -312,12 +309,12 @@ function LignePlan({ ligne: l }: { ligne: Ligne }) {
           {l.volumeLivreReel > 0 ? fmtNumber(l.volumeLivreReel) : '-'}
           {nbDepotages > 0 && (
             <button type="button" onClick={() => setOuvert((o) => !o)}
-              className="ml-1.5 text-[11px] text-blue-600 hover:underline">
+              className="ml-1.5 text-xs text-blue-600 hover:underline">
               {ouvert ? 'masquer' : `${nbDepotages} dépotage${nbDepotages > 1 ? 's' : ''}`}
             </button>
           )}
         </td>
-        <td className={`text-right font-medium ${Math.abs(l.ecart) <= 0.5 ? 'text-gray-400' : l.ecart > 0 ? 'text-blue-600' : 'text-amber-600'}`}>
+        <td className={`text-right font-medium ${Math.abs(l.ecart) <= 0.5 ? 'text-gray-500' : l.ecart > 0 ? 'text-blue-600' : 'text-amber-700'}`}>
           {l.volumeLivreReel > 0 ? `${l.ecart > 0 ? '+' : ''}${fmtNumber(l.ecart)}` : '-'}
         </td>
         <td><Badge className={LIGNE_COLORS[l.statut] || ''}>{L_STATUT_LIGNE[l.statut] ?? l.statut}</Badge></td>
@@ -325,7 +322,7 @@ function LignePlan({ ligne: l }: { ligne: Ligne }) {
       {ouvert && nbDepotages > 0 && (
         <tr className="bg-gray-50/60">
           <td colSpan={6} className="px-3 py-2">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-gray-500">Réceptions sur ce site</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Réceptions sur ce site</p>
             <ul className="space-y-0.5">
               {l.depotages.map((d) => (
                 <li key={d.id} className="flex justify-between text-xs text-gray-700">
@@ -395,11 +392,10 @@ function ClotureModal({ bl, reste, onClose }: { bl: BL; reste: number; onClose: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">Clôturer le chargement {bl.numeroBL}</h2>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </div>
         <p className="mb-4 text-xs text-gray-500">
           Reste en citerne à expliquer : <strong className="text-gray-800">{fmtNumber(reste)} L</strong>
@@ -412,8 +408,8 @@ function ClotureModal({ bl, reste, onClose }: { bl: BL; reste: number; onClose: 
           </Field>
           {num(retour) > TOL && (
             <div>
-              <label className="mb-1 block text-xs text-gray-600">Bon de retour signé du dépôt *</label>
-              <input type="file" accept="application/pdf,image/*" onChange={(e) => onFile(e.target.files?.[0])}
+              <label id="champ-bon-de-retour-signe-label" htmlFor="champ-bon-de-retour-signe" className="mb-1 block text-xs text-gray-600">Bon de retour signé du dépôt *</label>
+              <input id="champ-bon-de-retour-signe" type="file" accept="application/pdf,image/*" onChange={(e) => onFile(e.target.files?.[0])}
                 className="block w-full text-xs text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5" />
               {uploading && <p className="mt-1 text-xs text-gray-500">Envoi…</p>}
               {bonRetourPath && <p className="mt-1 text-xs text-green-700">Pièce jointe enregistrée.</p>}
@@ -446,8 +442,7 @@ function ClotureModal({ bl, reste, onClose }: { bl: BL; reste: number; onClose: 
             <Button type="submit" loading={mutation.isPending} disabled={!equilibre || uploading}>Clôturer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -550,7 +545,7 @@ export default function BonLivraisonDetailPage() {
           <Row label="Camion" value={data.immatriculation} />
           {/* Le chauffeur déclaré est la référence du contrôle terrain : sans lui,
               la signature manuscrite exigée au dépotage ne valait rien en litige. */}
-          <Row label="Chauffeur déclaré" value={data.chauffeur?.nom ?? <span className="text-amber-600">non déclaré</span>} />
+          <Row label="Chauffeur déclaré" value={data.chauffeur?.nom ?? <span className="text-amber-700">non déclaré</span>} />
           {data.vehicule?.capaciteCiterneLitres != null && (
             <Row label="Capacité citerne" value={`${fmtNumber(Number(data.vehicule.capaciteCiterneLitres))} L`} />
           )}
@@ -559,14 +554,14 @@ export default function BonLivraisonDetailPage() {
           {data.dateTraitement && <Row label="Date traitement" value={fmtDate(data.dateTraitement)} />}
           {(data.blPdfPath || data.bordereauPdfPath) && (
             <div className="flex gap-2 pt-3">
-              {data.blPdfPath && <a href={data.blPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50"><FileText size={13} className="text-red-500" /> PDF du BL</a>}
-              {data.bordereauPdfPath && <a href={data.bordereauPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50"><FileText size={13} className="text-red-500" /> Bordereau</a>}
+              {data.blPdfPath && <a href={data.blPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50"><FileText size={13} className="text-red-600" /> PDF du BL</a>}
+              {data.bordereauPdfPath && <a href={data.bordereauPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50"><FileText size={13} className="text-red-600" /> Bordereau</a>}
             </div>
           )}
         </div>
         <div className={`rounded-xl border p-5 ${data.coherenceCharge ? 'border-green-100 bg-green-50/50' : 'border-amber-200 bg-amber-50/60'}`}>
           <h3 className="font-semibold text-sm mb-2 flex items-center gap-2">
-            {data.coherenceCharge ? <CheckCircle2 size={16} className="text-green-600" /> : <AlertTriangle size={16} className="text-amber-600" />}
+            {data.coherenceCharge ? <CheckCircle2 size={16} className="text-green-700" /> : <AlertTriangle size={16} className="text-amber-700" />}
             Contrôle de cohérence
           </h3>
           <Row label="Total du plan (prévu)" value={`${fmtNumber(data.sommeLignes)} L`} />
@@ -602,7 +597,7 @@ export default function BonLivraisonDetailPage() {
               {data.bonRetourUrl && (
                 <a href={data.bonRetourUrl} target="_blank" rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50">
-                  <FileText size={13} className="text-red-500" /> Bon de retour
+                  <FileText size={13} className="text-red-600" /> Bon de retour
                 </a>
               )}
             </div>
@@ -617,7 +612,7 @@ export default function BonLivraisonDetailPage() {
       <div className="bg-white rounded-xl border border-gray-100 p-5">
         <h3 className="font-semibold text-gray-700 text-sm mb-3">Plan de livraison ({data.lignes.length} sites)</h3>
         {!hasPlan ? (
-          <p className="text-sm text-gray-400">Aucun plan. {isManager ? 'Cliquez sur « Générer le plan » pour associer les sites à ce chargement.' : 'Le manager doit générer le plan.'}</p>
+          <p className="text-sm text-gray-500">Aucun plan. {isManager ? 'Cliquez sur « Générer le plan » pour associer les sites à ce chargement.' : 'Le manager doit générer le plan.'}</p>
         ) : (
           <table className="w-full text-sm">
             <thead>

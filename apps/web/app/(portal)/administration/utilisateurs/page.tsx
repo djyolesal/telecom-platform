@@ -17,6 +17,7 @@ import { Field, Input, Select } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { ROLES, regionOptions } from '@/lib/constants';
 import { fmtDateTime } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface User {
   id: string;
@@ -70,11 +71,10 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouvel utilisateur</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -92,8 +92,7 @@ function CreateModal({ onClose }: { onClose: () => void }) {
             <Button type="submit" loading={mutation.isPending}>Créer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -136,11 +135,10 @@ function EditModal({ user, onClose }: { user: User; onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Modifier l’utilisateur</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -158,8 +156,7 @@ function EditModal({ user, onClose }: { user: User; onClose: () => void }) {
             <Button type="submit" loading={mutation.isPending}>Enregistrer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -209,7 +206,7 @@ export default function UtilisateursPage() {
   const columns: Column<User>[] = [
     { key: 'nom', header: 'Nom', render: (u) => <span className="block max-w-[160px] truncate font-medium text-gray-800" title={`${u.prenom} ${u.nom}`}>{u.prenom} {u.nom}</span> },
     { key: 'email', header: 'Email', render: (u) => <span className="block max-w-[190px] truncate" title={u.email}>{u.email}</span> },
-    { key: 'telephone', header: 'Téléphone', render: (u) => u.telephone ? <span className="tabular-nums">{u.telephone}</span> : <span className="text-gray-300" title="Sans numéro : ce compte ne recevra pas les SMS d'affectation">-</span> },
+    { key: 'telephone', header: 'Téléphone', render: (u) => u.telephone ? <span className="tabular-nums">{u.telephone}</span> : <span className="text-gray-500" title="Sans numéro : ce compte ne recevra pas les SMS d'affectation">-</span> },
     { key: 'role', header: 'Rôle', render: (u) => ROLES.find((r) => r.value === u.role)?.label ?? u.role },
     { key: 'prestataire', header: 'Prestataire', render: (u) => {
       const libelle = u.prestataire ? `${u.prestataire.nom}${u.equipe ? ` (${u.equipe === 'PASSIVE' ? 'passive' : 'active'})` : ''}` : 'Interne';
@@ -227,10 +224,10 @@ export default function UtilisateursPage() {
         ? (
           <span className="block max-w-[130px]" title={`${u.appareilLabel ?? 'Appareil'} #${u.appareilEmpreinte} - lié le ${fmtDateTime(u.appareilLieLe)}`}>
             <span className="block truncate text-xs text-gray-600">{u.appareilLabel ?? 'Appareil'}</span>
-            <span className="block font-mono text-[10px] text-gray-400">#{u.appareilEmpreinte}</span>
+            <span className="block font-mono text-xs text-gray-500">#{u.appareilEmpreinte}</span>
           </span>
         )
-        : <span className="text-xs text-gray-300">-</span>,
+        : <span className="text-xs text-gray-500">-</span>,
     },
     {
       // COLONNE À PART, et non une étiquette accrochée à l'appareil : collée au
@@ -242,11 +239,11 @@ export default function UtilisateursPage() {
       render: (u) => {
         // Jamais connecté depuis le mobile : rien à dire, ce n'est pas un trou.
         if (!u.appVersion && !u.appareilLabel && !u.appVersionLe) {
-          return <span className="text-xs text-gray-300" title="Ce compte ne s'est jamais connecté depuis l'application mobile">-</span>;
+          return <span className="text-xs text-gray-500" title="Ce compte ne s'est jamais connecté depuis l'application mobile">-</span>;
         }
         return (
           <span
-            className={`whitespace-nowrap rounded px-1.5 py-px text-[11px] font-semibold ${u.appVersion ? 'bg-gray-100 text-gray-600' : 'bg-amber-50 text-amber-700'}`}
+            className={`whitespace-nowrap rounded px-1.5 py-px text-xs font-semibold ${u.appVersion ? 'bg-gray-100 text-gray-600' : 'bg-amber-50 text-amber-700'}`}
             title={u.appVersion
               ? `Version déclarée par l'application, vue le ${fmtDateTime(u.appVersionLe)}`
               : "L'application installée ne déclare pas sa version : APK antérieur à b44, à mettre à jour"}
@@ -260,7 +257,7 @@ export default function UtilisateursPage() {
       key: 'actions', header: '', align: 'right', render: (u) => (
         <div className="flex justify-end gap-1">
           <button onClick={() => setEditUser(u)} title="Modifier" className="p-1.5 rounded hover:bg-gray-100"><Pencil size={15} className="text-gray-500" /></button>
-          <button onClick={() => toggle.mutate(u.id)} title={u.isActive ? 'Désactiver' : 'Activer'} className="p-1.5 rounded hover:bg-gray-100"><Power size={15} className={u.isActive ? 'text-green-600' : 'text-gray-400'} /></button>
+          <button onClick={() => toggle.mutate(u.id)} title={u.isActive ? 'Désactiver' : 'Activer'} className="p-1.5 rounded hover:bg-gray-100"><Power size={15} className={u.isActive ? 'text-green-700' : 'text-gray-500'} /></button>
           <button onClick={() => { if (confirm(`Réinitialiser le mot de passe de ${u.prenom} ${u.nom} ?`)) reset.mutate(u.id); }} title="Réinitialiser le mot de passe" className="p-1.5 rounded hover:bg-gray-100"><KeyRound size={15} className="text-gray-500" /></button>
           {u.appareilEmpreinte && (
             <button
@@ -306,7 +303,7 @@ export default function UtilisateursPage() {
             {partages.map((p) => (
               <li key={p.appareilEmpreinte}>
                 <b>{p.appareilLabel ?? 'Appareil'}</b>{' '}
-                <span className="font-mono text-[10px] text-amber-700">#{p.appareilEmpreinte}</span> :{' '}
+                <span className="font-mono text-xs text-amber-700">#{p.appareilEmpreinte}</span> :{' '}
                 {p.comptes.map((c) => `${c.prenom} ${c.nom}`).join(', ')}
               </li>
             ))}

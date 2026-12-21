@@ -16,6 +16,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { Loading } from '@/components/shared/states';
 import { fmtNumber, fmtFCFA } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface ReleveRow {
   date: string;
@@ -113,14 +114,14 @@ export default function EnergiePage() {
             <div className="rounded-xl border border-gray-100 bg-white p-5">
               <h3 className="mb-4 text-sm font-semibold text-gray-700">Tendance mensuelle - kWh & gasoil consommé</h3>
               {parMois.length === 0 ? (
-                <p className="py-16 text-center text-sm text-gray-400">Aucun relevé sur la période.</p>
+                <p className="py-16 text-center text-sm text-gray-500">Aucun relevé sur la période.</p>
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <ComposedChart data={parMois}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
-                    <YAxis yAxisId="kwh" tick={{ fontSize: 10 }} />
-                    <YAxis yAxisId="gasoil" orientation="right" tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="mois" tick={{ fontSize: 12 }} />
+                    <YAxis yAxisId="kwh" tick={{ fontSize: 12 }} />
+                    <YAxis yAxisId="gasoil" orientation="right" tick={{ fontSize: 12 }} />
                     <Tooltip formatter={(v: number, name: string) => [fmtNumber(v), name]} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar yAxisId="gasoil" dataKey="gasoil" name="Gasoil (L)" fill="rgb(var(--accent))" radius={[3, 3, 0, 0]} />
@@ -134,7 +135,7 @@ export default function EnergiePage() {
             <div className="rounded-xl border border-gray-100 bg-white p-5">
               <h3 className="mb-4 text-sm font-semibold text-gray-700">Sites les plus gourmands en gasoil</h3>
               {topSites.length === 0 ? (
-                <p className="py-16 text-center text-sm text-gray-400">Aucun relevé GE sur la période.</p>
+                <p className="py-16 text-center text-sm text-gray-500">Aucun relevé GE sur la période.</p>
               ) : (
                 <div className="space-y-2.5">
                   {topSites.map((s) => (
@@ -144,16 +145,16 @@ export default function EnergiePage() {
                         <div className="h-full rounded bg-[rgb(var(--accent))]" style={{ width: `${Math.max(2, (s.gasoil / maxGasoil) * 100)}%` }} />
                       </div>
                       <span className="w-20 shrink-0 text-right text-xs tabular-nums text-gray-700">{fmtNumber(Math.round(s.gasoil))} L</span>
-                      <span className="w-16 shrink-0 text-right text-xs tabular-nums text-gray-400">{fmtNumber(Math.round(s.heures))} h</span>
+                      <span className="w-16 shrink-0 text-right text-xs tabular-nums text-gray-500">{fmtNumber(Math.round(s.heures))} h</span>
                     </div>
                   ))}
-                  <p className="pt-1 text-[11px] text-gray-400">Gasoil consommé (barres) · heures de fonctionnement GE (droite).</p>
+                  <p className="pt-1 text-xs text-gray-500">Gasoil consommé (barres) · heures de fonctionnement GE (droite).</p>
                 </div>
               )}
             </div>
           </div>
 
-          <p className="mt-4 text-xs text-gray-400">{fmtNumber(data?.nbReleves)} relevés sur la période sélectionnée.</p>
+          <p className="mt-4 text-xs text-gray-500">{fmtNumber(data?.nbReleves)} relevés sur la période sélectionnée.</p>
         </>
       )}
     </div>
@@ -203,11 +204,10 @@ function ImportRelevesModal({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-w-lg">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Importer l&apos;historique des relevés</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
         </div>
 
         <p className="mb-3 text-sm text-gray-600">
@@ -216,6 +216,7 @@ function ImportRelevesModal({ onClose }: { onClose: () => void }) {
         </p>
 
         <input
+          aria-label="Fichier à importer"
           type="file"
           accept=".xlsx"
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); setApercu(null); run.reset(); }}
@@ -241,7 +242,7 @@ function ImportRelevesModal({ onClose }: { onClose: () => void }) {
               <Ligne label="Seront supprimés" value={<span className="text-red-600">{fmtNumber(apercu.purge.releves)} relevés · {fmtNumber(apercu.purge.depotages)} dépotages</span>} />
             )}
             {apercu.exemplesIgnorees.length > 0 && (
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-gray-500">
                 Ex. ignorées : {apercu.exemplesIgnorees.slice(0, 3).map((i) => `L${i.ligne} ${i.code} (${i.raison})`).join(' · ')}
               </p>
             )}
@@ -266,7 +267,6 @@ function ImportRelevesModal({ onClose }: { onClose: () => void }) {
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </Modale>
   );
 }

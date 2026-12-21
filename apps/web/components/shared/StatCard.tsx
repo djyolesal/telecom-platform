@@ -19,7 +19,7 @@ export function StatCard({
         <div className="min-w-0">
           <p className="text-xs text-gray-500 font-medium uppercase tracking-wide truncate">{title}</p>
           <p className="text-2xl font-bold text-gray-800 mt-1">{value}</p>
-          {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
         </div>
         {Icon && (
           <div className={cn('p-3 rounded-xl flex-shrink-0', color)}>

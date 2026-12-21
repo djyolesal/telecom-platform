@@ -63,8 +63,8 @@ export default function IncidentKpisPage() {
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={parType}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
               <Tooltip />
               <Bar dataKey="value" fill="rgb(var(--brand-light))" radius={[3, 3, 0, 0]} />
             </BarChart>
@@ -73,15 +73,17 @@ export default function IncidentKpisPage() {
 
         <div className="bg-white rounded-xl border border-gray-100 p-5">
           <h3 className="font-semibold text-gray-700 text-sm mb-4">Répartition par sévérité</h3>
-          <ResponsiveContainer width="100%" height={240}>
+          <div role="img" aria-label={parSeverite.map((x) => `${x.name} : ${x.value}`).join(', ') || 'Aucune donnée'}><div aria-hidden="true">
+            <ResponsiveContainer width="100%" height={240}>
             <PieChart>
-              <Pie data={parSeverite} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} label>
+              <Pie rootTabIndex={-1} data={parSeverite} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} label>
                 {parSeverite.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
               <Tooltip />
               <Legend />
             </PieChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></div>
+            </div>
         </div>
 
         <div className="bg-white rounded-xl border border-gray-100 p-5 xl:col-span-2">
@@ -96,7 +98,7 @@ export default function IncidentKpisPage() {
                 <span className="text-gray-500 w-8 text-right">{s.count}</span>
               </div>
             ))}
-            {(!d.top10Sites || d.top10Sites.length === 0) && <p className="text-xs text-gray-400 text-center py-4">Aucune donnée</p>}
+            {(!d.top10Sites || d.top10Sites.length === 0) && <p className="text-xs text-gray-500 text-center py-4">Aucune donnée</p>}
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -65,7 +66,7 @@ export default function EmpreinteCarbonePage() {
         <StatCard title="Évité par le solaire" value={fmtT(t.co2EviteKg)} subtitle={`${fmtNumber(t.solaireKwh)} kWh solaires`} icon={Sun} color="bg-[#F59E0B]" />
       </div>
 
-      <p className="mb-6 text-xs text-gray-400">
+      <p className="mb-6 text-xs text-gray-500">
         Facteurs d’émission appliqués : gasoil <b>{f.gasoilKgCO2L} kgCO₂/L</b>, réseau CEET <b>{f.reseauKgCO2Kwh} kgCO₂/kWh</b>, solaire 0 -
         modifiables dans Administration → Paramètres. « Évité par le solaire » = énergie solaire × facteur réseau (émissions non émises par rapport au réseau).
       </p>
@@ -77,7 +78,7 @@ export default function EmpreinteCarbonePage() {
           <BarChart data={serie}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
             <XAxis dataKey="mois" tick={{ fontSize: 12 }} />
-            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${v} t`} />
+            <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `${v} t`} />
             <Tooltip formatter={(v: number) => `${v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} t`} />
             <Legend />
             <Bar dataKey="gasoil" name="Gasoil (GE)" stackId="a" fill="#C0392B" radius={[0, 0, 0, 0]} />
@@ -108,7 +109,7 @@ export default function EmpreinteCarbonePage() {
                   </tr>
                 ))}
                 {data.parRegion.length === 0 && (
-                  <tr><td colSpan={4} className="py-6 text-center text-gray-400">Aucun relevé sur la période</td></tr>
+                  <tr><td colSpan={4} className="py-6 text-center text-gray-500">Aucun relevé sur la période</td></tr>
                 )}
               </tbody>
             </table>
@@ -126,13 +127,13 @@ export default function EmpreinteCarbonePage() {
               <tbody>
                 {data.topSites.map((s: SiteRow) => (
                   <tr key={s.code} className="cursor-pointer border-b border-gray-50 last:border-0 hover:bg-gray-50" onClick={() => router.push(`/sites?search=${encodeURIComponent(s.nom)}`)}>
-                    <td className="py-2 pr-4 font-medium text-gray-800">{s.nom}</td>
+                    <td className="py-2 pr-4 font-medium text-gray-800"><Link href={`/sites?search=${encodeURIComponent(s.nom)}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{s.nom}</Link></td>
                     <td className="px-3 py-2 text-gray-600">{s.region}</td>
                     <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmtT(s.co2TotalKg)}</td>
                   </tr>
                 ))}
                 {data.topSites.length === 0 && (
-                  <tr><td colSpan={3} className="py-6 text-center text-gray-400">Aucun relevé sur la période</td></tr>
+                  <tr><td colSpan={3} className="py-6 text-center text-gray-500">Aucun relevé sur la période</td></tr>
                 )}
               </tbody>
             </table>

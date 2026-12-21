@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Lock, Pencil, Trash2, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { Modale } from '@/components/shared/Modale';
 import { Button } from '@/components/shared/Button';
 import { ChampMeta, ImpactSuppression, Ligne, Relations, TableMeta, afficher } from './types';
 
@@ -54,17 +55,13 @@ export function PanneauLigne({
   const bloquantes = (impacts ?? []).filter((i) => i.action === 'Restrict' || i.action === 'NoAction');
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={onClose}>
-      <aside
-        className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modale onClose={onClose} fond="z-40 items-stretch justify-end bg-black/20 p-0" className="flex h-full max-w-xl flex-col rounded-none p-0">
         <header className="flex items-start justify-between gap-3 border-b border-gray-100 px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-bold text-gray-800">{meta.libelle}</h2>
-            <p className="mt-0.5 truncate font-mono text-xs text-gray-400">{meta.table} · {id}</p>
+            <p className="mt-0.5 truncate font-mono text-xs text-gray-500">{meta.table} · {id}</p>
           </div>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </header>
 
         <div className="flex-1 overflow-auto px-5 py-4">
@@ -73,20 +70,20 @@ export function PanneauLigne({
               <div key={c.nom} className="grid grid-cols-3 gap-3 py-2">
                 <dt className="col-span-1 text-xs font-medium text-gray-500">
                   {c.nom}
-                  <span className="mt-0.5 block font-normal text-[10px] text-gray-400">{c.type}</span>
+                  <span className="mt-0.5 block font-normal text-xs text-gray-500">{c.type}</span>
                 </dt>
                 <dd className="col-span-2 break-words text-sm text-gray-800">
                   {c.secret ? (
-                    <span className="text-gray-400">•••••••• (non affiché)</span>
+                    <span className="text-gray-500">•••••••• (non affiché)</span>
                   ) : c.fkVers ? (
                     <>
                       {afficher(c, ligne[c.nom], relations)}
                       {ligne[c.nom] != null && (
-                        <span className="ml-1.5 font-mono text-[10px] text-gray-400">{String(ligne[c.nom])}</span>
+                        <span className="ml-1.5 font-mono text-xs text-gray-500">{String(ligne[c.nom])}</span>
                       )}
                     </>
                   ) : c.type === 'Json' && ligne[c.nom] != null ? (
-                    <pre className="max-h-40 overflow-auto rounded bg-gray-50 p-2 font-mono text-[11px]">
+                    <pre className="max-h-40 overflow-auto rounded bg-gray-50 p-2 font-mono text-xs">
                       {JSON.stringify(ligne[c.nom], null, 2)}
                     </pre>
                   ) : (
@@ -100,7 +97,7 @@ export function PanneauLigne({
 
         <footer className="border-t border-gray-100 px-5 py-3">
           {meta.lectureSeule ? (
-            <p className="flex items-center gap-1.5 text-xs text-amber-600">
+            <p className="flex items-center gap-1.5 text-xs text-amber-700">
               <Lock size={13} /> Table en consultation seule (preuve d&apos;audit)
             </p>
           ) : confirmation ? (
@@ -109,7 +106,7 @@ export function PanneauLigne({
                 <AlertTriangle size={15} /> Supprimer définitivement cet enregistrement ?
               </p>
               {chargeImpacts ? (
-                <p className="mb-3 text-xs text-gray-400">Analyse des données liées…</p>
+                <p className="mb-3 text-xs text-gray-500">Analyse des données liées…</p>
               ) : impacts?.length ? (
                 <ul className="mb-3 max-h-40 space-y-1 overflow-auto rounded-lg bg-gray-50 p-2.5 text-xs text-gray-700">
                   {impacts.map((i) => (
@@ -118,7 +115,7 @@ export function PanneauLigne({
                         {i.lignes} {i.libelle}
                       </span>{' '}
                       {CONSEQUENCE[i.action] ?? i.action}
-                      <span className="ml-1 font-mono text-[10px] text-gray-400">{i.champ}</span>
+                      <span className="ml-1 font-mono text-xs text-gray-500">{i.champ}</span>
                     </li>
                   ))}
                 </ul>
@@ -150,7 +147,6 @@ export function PanneauLigne({
             </div>
           )}
         </footer>
-      </aside>
-    </div>
+    </Modale>
   );
 }

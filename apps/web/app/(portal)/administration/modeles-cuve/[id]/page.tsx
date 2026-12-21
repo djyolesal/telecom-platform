@@ -162,7 +162,7 @@ export default function ModeleCuvePage() {
               Actif (proposé à l&apos;attribution ; un modèle désactivé reste sur les sites qui le portent)
             </label>
             {points.length >= 2 && (form.formeCuve || form.diametreCm || form.longueurCm) && (
-              <p className="text-xs text-gray-400 sm:col-span-2">Ce modèle a un barème : les dimensions ne servent que s&apos;il est effacé.</p>
+              <p className="text-xs text-gray-500 sm:col-span-2">Ce modèle a un barème : les dimensions ne servent que s&apos;il est effacé.</p>
             )}
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button type="submit" icon={Save} loading={enregistrer.isPending}>Enregistrer</Button>

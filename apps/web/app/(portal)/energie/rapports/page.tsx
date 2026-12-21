@@ -67,8 +67,8 @@ export default function EnergieRapportsPage() {
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={parJour}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
                 <Line type="monotone" dataKey="kwh" stroke="rgb(var(--brand-light))" name="kWh" dot={false} strokeWidth={2} />
               </LineChart>
@@ -80,8 +80,8 @@ export default function EnergieRapportsPage() {
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={parJour}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
                 <Bar dataKey="gasoil" fill="rgb(var(--accent))" name="Gasoil (L)" radius={[3, 3, 0, 0]} />
               </BarChart>
@@ -90,15 +90,17 @@ export default function EnergieRapportsPage() {
 
           <div className="bg-white rounded-xl border border-gray-100 p-5">
             <h3 className="font-semibold text-gray-700 text-sm mb-4">Répartition kWh par source</h3>
+            <div role="img" aria-label={parSource.map((x) => `${x.name} : ${x.value}`).join(', ') || 'Aucune donnée'}><div aria-hidden="true">
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Pie data={parSource} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} label>
+                <Pie rootTabIndex={-1} data={parSource} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={85} label>
                   {parSource.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
                 <Tooltip />
                 <Legend />
               </PieChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer></div>
+            </div>
           </div>
         </div>
       )}

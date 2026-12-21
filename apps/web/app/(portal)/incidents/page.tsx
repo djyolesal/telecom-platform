@@ -4,7 +4,6 @@ import { useEffect, useState, Suspense } from 'react';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Download, BarChart3, FileArchive } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -40,7 +39,6 @@ function IncidentsPageInner() {
   // L'export est refusé au TECHNICIEN (rbac serveur) : bouton masqué.
   const { data: sessionExp } = useSession();
   const roleExport = (sessionExp?.user as { role?: string })?.role ?? '';
-  const router = useRouter();
   // Filtres dans l'URL : ouvrir un incident puis revenir ne doit pas effacer
   // le tri et les filtres — et un lien filtré se partage tel quel.
   const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
@@ -134,7 +132,7 @@ function IncidentsPageInner() {
         <EmptyState title="Aucun incident" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(i) => router.push(`/incidents/${i.id}`)}
+          <DataTable columns={columns} data={rows} rowHref={(i) => `/incidents/${i.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />

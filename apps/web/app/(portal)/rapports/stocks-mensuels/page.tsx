@@ -85,7 +85,7 @@ export default function StocksMensuelsPage() {
       // le bilan matière reste fondé sur le volume mesuré.
       key: 'declarees', header: 'Déclarées BL (L)', align: 'right',
       render: (l) => {
-        if (l.livraisonsDeclarees == null) return <span className="text-gray-300">-</span>;
+        if (l.livraisonsDeclarees == null) return <span className="text-gray-500">-</span>;
         const ecart = l.ecartDeclare;
         const significatif = ecart != null && Math.abs(ecart) > ECART_DECLARE_SIGNIFICATIF_L;
         return (
@@ -93,14 +93,14 @@ export default function StocksMensuelsPage() {
             ecart != null ? `Mesuré au dépotage - déclaré au BL : ${ecart > 0 ? '+' : ''}${fmtNumber(ecart)} L${ecart < 0 ? ' (moins reçu que déclaré)' : ''}` : null,
             l.livraisonsSansDeclaration ? `${l.livraisonsSansDeclaration} livraison(s) sans volume déclaré : somme partielle` : null,
           ].filter(Boolean).join(' · ') || undefined}>
-            {l.livraisonsDeclarees || l.livraisonsSansDeclaration === 0 ? fmtNumber(l.livraisonsDeclarees) : <span className="text-gray-300">-</span>}
+            {l.livraisonsDeclarees || l.livraisonsSansDeclaration === 0 ? fmtNumber(l.livraisonsDeclarees) : <span className="text-gray-500">-</span>}
             {significatif && (
-              <span className={`block text-[11px] whitespace-nowrap ${ecart! < 0 ? 'font-semibold text-red-600' : 'text-gray-500'}`}>
+              <span className={`block text-xs whitespace-nowrap ${ecart! < 0 ? 'font-semibold text-red-600' : 'text-gray-500'}`}>
                 écart {ecart! > 0 ? '+' : ''}{fmtNumber(ecart!)}
               </span>
             )}
             {l.livraisonsSansDeclaration > 0 && (
-              <span className="block text-[11px] text-amber-700 whitespace-nowrap">{l.livraisonsSansDeclaration} sans décl.</span>
+              <span className="block text-xs text-amber-700 whitespace-nowrap">{l.livraisonsSansDeclaration} sans décl.</span>
             )}
           </span>
         );
@@ -113,7 +113,7 @@ export default function StocksMensuelsPage() {
       key: 'mouvements', header: 'Transf./purges (L)', align: 'right',
       render: (l) => l.mouvements
         ? <span className={l.mouvements < 0 ? 'text-amber-700' : 'text-teal-700'} title="Transferts nets et purges validés du mois : retirés de la consommation.">{fmtNumber(l.mouvements)}</span>
-        : <span className="text-gray-300">-</span>,
+        : <span className="text-gray-500">-</span>,
     },
     {
       // Signalée, jamais ajoutée à la conso : le volume est déduit des jauges,
@@ -121,11 +121,11 @@ export default function StocksMensuelsPage() {
       key: 'manquante', header: 'Livr. manquante prob. (L)', align: 'right',
       render: (l) => {
         const hausses = l.hausses.filter((h) => h.statut !== 'SAISIE');
-        if (!hausses.length) return <span className="text-gray-300">-</span>;
+        if (!hausses.length) return <span className="text-gray-500">-</span>;
         return (
           <span title={hausses.map((h) => `Jauge en hausse entre le ${fmtJour(h.depuis)} et le ${fmtJour(h.date)} sans livraison ni transfert enregistré (environ ${fmtNumber(h.litres)} L)${h.statut === 'A_CONFIRMER' ? ' - à confirmer à la prochaine visite' : ''}`).join(' · ')}>
             <span className="font-semibold text-red-600">{fmtNumber(l.livraisonManquante)}</span>
-            <span className="block text-[11px] text-gray-500 whitespace-nowrap">
+            <span className="block text-xs text-gray-500 whitespace-nowrap">
               {fmtJour(hausses[hausses.length - 1].date)}{hausses.some((h) => h.statut === 'A_CONFIRMER') ? ' · à confirmer' : ''}
             </span>
           </span>
@@ -150,12 +150,12 @@ export default function StocksMensuelsPage() {
       render: (l) => l.anomalies
         ? (
           <Link href={`/supervision/anomalies?site_id=${l.siteId}`}
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-200"
+            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
             title={`À vérifier : ${l.anomalies.codes.map((c) => LIBELLE_CODE[c] ?? c).join(' · ')}`}>
             <TriangleAlert size={11} /> {l.anomalies.nb}
           </Link>
         )
-        : <span className="text-gray-300">-</span>,
+        : <span className="text-gray-500">-</span>,
     },
     {
       key: 'obs', header: 'Observations',
@@ -185,8 +185,8 @@ export default function StocksMensuelsPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="w-36"><Select value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS.slice(1).map((m, i) => ({ value: String(i + 1), label: m }))} /></div>
-        <div className="w-28"><Select value={annee} onChange={(e) => setAnnee(e.target.value)} options={anneesOptions} /></div>
+        <div className="w-36"><Select aria-label="Mois" value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS.slice(1).map((m, i) => ({ value: String(i + 1), label: m }))} /></div>
+        <div className="w-28"><Select aria-label="Année" value={annee} onChange={(e) => setAnnee(e.target.value)} options={anneesOptions} /></div>
         <div className="w-44"><Select value={region} onChange={(e) => setRegion(e.target.value)} options={regionOptions} placeholder="Toutes régions" /></div>
       </div>
 
@@ -214,7 +214,7 @@ export default function StocksMensuelsPage() {
         <>
           <DataTable columns={cols} data={data.lignes} rowKey={(l) => l.siteId}
             rowClassName={(l) => l.gasoilInexplique != null ? 'bg-red-50' : l.anomalies ? 'bg-amber-50/60' : undefined} />
-          <p className="mt-2 text-xs text-gray-400">
+          <p className="mt-2 text-xs text-gray-500">
             Méthode : le stock de chaque changement de mois est estimé entre les deux relevés qui l&apos;encadrent, livraisons comptées ; la fin d&apos;un mois est donc exactement le début du suivant, et conso = début + livraisons + transferts/purges - fin.
             « Provisoire » : aucun relevé après la fin du mois, la fin est estimée au rythme récent et sera fixée par le prochain relevé.
             « Déclarées BL » : volume annoncé sur le bon de livraison ou le bordereau, à côté du volume mesuré au dépotage ; l&apos;écart affiché (au-delà de 50 L) compare les seules livraisons déclarées, et le bilan reste fondé sur le mesuré.

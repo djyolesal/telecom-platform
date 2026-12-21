@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, RotateCw, Download, Maximize2 } from 'lucide-react';
+import { Modale } from '@/components/shared/Modale';
 
 /**
  * Galerie de photos terrain : vignettes cliquables + visionneuse plein écran.
@@ -37,8 +38,8 @@ export function PhotoGallery({ photos, title = 'Photos', grandesVignettes = fals
   useEffect(() => {
     if (index === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'ArrowRight') go(1);
+      // Échap est géré par la fenêtre.
+      if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === '+' || e.key === '=') setScale((s) => Math.min(6, s + 0.5));
       else if (e.key === '-') setScale((s) => Math.max(1, s - 0.5));
@@ -88,7 +89,7 @@ export function PhotoGallery({ photos, title = 'Photos', grandesVignettes = fals
   };
 
   const CtrlBtn = ({ onClick, title: t, children }: { onClick: (e: React.MouseEvent) => void; title: string; children: React.ReactNode }) => (
-    <button type="button" title={t}
+    <button type="button" title={t} aria-label={t}
       onClick={(e) => { e.stopPropagation(); onClick(e); }}
       className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/25">
       {children}
@@ -100,9 +101,9 @@ export function PhotoGallery({ photos, title = 'Photos', grandesVignettes = fals
       <h3 className="font-semibold text-gray-700 text-sm mb-2">{title} ({photos.length})</h3>
       <div className={grandesVignettes ? 'grid grid-cols-3 gap-3 sm:grid-cols-4' : 'flex flex-wrap gap-2'}>
         {photos.map((p, i) => (
-          <button key={p.id} type="button" onClick={() => { setIndex(i); reset(); setPixels(null); }} className={`group relative ${grandesVignettes ? 'block aspect-square' : ''}`}>
+          <button key={p.id} type="button" aria-label={`Agrandir la photo ${i + 1} sur ${photos.length}`} onClick={() => { setIndex(i); reset(); setPixels(null); }} className={`group relative ${grandesVignettes ? 'block aspect-square' : ''}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={`Photo ${i + 1}`} className={`${grandesVignettes ? 'h-full w-full rounded-lg' : 'h-20 w-20 rounded'} object-cover border border-gray-100 transition group-hover:opacity-90`} />
+            <img src={p.url} alt="" className={`${grandesVignettes ? 'h-full w-full rounded-lg' : 'h-20 w-20 rounded'} object-cover border border-gray-100 transition group-hover:opacity-90`} />
             <span className="absolute inset-0 flex items-center justify-center rounded bg-black/0 transition group-hover:bg-black/20">
               <ZoomIn size={18} className="text-white opacity-0 transition group-hover:opacity-100" />
             </span>
@@ -112,13 +113,15 @@ export function PhotoGallery({ photos, title = 'Photos', grandesVignettes = fals
 
       {/* ── Visionneuse plein écran ── */}
       {current && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black/90" onClick={close}>
+        <Modale onClose={close} etiquette={`${title} : photo ${(index ?? 0) + 1} sur ${photos.length}`}
+          fond="bg-black/90 p-0" className="fond-sombre h-full rounded-none bg-transparent p-0 shadow-none">
+        <div className="flex h-full flex-col" onClick={close}>
           {/* Barre d'outils */}
           <div className="flex items-center justify-between px-4 py-3" onClick={(e) => e.stopPropagation()}>
             <span className="text-sm text-white/70 tabular-nums">
               {(index ?? 0) + 1} / {photos.length}
               {pixels && (
-                <span className={Math.max(pixels.l, pixels.h) < 800 ? 'ml-3 rounded bg-amber-500/90 px-2 py-0.5 text-xs font-medium text-white' : 'ml-3 text-xs text-white/50'}
+                <span className={Math.max(pixels.l, pixels.h) < 800 ? 'ml-3 rounded bg-amber-700 px-2 py-0.5 text-xs font-medium text-white' : 'ml-3 text-xs text-white/80'}
                   title={Math.max(pixels.l, pixels.h) < 800 ? 'Photo en basse résolution : le téléphone n’a transmis qu’une miniature.' : undefined}>
                   {pixels.l} × {pixels.h} px{Math.max(pixels.l, pixels.h) < 800 ? ' - basse résolution' : ''}
                 </span>
@@ -179,10 +182,11 @@ export function PhotoGallery({ photos, title = 'Photos', grandesVignettes = fals
             )}
           </div>
 
-          <p className="pb-3 text-center text-[11px] text-white/40" onClick={(e) => e.stopPropagation()}>
+          <p className="pb-3 text-center text-xs text-white/80" onClick={(e) => e.stopPropagation()}>
             Molette ou +/− pour zoomer · glisser pour déplacer · double-clic pour agrandir · R pour pivoter
           </p>
         </div>
+        </Modale>
       )}
     </div>
   );

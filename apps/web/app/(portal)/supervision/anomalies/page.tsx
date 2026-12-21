@@ -15,6 +15,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Textarea } from '@/components/shared/Form';
 import { ExportButtons } from '@/components/shared/ExportButtons';
 import { fmtDateTime } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface Anomalie {
   id: string;
@@ -71,7 +72,7 @@ function BadgeStatut({ value }: { value: string }) {
     : value === 'A_CORRIGER' ? 'bg-red-50 text-red-700 ring-red-100'
     : 'bg-amber-50 text-amber-800 ring-amber-100';
   const texte = STATUTS.find((s) => s.value === value)?.label ?? value;
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${style}`}>{texte}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${style}`}>{texte}</span>;
 }
 
 /**
@@ -145,7 +146,7 @@ function AnomaliesSaisieEcran() {
       <span className="text-xs text-gray-600">
         {LIBELLE_SOURCE[a.source] ?? a.source}
         {/* Confirmée = le technicien a vu l'avertissement et maintenu sa saisie. */}
-        {a.confirmee && <span className="ml-1 text-gray-400">· confirmée</span>}
+        {a.confirmee && <span className="ml-1 text-gray-500">· confirmée</span>}
       </span>
     ) },
     { key: 'statut', header: 'Statut', render: (a) => <BadgeStatut value={a.statut} /> },
@@ -210,15 +211,14 @@ function AnomaliesSaisieEcran() {
         )}
 
       {cible && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setCible(null)}>
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <Modale onClose={() => setCible(null)} className="max-w-lg">
             <h2 className="mb-1 text-lg font-bold text-gray-800">Justifier cette valeur</h2>
             <p className="mb-4 text-xs text-gray-500">{cible.message}</p>
             <Field label="Ce qui l’explique" required>
               <Textarea rows={3} value={motif} onChange={(e) => setMotif(e.target.value)}
                 placeholder="Compteur horaire remplacé le 12/08, index reparti de zéro." />
             </Field>
-            <p className="mt-2 text-[11px] text-gray-400">
+            <p className="mt-2 text-xs text-gray-500">
               Ce texte est relu lors des contrôles : il doit suffire à comprendre sans rouvrir la fiche.
             </p>
             <div className="mt-4 flex justify-end gap-2">
@@ -228,8 +228,7 @@ function AnomaliesSaisieEcran() {
                 Justifier
               </Button>
             </div>
-          </div>
-        </div>
+          </Modale>
       )}
     </div>
   );

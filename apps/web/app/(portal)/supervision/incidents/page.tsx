@@ -44,7 +44,7 @@ export default function SupervisionIncidentsPage() {
         title="Supervision incidents"
         subtitle="Incidents actifs en temps réel"
         actions={
-          <span className="flex items-center gap-1.5 text-xs text-green-600">
+          <span className="flex items-center gap-1.5 text-xs text-green-700">
             <Radio size={14} className="animate-pulse" /> Live
           </span>
         }
@@ -71,7 +71,7 @@ export default function SupervisionIncidentsPage() {
               </div>
               <p className="text-xs font-medium text-gray-600">{labelDe(inc.type)}</p>
               <p className="text-xs text-gray-500 mt-1 line-clamp-2">{inc.description}</p>
-              <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+              <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
                 <span>{inc.site?.region}</span>
                 <span>{fmtDateTime(inc.dateOuverture)}</span>
               </div>

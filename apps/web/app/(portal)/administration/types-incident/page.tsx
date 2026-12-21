@@ -71,7 +71,7 @@ export default function TypesIncidentPage() {
           <Input value={nouveau.libelle} onChange={(e) => setNouveau((f) => ({ ...f, libelle: e.target.value }))} placeholder="Libellé affiché (ex. Panne climatisation)" className="flex-1" required />
           <Button type="submit" icon={Plus} loading={save.isPending}>Ajouter</Button>
         </form>
-        <p className="mt-2 text-xs text-gray-400">Le code est normalisé en MAJUSCULES_SOULIGNÉES et sert d&apos;identifiant stable ; le libellé reste modifiable. Le mobile reçoit la liste avec sa configuration - aucune mise à jour d&apos;application nécessaire.</p>
+        <p className="mt-2 text-xs text-gray-500">Le code est normalisé en MAJUSCULES_SOULIGNÉES et sert d&apos;identifiant stable ; le libellé reste modifiable. Le mobile reçoit la liste avec sa configuration - aucune mise à jour d&apos;application nécessaire.</p>
       </div>
 
       {types.length === 0 ? (
@@ -83,18 +83,18 @@ export default function TypesIncidentPage() {
               <code className="w-56 shrink-0 text-xs text-gray-500">{t.code}</code>
               {editCode === t.code ? (
                 <>
-                  <Input value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} className="flex-1" autoFocus />
-                  <button type="button" className="rounded p-1.5 text-green-600 hover:bg-green-50" onClick={() => save.mutate({ code: t.code, libelle: editLibelle })} title="Enregistrer"><Check size={16} /></button>
-                  <button type="button" className="rounded p-1.5 text-gray-400 hover:bg-gray-50" onClick={() => setEditCode(null)} title="Annuler"><X size={16} /></button>
+                  <Input aria-label="Libellé du type d'incident" value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} className="flex-1" autoFocus />
+                  <button type="button" className="rounded p-1.5 text-green-700 hover:bg-green-50" onClick={() => save.mutate({ code: t.code, libelle: editLibelle })} title="Enregistrer"><Check size={16} /></button>
+                  <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50" onClick={() => setEditCode(null)} title="Annuler"><X size={16} /></button>
                 </>
               ) : (
                 <>
                   <span className="flex-1 text-sm font-medium text-gray-800">
                     {t.libelle}
-                    {!t.actif && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">désactivé</span>}
+                    {!t.actif && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">désactivé</span>}
                   </span>
                   {t.systeme ? (
-                    <span className="flex items-center gap-1 text-[11px] text-gray-400" title="Créé par la plateforme (coupures) : renommable, jamais supprimable ni désactivable.">
+                    <span className="flex items-center gap-1 text-xs text-gray-500" title="Créé par la plateforme (coupures) : renommable, jamais supprimable ni désactivable.">
                       <Lock size={12} /> système
                     </span>
                   ) : (
@@ -106,11 +106,11 @@ export default function TypesIncidentPage() {
                       {t.actif ? 'Désactiver' : 'Réactiver'}
                     </button>
                   )}
-                  <button type="button" className="rounded p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600" onClick={() => { setEditCode(t.code); setEditLibelle(t.libelle); }} title="Renommer"><Pencil size={15} /></button>
+                  <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-700" onClick={() => { setEditCode(t.code); setEditLibelle(t.libelle); }} title="Renommer"><Pencil size={15} /></button>
                   {!t.systeme && (
                     <button
                       type="button"
-                      className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600"
                       onClick={() => { if (confirm(`Supprimer le type « ${t.libelle} » ? Refusé s'il est utilisé par des incidents (désactivez-le alors).`)) remove.mutate(t.code); }}
                       title="Supprimer"
                     >

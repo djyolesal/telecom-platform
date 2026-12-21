@@ -76,7 +76,7 @@ export default function LotDetailPage() {
                   <Badge className={SCOPE_COLORS[a.scope] || 'bg-gray-100 text-gray-600'}>{scopeLabel(a.scope)}</Badge>
                 </div>
                 <button onClick={() => removeAssignment.mutate(a.id)} className="p-1 rounded hover:bg-red-50" title="Retirer">
-                  <Trash2 size={15} className="text-red-500" />
+                  <Trash2 size={15} className="text-red-600" />
                 </button>
               </div>
             ))}
@@ -85,10 +85,10 @@ export default function LotDetailPage() {
             <div className="flex-1 min-w-[140px]">
               <Select value={prestataireId} onChange={(e) => setPrestataireId(e.target.value)} options={prestataireOptions} placeholder="Prestataire…" />
             </div>
-            <Select value={scope} onChange={(e) => setScope(e.target.value)} options={SCOPES_MAINTENANCE} className="w-40" />
+            <Select aria-label="Périmètre de l'attribution" value={scope} onChange={(e) => setScope(e.target.value)} options={SCOPES_MAINTENANCE} className="w-40" />
             <Button icon={Plus} disabled={!prestataireId} loading={addAssignment.isPending} onClick={() => addAssignment.mutate()}>Ajouter</Button>
           </div>
-          {addAssignment.isError && <p className="mt-2 text-xs text-red-500">Cette attribution existe déjà (même prestataire + périmètre).</p>}
+          {addAssignment.isError && <p className="mt-2 text-xs text-red-600">Cette attribution existe déjà (même prestataire + périmètre).</p>}
         </section>
 
         {/* ── Sites du lot ── */}
@@ -103,7 +103,7 @@ export default function LotDetailPage() {
               <div key={s.id} className="flex items-center justify-between rounded-lg border border-gray-50 px-3 py-1.5 text-sm">
                 <span><span className="font-medium text-gray-800">{s.nom}</span> <span className="text-gray-500">· {s.region}</span></span>
                 <button onClick={() => removeSite.mutate(s.id)} className="p-1 rounded hover:bg-red-50" title="Retirer du lot">
-                  <X size={14} className="text-gray-400" />
+                  <X size={14} className="text-gray-500" />
                 </button>
               </div>
             ))}
@@ -143,19 +143,19 @@ function AddSites({ lotId, onDone, existingIds, solaire }: { lotId: string; onDo
   return (
     <div className="border-t border-gray-100 pt-3">
       <div className="relative mb-2">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
+        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+        <input aria-label="Rechercher des sites à affecter (≥ 2 caractères)"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher des sites à affecter (≥ 2 caractères)…"
-          className="w-full rounded-lg border border-gray-200 pl-9 pr-3 py-2 text-sm focus:border-[rgb(var(--brand-light))] outline-none"
+          className="w-full rounded-lg border border-gray-200 pl-9 pr-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]"
         />
       </div>
       {solaire && <p className="mb-2 text-xs text-gray-500">Contrat solaire : seuls les sites hybrides ou solaires sont éligibles.</p>}
       {debounced.length >= 2 && (
         <div className="space-y-1 max-h-48 overflow-y-auto mb-2">
-          {isFetching && <p className="text-xs text-gray-400 py-2">Recherche…</p>}
-          {!isFetching && results.length === 0 && <p className="text-xs text-gray-400 py-2">Aucun site (ou déjà dans le lot).</p>}
+          {isFetching && <p className="text-xs text-gray-500 py-2">Recherche…</p>}
+          {!isFetching && results.length === 0 && <p className="text-xs text-gray-500 py-2">Aucun site (ou déjà dans le lot).</p>}
           {results.map((s) => (
             <label key={s.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-50 cursor-pointer text-sm">
               <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
@@ -168,7 +168,7 @@ function AddSites({ lotId, onDone, existingIds, solaire }: { lotId: string; onDo
       <Button icon={Plus} disabled={selected.size === 0} loading={assign.isPending} onClick={() => assign.mutate()}>
         Affecter {selected.size > 0 ? `(${selected.size})` : ''}
       </Button>
-      {assign.isError && <p className="mt-2 text-xs text-red-500">{assignErr || 'Échec de l’affectation.'}</p>}
+      {assign.isError && <p className="mt-2 text-xs text-red-600">{assignErr || 'Échec de l’affectation.'}</p>}
     </div>
   );
 }

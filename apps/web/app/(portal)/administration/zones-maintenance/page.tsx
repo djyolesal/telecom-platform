@@ -45,7 +45,7 @@ function Liste({ titre, aide, nb, onCsv, children }: { titre: string; aide: stri
   return (
     <details className="rounded-lg border border-gray-100 bg-white">
       <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm">
-        <span><span className="font-medium text-gray-800">{titre}</span> <span className="text-gray-400">({fmtNumber(nb)})</span></span>
+        <span><span className="font-medium text-gray-800">{titre}</span> <span className="text-gray-500">({fmtNumber(nb)})</span></span>
         {onCsv && (
           <button type="button" onClick={(e) => { e.preventDefault(); onCsv(); }}
             className="inline-flex items-center gap-1 text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">
@@ -161,10 +161,10 @@ export default function ZonesMaintenancePage() {
                   <td className="px-4 py-2.5 font-medium text-gray-800">{z.nom}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-gray-700">{fmtNumber(z.nbSites)}</td>
                   <td className="px-4 py-2">
-                    <select
+                    <select aria-label="Responsable FME de la zone"
                       value={z.responsable?.id ?? ''}
                       onChange={(e) => changerFme.mutate({ id: z.id, responsableContactId: e.target.value || null })}
-                      className="w-full max-w-xs rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-[rgb(var(--brand-light))]"
+                      className="w-full max-w-xs rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm focus:border-[rgb(var(--brand-light))]"
                     >
                       <option value="">Aucun responsable</option>
                       {actifs.map((c) => <option key={c.id} value={c.id}>{c.nom} {c.prenom} · {c.societe}</option>)}
@@ -177,12 +177,12 @@ export default function ZonesMaintenancePage() {
                           {e.nom} {e.prenom}{e.telephone ? ` · ${e.telephone}` : ''}
                           <button type="button" title="Retirer de l'équipe"
                             onClick={() => changerEquipiers.mutate({ id: z.id, equipiersContactIds: z.equipiers.filter((x) => x.id !== e.id).map((x) => x.id) })}
-                            className="rounded-full px-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700">×</button>
+                            className="rounded-full px-1 text-gray-500 hover:bg-gray-200 hover:text-gray-700">×</button>
                         </span>
                       ))}
-                      <select value="" disabled={changerEquipiers.isPending}
+                      <select aria-label="Ajouter un équipier" value="" disabled={changerEquipiers.isPending}
                         onChange={(e) => e.target.value && changerEquipiers.mutate({ id: z.id, equipiersContactIds: [...z.equipiers.map((x) => x.id), e.target.value] })}
-                        className="rounded-lg border border-dashed border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-500 outline-none">
+                        className="rounded-lg border border-dashed border-gray-300 bg-white px-2 py-0.5 text-xs text-gray-500">
                         <option value="">+ équipier</option>
                         {actifs.filter((c) => c.id !== z.responsable?.id && !z.equipiers.some((x) => x.id === c.id))
                           .map((c) => <option key={c.id} value={c.id}>{c.nom} {c.prenom} · {c.societe}</option>)}
@@ -193,7 +193,7 @@ export default function ZonesMaintenancePage() {
                   <td className="px-2 py-2.5">
                     <button type="button" title="Supprimer la zone"
                       onClick={() => { if (confirm(`Supprimer la zone « ${z.nom} » ? Ses ${z.nbSites} site(s) deviendront sans zone.`)) supprimer.mutate(z.id); }}
-                      className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600">
+                      className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600">
                       <Trash2 size={15} />
                     </button>
                   </td>
@@ -278,32 +278,32 @@ export default function ZonesMaintenancePage() {
               <Liste titre="Sites du fichier inconnus de la plateforme" nb={apercu.sitesInconnus.length}
                 aide="Nouveaux sites, ou nom écrit autrement que sur la fiche : corrigez le fichier ou la fiche, puis réimportez."
                 onCsv={() => telechargerCsv('zones-sites-inconnus.csv', ['Ligne', 'Site (fichier)', 'Zone'], apercu.sitesInconnus.map((s) => [s.ligne, s.site, s.zone]))}>
-                <ul className="space-y-0.5">{apercu.sitesInconnus.map((s) => <li key={s.ligne}><span className="text-gray-400">l.{s.ligne}</span> {s.site} <span className="text-gray-400">→ {s.zone}</span></li>)}</ul>
+                <ul className="space-y-0.5">{apercu.sitesInconnus.map((s) => <li key={s.ligne}><span className="text-gray-500">l.{s.ligne}</span> {s.site} <span className="text-gray-500">→ {s.zone}</span></li>)}</ul>
               </Liste>
               <Liste titre="Noms ambigus" nb={apercu.sitesAmbigus.length}
                 aide="Ce nom désigne plusieurs sites de la plateforme : rien n'a été deviné."
                 onCsv={() => telechargerCsv('zones-sites-ambigus.csv', ['Ligne', 'Site (fichier)', 'Sites possibles'], apercu.sitesAmbigus.map((s) => [s.ligne, s.site, s.candidats.join(' / ')]))}>
-                <ul className="space-y-0.5">{apercu.sitesAmbigus.map((s) => <li key={s.ligne}>{s.site} <span className="text-gray-400">: {s.candidats.join(', ')}</span></li>)}</ul>
+                <ul className="space-y-0.5">{apercu.sitesAmbigus.map((s) => <li key={s.ligne}>{s.site} <span className="text-gray-500">: {s.candidats.join(', ')}</span></li>)}</ul>
               </Liste>
               <Liste titre="Sites listés dans deux zones" nb={apercu.contradictions.length}
                 aide="Le fichier se contredit : ces sites ne sont pas rattachés.">
-                <ul className="space-y-0.5">{apercu.contradictions.map((s) => <li key={s.site}>{s.site} <span className="text-gray-400">: {s.zones.join(' / ')}</span></li>)}</ul>
+                <ul className="space-y-0.5">{apercu.contradictions.map((s) => <li key={s.site}>{s.site} <span className="text-gray-500">: {s.zones.join(' / ')}</span></li>)}</ul>
               </Liste>
               <Liste titre="Changements de zone" nb={apercu.changementsDeZone.length}
                 aide="Sites déjà rattachés à une autre zone : ils changeront.">
-                <ul className="space-y-0.5">{apercu.changementsDeZone.map((s) => <li key={s.site}>{s.site} <span className="text-gray-400">: {s.avant} → {s.apres}</span></li>)}</ul>
+                <ul className="space-y-0.5">{apercu.changementsDeZone.map((s) => <li key={s.site}>{s.site} <span className="text-gray-500">: {s.avant} → {s.apres}</span></li>)}</ul>
               </Liste>
               <Liste titre="Sites du parc absents du fichier" nb={apercu.sitesAbsents.length}
                 aide="Sites actifs de la plateforme que le fichier ne cite pas : ils restent sans zone (ou gardent la leur), donc sans FME."
                 onCsv={() => telechargerCsv('zones-sites-absents-du-fichier.csv', ['Site', 'Région', 'Zone actuelle'], apercu.sitesAbsents.map((s) => [s.nom, s.region, s.zoneActuelle ?? '']))}>
-                <ul className="space-y-0.5">{apercu.sitesAbsents.map((s) => <li key={s.nom}>{s.nom} <span className="text-gray-400">· {s.region}{s.zoneActuelle ? ` · ${s.zoneActuelle}` : ''}</span></li>)}</ul>
+                <ul className="space-y-0.5">{apercu.sitesAbsents.map((s) => <li key={s.nom}>{s.nom} <span className="text-gray-500">· {s.region}{s.zoneActuelle ? ` · ${s.zoneActuelle}` : ''}</span></li>)}</ul>
               </Liste>
             </div>
           </div>
         )}
       </section>
 
-      <p className="mt-3 text-xs text-gray-400">
+      <p className="mt-3 text-xs text-gray-500">
         Alertes SMS : un FME ne reçoit les incidents, coupures et démarrages ou clôtures que pour les sites de sa zone
         (paramètre « SMS des FME limités aux sites de leur zone »). Les autres contacts ne changent pas.
       </p>

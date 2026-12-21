@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { cleRetour } from '@/lib/hooks/useFiltresUrl';
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 
 /**
  * En-tête de page. Le bouton « Retour » est UNIVERSEL : backHref explicite
@@ -43,7 +44,9 @@ export function PageHeader({
     } catch { /* stockage indisponible : lien nu, comportement d'avant */ }
   }, [backHref]);
 
-  const cls = 'inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 mb-1';
+  useTitrePage(title);
+
+  const cls = 'inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 min-h-6 py-1 pr-2';
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <div className="min-w-0">

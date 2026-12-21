@@ -98,7 +98,7 @@ export function AccesSite({ siteId, peutDeclarer }: { siteId: string; peutDeclar
       )}
 
       {liste.length === 0 ? (
-        <p className="text-sm text-gray-400">Aucune période d&apos;inaccessibilité déclarée.</p>
+        <p className="text-sm text-gray-500">Aucune période d&apos;inaccessibilité déclarée.</p>
       ) : (
         <ul className="divide-y divide-gray-50 text-sm">
           {liste.map((p) => (
@@ -107,7 +107,7 @@ export function AccesSite({ siteId, peutDeclarer }: { siteId: string; peutDeclar
                 du {jour(p.debutLe)} {p.finLe ? `au ${jour(p.finLe)}` : <span className="text-amber-700">(en cours)</span>}
               </span>
               <span className="flex-1 text-gray-600">{p.motif}</span>
-              {p.auteur && <span className="text-xs text-gray-400">déclarée par {p.auteur.prenom} {p.auteur.nom}</span>}
+              {p.auteur && <span className="text-xs text-gray-500">déclarée par {p.auteur.prenom} {p.auteur.nom}</span>}
               {peutDeclarer && !p.finLe && (
                 <button type="button" onClick={() => clore.mutate(p.id)} className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">
                   Accès rétabli aujourd&apos;hui
@@ -116,7 +116,7 @@ export function AccesSite({ siteId, peutDeclarer }: { siteId: string; peutDeclar
               {peutDeclarer && (
                 <button type="button"
                   onClick={() => { if (confirm('Supprimer cette période ? Les rapports des mois concernés se recalculeront sans elle.')) supprimer.mutate(p.id); }}
-                  className="text-xs text-gray-400 hover:text-red-600">Supprimer</button>
+                  className="text-xs text-gray-500 hover:text-red-600">Supprimer</button>
               )}
             </li>
           ))}

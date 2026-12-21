@@ -1,4 +1,5 @@
-import { startOfMonth, subMonths, format } from 'date-fns';
+import { startOfMonth, subMonths } from 'date-fns';
+import { moisCourt } from '../utils/mois';
 import { prisma } from '../config/database';
 import { carboneFactors } from './settings.service';
 import { memo } from '../utils/memo';
@@ -67,7 +68,7 @@ export function aggregateCarbone(
   mois: number,
 ): EmpreinteResult {
   const moisKeys: string[] = [];
-  for (let i = mois - 1; i >= 0; i--) moisKeys.push(format(subMonths(new Date(), i), 'MMM yy'));
+  for (let i = mois - 1; i >= 0; i--) moisKeys.push(moisCourt(subMonths(new Date(), i)));
   const serie = new Map(moisKeys.map((k) => [k, { mois: k, co2Gasoil: 0, co2Ceet: 0, co2Total: 0 }]));
   const parRegion = new Map<string, { region: string; co2TotalKg: number; co2GasoilKg: number; co2CeetKg: number }>();
   const parSite = new Map<string, { code: string; nom: string; region: string; co2TotalKg: number }>();
@@ -91,7 +92,7 @@ export function aggregateCarbone(
     }
 
     if (co2 > 0) {
-      const key = format(rv.dateReleve, 'MMM yy');
+      const key = moisCourt(rv.dateReleve);
       const b = serie.get(key);
       if (b) {
         if (rv.source === 'GE') b.co2Gasoil += co2; else if (rv.source === 'CEET') b.co2Ceet += co2;

@@ -101,7 +101,7 @@ export default function ActifDetailPage() {
       <div className="bg-white rounded-xl border border-gray-100 p-5 max-w-2xl">
         <h3 className="text-sm font-semibold text-gray-700 mb-3">Historique des mouvements ({historique.length})</h3>
         {historique.length === 0 ? (
-          <p className="text-sm text-gray-400">Aucun mouvement enregistré.</p>
+          <p className="text-sm text-gray-500">Aucun mouvement enregistré.</p>
         ) : (
           <div className="space-y-3">
             {historique.map((m) => (
@@ -115,7 +115,7 @@ export default function ActifDetailPage() {
                         ? `Déposé de ${m.site?.nom ?? '-'}`
                         : `Posé sur ${m.site?.nom ?? '-'}`}
                   </p>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-500">
                     {m.statut === 'TERMINEE' ? fmtDateTime(m.dateFin) : `Planifié - ${fmtDateTime(m.datePlanifiee)}`}
                     {m.technicien ? ` · ${m.technicien.prenom} ${m.technicien.nom}` : ''}
                   </p>

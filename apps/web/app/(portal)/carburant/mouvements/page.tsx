@@ -13,6 +13,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Input, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface SiteLite { id: string; code: string; nom: string }
 interface BcLite { id: string; numero: string }
@@ -120,7 +121,7 @@ export default function MouvementsCarburantPage() {
             className="rounded px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100">Refuser</button>
         </div>
       ) : role === 'ADMIN' ? (
-        <button
+        <button aria-label="Supprimer"
           onClick={() => {
             // Un transfert part avec ses DEUX jambes : n'en retirer qu'une
             // créerait ou détruirait du carburant dans le bilan du parc.
@@ -129,7 +130,7 @@ export default function MouvementsCarburantPage() {
               : 'Supprimer ce mouvement ?';
             if (window.confirm(avert)) supprimer.mutate(m.id);
           }}
-          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} />
+          className="rounded p-1 text-gray-500 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} />
         </button>
       ) : null,
     },
@@ -176,16 +177,14 @@ function useSites() {
 
 function Cadre({ titre, aide, onClose, children }: { titre: string; aide: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-h-[90vh] max-w-md overflow-y-auto">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">{titre}</h2>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </div>
         <p className="mb-4 text-xs text-gray-500">{aide}</p>
         {children}
-      </div>
-    </div>
+      </Modale>
   );
 }
 

@@ -43,7 +43,7 @@ export default function AlertesPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <section>
           <h3 className="flex items-center gap-2 font-semibold text-gray-700 text-sm mb-3">
-            <Fuel size={16} className="text-orange-500" /> Alertes carburant ({sitesAlerte.length})
+            <Fuel size={16} className="text-orange-700" /> Alertes carburant ({sitesAlerte.length})
           </h3>
           {l1 ? <Loading /> : sitesAlerte.length === 0 ? (
             <EmptyState title="Aucune alerte carburant" />
@@ -66,7 +66,7 @@ export default function AlertesPage() {
 
         <section>
           <h3 className="flex items-center gap-2 font-semibold text-gray-700 text-sm mb-3">
-            <AlertTriangle size={16} className="text-red-500" /> Incidents critiques ouverts ({incidents.length})
+            <AlertTriangle size={16} className="text-red-600" /> Incidents critiques ouverts ({incidents.length})
           </h3>
           {l2 ? <Loading /> : incidents.length === 0 ? (
             <EmptyState title="Aucun incident critique" />
@@ -79,7 +79,7 @@ export default function AlertesPage() {
                     <SeveriteBadge value={i.severite} />
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{i.description}</p>
-                  <p className="text-[11px] text-gray-400 mt-0.5">{fmtDateTime(i.dateOuverture)}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{fmtDateTime(i.dateOuverture)}</p>
                 </button>
               ))}
             </div>

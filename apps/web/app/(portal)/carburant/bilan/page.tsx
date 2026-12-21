@@ -86,24 +86,24 @@ export default function BilanCarburantPage() {
   const cols: Column<LigneSite>[] = [
     { key: 'code', header: 'Site', render: (l) => <span className="font-medium text-gray-800">{l.nom}</span> },
     { key: 'region', header: 'Région' },
-    { key: 'stockDebut', header: 'Stock début (L)', align: 'right', render: (l) => l.stockDebut != null ? fmtNumber(l.stockDebut) : <span className="text-gray-300">-</span> },
-    { key: 'livre', header: 'Livré (L)', align: 'right', render: (l) => l.livre > 0 ? fmtNumber(l.livre) : <span className="text-gray-300">-</span> },
+    { key: 'stockDebut', header: 'Stock début (L)', align: 'right', render: (l) => l.stockDebut != null ? fmtNumber(l.stockDebut) : <span className="text-gray-500">-</span> },
+    { key: 'livre', header: 'Livré (L)', align: 'right', render: (l) => l.livre > 0 ? fmtNumber(l.livre) : <span className="text-gray-500">-</span> },
     {
       key: 'mouvements', header: 'Transf./purges (L)', align: 'right',
-      render: (l) => l.mouvements === 0 ? <span className="text-gray-300">-</span>
+      render: (l) => l.mouvements === 0 ? <span className="text-gray-500">-</span>
         : <span className={l.mouvements > 0 ? 'text-blue-600' : 'text-amber-700'}>{l.mouvements > 0 ? '+' : ''}{fmtNumber(l.mouvements)}</span>,
     },
-    { key: 'stockFin', header: 'Stock fin (L)', align: 'right', render: (l) => l.stockFin != null ? fmtNumber(l.stockFin) : <span className="text-gray-300">-</span> },
+    { key: 'stockFin', header: 'Stock fin (L)', align: 'right', render: (l) => l.stockFin != null ? fmtNumber(l.stockFin) : <span className="text-gray-500">-</span> },
     {
       key: 'conso', header: 'Conso (L)', align: 'right',
       render: (l) => l.conso != null
         ? <span className="font-semibold text-gray-800">{fmtNumber(l.conso)}</span>
-        : <span className="inline-flex items-center gap-1 text-xs text-gray-400" title={l.motifNonMesure ?? ''}><HelpCircle size={12} /> non mesuré</span>,
+        : <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={l.motifNonMesure ?? ''}><HelpCircle size={12} /> non mesuré</span>,
     },
     { key: 'theo', header: 'Théorique (L)', align: 'right', render: (l) => <span className="text-gray-500">{fmtNumber(l.consoTheorique)}</span> },
     {
       key: 'ecart', header: 'Écart', align: 'right',
-      render: (l) => l.ecart == null ? <span className="text-gray-300">-</span>
+      render: (l) => l.ecart == null ? <span className="text-gray-500">-</span>
         : <span className={l.ecart > 0 ? 'font-semibold text-red-600' : 'text-green-700'}>{l.ecart > 0 ? '+' : ''}{fmtNumber(l.ecart)}</span>,
     },
   ];
@@ -127,16 +127,16 @@ export default function BilanCarburantPage() {
       {/* ── Période ── */}
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs text-gray-500">Du</label>
-          <Input type="date" value={debut} max={fin} onChange={(e) => setDebut(e.target.value)} />
+          <label id="champ-du-label" htmlFor="champ-du" className="mb-1 block text-xs text-gray-500">Du</label>
+          <Input id="champ-du" type="date" value={debut} max={fin} onChange={(e) => setDebut(e.target.value)} />
         </div>
         <div>
-          <label className="mb-1 block text-xs text-gray-500">Au</label>
-          <Input type="date" value={fin} min={debut} max={iso(new Date())} onChange={(e) => setFin(e.target.value)} />
+          <label id="champ-au-label" htmlFor="champ-au" className="mb-1 block text-xs text-gray-500">Au</label>
+          <Input id="champ-au" type="date" value={fin} min={debut} max={iso(new Date())} onChange={(e) => setFin(e.target.value)} />
         </div>
         <div className="w-48">
-          <label className="mb-1 block text-xs text-gray-500">Région</label>
-          <Select value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Toutes régions" options={regionOptions} />
+          <label id="champ-region-label" htmlFor="champ-region" className="mb-1 block text-xs text-gray-500">Région</label>
+          <Select id="champ-region" value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Toutes régions" options={regionOptions} />
         </div>
         <div className="flex flex-wrap gap-1.5 pb-0.5">
           {Object.entries(p).map(([label, v]) => (
@@ -198,8 +198,8 @@ export default function BilanCarburantPage() {
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip formatter={(v, name, ctx) => {
                 const mesures = (ctx as { payload?: { mesures?: string } })?.payload?.mesures;
                 const litres = v == null ? 'non mesuré'

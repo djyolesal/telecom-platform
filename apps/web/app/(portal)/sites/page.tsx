@@ -21,6 +21,7 @@ import { regionOptions, STATUTS_GE, POWER_CONFIGS } from '@/lib/constants';
 import { SiteOptionnel } from '@/lib/optionalColumns';
 import { useColonnesOptionnelles } from '@/lib/hooks/useColonnesOptionnelles';
 import { useOptionsZones } from '@/lib/zones';
+import { Modale } from '@/components/shared/Modale';
 
 interface Site extends SiteOptionnel {
   /** Rang d'ancienneté dans le parc (1 = le plus ancien), null sans date. */
@@ -114,9 +115,9 @@ function SitesPageInner() {
       key: 'rangAnciennete', header: 'N°', align: 'right',
       render: (s) => s.rangAnciennete != null
         ? <span className="tabular-nums text-xs text-gray-500">{s.rangAnciennete}</span>
-        : <span className="text-gray-300" title="Sans date de mise en service : pas de rang d'ancienneté.">-</span>,
+        : <span className="text-gray-500" title="Sans date de mise en service : pas de rang d'ancienneté.">-</span>,
     },
-    { key: 'nom', header: 'Nom', render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
+    { key: 'nom', header: 'Nom', principale: true, render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
     { key: 'region', header: 'Région' },
     { key: 'ville', header: 'Ville', render: (s) => s.ville || '-' },
     { key: 'powerConfig', header: 'Config énergie', render: (s) => POWER_CONFIGS.find((p) => p.value === s.powerConfig)?.label ?? s.powerConfig },
@@ -202,7 +203,7 @@ function SitesPageInner() {
         <EmptyState title="Aucun site" hint="Ajustez les filtres ou créez un nouveau site." />
       ) : (
         <>
-          <DataTable columns={columns} data={sites} onRowClick={(s) => router.push(`/sites/${s.id}`)}
+          <DataTable columns={columns} data={sites} rowHref={(s) => `/sites/${s.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />
@@ -210,7 +211,7 @@ function SitesPageInner() {
       )}
 
       {!isLoading && sites.length === 0 && (
-        <div className="mt-4 flex items-center gap-2 text-xs text-gray-400">
+        <div className="mt-4 flex items-center gap-2 text-xs text-gray-500">
           <MapPin size={14} /> Astuce : la carte temps réel est disponible dans Supervision.
         </div>
       )}
@@ -243,11 +244,10 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
   const errMsg = (mutation.error as { response?: { data?: { error?: string } } } | null)?.response?.data?.error;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-w-lg">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Importer des sites</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
         </div>
 
         <p className="mb-3 text-sm text-gray-600">
@@ -264,6 +264,7 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
         </button>
 
         <input
+          aria-label="Fichier à importer"
           type="file"
           accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); mutation.reset(); }}
@@ -300,8 +301,7 @@ function ImportSitesModal({ onClose }: { onClose: () => void }) {
             Importer
           </Button>
         </div>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -328,7 +328,7 @@ function CouvertureCuvesBloc() {
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left">
         <p className="text-sm text-[rgb(var(--brand))]">
           <span className="font-semibold">Cuves calculables : {data.configures}/{data.total} sites ({pct} %)</span>
-          <span className="text-[rgb(var(--brand)/0.7)]"> - {data.restants.length} cuve(s) à configurer (dimensions ou barème) pour la conversion hauteur → litres</span>
+          <span className="text-[rgb(var(--brand)/0.85)]"> - {data.restants.length} cuve(s) à configurer (dimensions ou barème) pour la conversion hauteur → litres</span>
         </p>
         <span className="shrink-0 text-xs font-medium text-[rgb(var(--brand))] underline">{open ? 'Masquer' : 'Voir les sites'}</span>
       </button>

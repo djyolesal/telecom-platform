@@ -43,8 +43,8 @@ interface Ligne {
 }
 
 function tauxColor(t: number) {
-  if (t >= 90) return 'text-green-600';
-  if (t >= 70) return 'text-orange-500';
+  if (t >= 90) return 'text-green-700';
+  if (t >= 70) return 'text-orange-700';
   return 'text-red-600';
 }
 
@@ -94,7 +94,7 @@ export default function ConformitePage() {
     {
       key: 'du', header: 'Dû du mois', align: 'center',
       render: (l) => l.dues === 0
-        ? <span className="text-gray-400" title="Aucune tâche contractuelle due ce mois sur ses sites.">-</span>
+        ? <span className="text-gray-500" title="Aucune tâche contractuelle due ce mois sur ses sites.">-</span>
         : <span title={`${l.realisees} tâche(s) réalisée(s) sur ${l.dues} due(s) au contrat ce mois.`}>
             <b className={l.realisees + (l.justifiees ?? 0) < l.dues ? 'text-red-600' : 'text-gray-800'}>{l.realisees}</b>
             <span className="text-gray-500">/{l.dues}</span>
@@ -108,24 +108,24 @@ export default function ConformitePage() {
     {
       key: 'sitesConf', header: 'Sites conformes', align: 'center',
       render: (l) => l.sitesAvecDu === 0
-        ? <span className="text-gray-400">-</span>
+        ? <span className="text-gray-500">-</span>
         : <span title="Sites dont TOUTES les tâches dues du mois sont réalisées.">
             <b className={l.sitesConformes < l.sitesAvecDu ? 'text-red-600' : 'text-gray-800'}>{l.sitesConformes}</b>
             <span className="text-gray-500">/{l.sitesAvecDu}</span>
           </span>,
     },
     { key: 'total', header: 'Clôturées', align: 'center' },
-    { key: 'nonConformes', header: 'Sans relevés', align: 'center', render: (l) => <span className={l.nonConformes > 0 ? 'text-red-600' : 'text-gray-400'}>{l.nonConformes}</span> },
+    { key: 'nonConformes', header: 'Sans relevés', align: 'center', render: (l) => <span className={l.nonConformes > 0 ? 'text-red-600' : 'text-gray-500'}>{l.nonConformes}</span> },
     {
       key: 'invalidees', header: 'Invalidées', align: 'center',
       render: (l) => l.invalidees > 0
         ? <span className="font-semibold text-red-600" title="Clôtures contestées par un manager - non conformes quel que soit leur contenu.">{l.invalidees}</span>
-        : <span className="text-gray-400">0</span>,
+        : <span className="text-gray-500">0</span>,
     },
     { key: 'evolution', header: 'Évolution (6 mois)', render: (l) => <Sparkline evolution={l.evolution} /> },
     {
       key: 'taux', header: 'Conformité contractuelle', render: (l) => l.tauxContractuel == null ? (
-        <span className="text-sm text-gray-400" title="Aucune tâche contractuelle due ce mois.">aucun dû</span>
+        <span className="text-sm text-gray-500" title="Aucune tâche contractuelle due ce mois.">aucun dû</span>
       ) : (
         <div className="flex items-center gap-2">
           <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden min-w-16">

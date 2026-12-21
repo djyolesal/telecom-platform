@@ -13,6 +13,7 @@ import { ExportButtons } from '@/components/shared/ExportButtons';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { couleurLiaison, useTypesLiaison } from '@/lib/liaisons';
 import { useDebounce } from '@/lib/hooks/useDebounce';
+import { Modale } from '@/components/shared/Modale';
 
 interface SiteNode {
   id: string;
@@ -248,11 +249,11 @@ export default function TopologiePage() {
           de la zone de défilement (fond opaque + ombre légère pour se détacher
           du contenu qui passe dessous). */}
       <div className="sticky top-0 z-20 -mx-6 mb-4 flex flex-wrap items-center gap-3 bg-gray-50/95 px-6 py-3 shadow-[0_4px_10px_-6px_rgba(0,0,0,0.15)] backdrop-blur-sm">
-        <input
+        <input aria-label="Rechercher un site dans les chaînes"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
           placeholder="Rechercher un site dans les chaînes…"
-          className="w-72 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[rgb(var(--brand-light))]"
+          className="w-72 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]"
         />
         {/* Basculement de représentation : schéma de réseau ou arborescence textuelle. */}
         <div className="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-sm font-medium">
@@ -289,7 +290,7 @@ export default function TopologiePage() {
       {liaisonsCritiques.length > 0 && (
         <div className="mb-4 rounded-xl border border-gray-100 bg-white p-4">
           <h3 className="mb-1 text-sm font-semibold text-gray-700">Liaisons critiques (points de défaillance uniques)</h3>
-          <p className="mb-3 text-xs text-gray-400">
+          <p className="mb-3 text-xs text-gray-500">
             Nombre de sites suspendus à chaque liaison amont - les plus lourdes en <b>FH</b> sont candidates à une sécurisation (bouclage fibre, lien de secours).
           </p>
           <div className="overflow-x-auto">
@@ -308,15 +309,15 @@ export default function TopologiePage() {
                       <td className="py-1.5 pr-4 font-medium text-gray-800">{parent.nom} → {site.nom}</td>
                       <td className="px-3 py-1.5">
                         {site.typeLiaison ? (
-                          <span className="rounded px-1.5 py-px text-[10px] font-bold text-white" style={{ backgroundColor: couleurLiaison(site.typeLiaison) }}>
+                          <span className="rounded px-1.5 py-px text-xs font-bold text-white" style={{ backgroundColor: couleurLiaison(site.typeLiaison) }}>
                             {site.typeLiaison}
                           </span>
-                        ) : <span className="text-xs text-gray-300">-</span>}
+                        ) : <span className="text-xs text-gray-500">-</span>}
                       </td>
                       <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{poids}</td>
                       <td className="px-3 py-1.5">
                         {familleFH && poids >= 5 && (
-                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">FH - à sécuriser</span>
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">FH - à sécuriser</span>
                         )}
                       </td>
                     </tr>
@@ -349,7 +350,7 @@ export default function TopologiePage() {
         <div className="rounded-xl border border-gray-100 bg-white p-10 text-center">
           <Network size={32} className="mx-auto mb-3 text-gray-200" />
           <p className="text-sm text-gray-500">Aucune liaison de transmission déclarée pour l'instant.</p>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-gray-500">
             Déclarez le site amont de chaque site dépendant : fiche du site → Modifier → « Site parent (transmission) ».
           </p>
         </div>
@@ -380,10 +381,10 @@ export default function TopologiePage() {
                   >
                     Ouvrir la fiche du site
                   </button>
-                  <p className="mt-2 text-xs text-gray-400">Pour l&apos;intégrer : fiche du site → Modifier → « Site parent (transmission) ».</p>
+                  <p className="mt-2 text-xs text-gray-500">Pour l&apos;intégrer : fiche du site → Modifier → « Site parent (transmission) ».</p>
                 </>
               ) : (
-                <span className="text-gray-400">Aucune chaîne ne contient « {recherche} » (recherche par nom ou code).</span>
+                <span className="text-gray-500">Aucune chaîne ne contient « {recherche} » (recherche par nom ou code).</span>
               )}
             </div>
           )}
@@ -425,20 +426,19 @@ function ImportTopologieModal({ onClose, onDone }: { onClose: () => void; onDone
   const errMsg = (mutation.error as { response?: { data?: { error?: string } } } | null)?.response?.data?.error;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-h-[90vh] max-w-lg overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800">
             <Network size={17} className="text-[rgb(var(--brand))]" /> Importer la topologie
           </h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
         </div>
         <p className="mb-3 text-sm text-gray-600">
           Fichier <b>.xlsx</b> avec les colonnes <code className="text-xs">site</code>, <code className="text-xs">parent</code> et{' '}
           <code className="text-xs">type</code> (FIBER, TN, ML, RTN…). Ré-importer met à jour les liaisons existantes,
           les rattachements circulaires sont refusés ligne par ligne.
         </p>
-        <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        <input aria-label="Fichier à importer" type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="mb-3 block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[rgb(var(--brand))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-[#16345a]" />
         {errMsg && <p className="mb-2 text-sm text-red-600">{errMsg}</p>}
         {result && (
@@ -474,8 +474,7 @@ function ImportTopologieModal({ onClose, onDone }: { onClose: () => void; onDone
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -504,10 +503,10 @@ function ArbreCard({ arbre, enfants, sitesDown, sitesImpactes, terme, vue, estTo
         onClick={() => setOuvert((o) => !o)}
         className="flex w-full items-center gap-2 px-4 py-3 text-left"
       >
-        {ouvert ? <ChevronDown size={15} className="text-gray-400" /> : <ChevronRight size={15} className="text-gray-400" />}
+        {ouvert ? <ChevronDown size={15} className="text-gray-500" /> : <ChevronRight size={15} className="text-gray-500" />}
         <span className="text-sm font-semibold text-gray-800">Chaîne {arbre.racine.nom}</span>
-        <span className="text-xs text-gray-400">{arbre.taille} sites</span>
-        {touche && <span className="ml-auto rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700">coupure dans la chaîne</span>}
+        <span className="text-xs text-gray-500">{arbre.taille} sites</span>
+        {touche && <span className="ml-auto rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">coupure dans la chaîne</span>}
       </button>
       {ouvert && (
         <div className="px-4 pb-4">
@@ -726,7 +725,7 @@ function GrapheChaine({ racine, enfants, sitesDown, sitesImpactes, terme }: {
                 fill={fond} stroke={bord} strokeWidth={surligne ? 2 : 1.2} />
               <circle cx={x + 13} cy={y + G.nodeH / 2} r={4}
                 fill={down ? '#C0392B' : impacte ? '#E67E22' : 'rgb(var(--accent))'} />
-              <text x={x + 24} y={y + G.nodeH / 2 + 3.5} fontSize={11.5} fontWeight={600}
+              <text x={x + 24} y={y + G.nodeH / 2 + 3.5} fontSize={12} fontWeight={600}
                 fill={down ? '#922B21' : impacte ? '#9C640C' : '#2C3E50'}>
                 {s.nom.length > 18 ? `${s.nom.slice(0, 17)}…` : s.nom}
               </text>
@@ -772,14 +771,14 @@ function Noeud({ site, enfants, sitesDown, sitesImpactes, terme, profondeur }: {
         <span className="font-medium">{site.nom}</span>
         {site.typeLiaison && profondeur > 0 && (
           <span
-            className="rounded px-1 py-px text-[10px] font-bold text-white"
+            className="rounded px-1 py-px text-xs font-bold text-white"
             style={{ backgroundColor: couleurLiaison(site.typeLiaison) }}
             title={`Liaison vers l'amont : ${site.typeLiaison}`}
           >
             {site.typeLiaison}
           </span>
         )}
-        {fils.length > 0 && <span className="text-xs text-gray-400">{fils.length} aval</span>}
+        {fils.length > 0 && <span className="text-xs text-gray-500">{fils.length} aval</span>}
       </button>
       {fils.map((e) => (
         <Noeud key={e.id} site={e} enfants={enfants} sitesDown={sitesDown} sitesImpactes={sitesImpactes} terme={terme} profondeur={profondeur + 1} />

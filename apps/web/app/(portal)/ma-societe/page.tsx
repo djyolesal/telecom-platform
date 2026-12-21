@@ -102,8 +102,8 @@ function SocieteForm({ societe, onSaved }: { societe: MaSociete; onSaved: () => 
               // eslint-disable-next-line @next/next/no-img-element
               <img src={logoPreview ?? societe.logoUrl ?? undefined} alt="logo" className="h-12 w-auto rounded border border-gray-100 object-contain" />
             )}
-            <input type="file" accept="image/png,image/jpeg" onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadLogo(file); }} className="text-xs" />
-            {uploading && <span className="text-xs text-gray-400">Envoi…</span>}
+            <input aria-label="Logo" type="file" accept="image/png,image/jpeg" onChange={(e) => { const file = e.target.files?.[0]; if (file) uploadLogo(file); }} className="text-xs" />
+            {uploading && <span className="text-xs text-gray-500">Envoi…</span>}
           </div>
         </Field>
       </div>

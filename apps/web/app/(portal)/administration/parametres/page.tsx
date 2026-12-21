@@ -170,7 +170,7 @@ export default function ParametresPage() {
         backHref="/administration"
         actions={
           <div className="flex items-center gap-3">
-            {savedOk && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={15} /> Enregistré</span>}
+            {savedOk && <span className="flex items-center gap-1 text-sm text-green-700"><CheckCircle2 size={15} /> Enregistré</span>}
             <Button icon={Save} loading={save.isPending} onClick={() => { setSavedOk(false); save.mutate(); }}>Enregistrer</Button>
           </div>
         }
@@ -184,12 +184,12 @@ export default function ParametresPage() {
             <div key={s.key} className="flex flex-col md:flex-row md:items-center gap-2 p-4">
               <div className="md:w-1/3">
                 <p className="text-sm font-medium text-gray-800">{s.key}</p>
-                {s.description && <p className="text-xs text-gray-400">{s.description}</p>}
+                {s.description && <p className="text-xs text-gray-500">{s.description}</p>}
               </div>
-              <input
+              <input aria-label={s.key}
                 value={edited[s.key] ?? ''}
                 onChange={(e) => { setEdited((p) => ({ ...p, [s.key]: e.target.value })); setSavedOk(false); }}
-                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
               />
             </div>
           ))}
@@ -199,7 +199,7 @@ export default function ParametresPage() {
       <div className="mt-8">
         <div className="mb-3">
           <h2 className="text-sm font-semibold text-gray-700">Logo du client</h2>
-          <p className="max-w-3xl text-xs text-gray-400">
+          <p className="max-w-3xl text-xs text-gray-500">
             Il apparaît sur les documents remis et signés : <b>fiche de validation</b> mensuelle (Excel et PDF) et
             <b> rapport mensuel d&apos;activité</b>. Sans dépôt, la plateforme utilise la marque livrée avec elle.
           </p>
@@ -210,7 +210,7 @@ export default function ParametresPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoClient.dataUrl} alt="Logo du client" className="h-16 w-auto rounded border border-gray-100 object-contain" />
           ) : (
-            <span className="text-xs text-gray-400">Aucun logo disponible</span>
+            <span className="text-xs text-gray-500">Aucun logo disponible</span>
           )}
           <div className="flex-1 min-w-[220px]">
             <p className="text-xs text-gray-500">
@@ -219,7 +219,7 @@ export default function ParametresPage() {
               {logoClient?.source === 'defaut' && 'Marque livrée avec la plateforme (aucun logo déposé).'}
               {logoClient?.source === 'aucun' && 'Aucun logo : les documents porteront le nom du client en toutes lettres.'}
             </p>
-            {logoClient?.cle && <p className="font-mono text-[11px] text-gray-400">{logoClient.cle}</p>}
+            {logoClient?.cle && <p className="font-mono text-xs text-gray-500">{logoClient.cle}</p>}
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:border-gray-400">
             <Upload size={15} />
@@ -239,7 +239,7 @@ export default function ParametresPage() {
         <div className="mt-8">
           <div className="mb-3">
             <h2 className="text-sm font-semibold text-gray-700">Apparence</h2>
-            <p className="max-w-3xl text-xs text-gray-400">
+            <p className="max-w-3xl text-xs text-gray-500">
               Le thème s&apos;applique à <b>tout le monde</b>, écran de connexion compris. Les couleurs de statut
               (rouge pour un incident critique, ambre pour une alerte) ne changent pas : elles doivent rester
               reconnaissables quelle que soit la charte.
@@ -262,12 +262,12 @@ export default function ParametresPage() {
                     ))}
                   </div>
                   <p className="text-sm font-medium text-gray-800">{t.nom}</p>
-                  <p className="text-xs text-gray-400">{actif ? 'Thème actif' : 'Appliquer'}</p>
+                  <p className="text-xs text-gray-500">{actif ? 'Thème actif' : 'Appliquer'}</p>
                 </button>
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-gray-400">
+          <p className="mt-2 text-xs text-gray-500">
             Les couleurs du thème « Moov Africa » sont approchées d&apos;après l&apos;identité publique. Pour coller à
             la charte officielle, saisissez les valeurs exactes en triplets RVB dans les réglages
             <code className="mx-1 rounded bg-gray-100 px-1">ui.theme.brand</code> et suivants.
@@ -280,7 +280,7 @@ export default function ParametresPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-gray-700">Canaux SMS</h2>
-              <p className="max-w-3xl text-xs text-gray-400">
+              <p className="max-w-3xl text-xs text-gray-500">
                 Sur un téléphone, c&apos;est l&apos;<b>expéditeur</b> qui crée le fil de discussion : un seul expéditeur et
                 tout s&apos;empile au même endroit. Renseignez ici les identifiants déclarés à votre contrat Moov pour
                 séparer les fils. Laissé <b>vide</b>, le canal part avec l&apos;expéditeur du contrat par défaut.
@@ -325,7 +325,7 @@ export default function ParametresPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-gray-700">Modèles de SMS et notifications</h2>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-gray-500">
                 Les {'{variables}'} sont remplacées à l&apos;envoi. Revenir au texte du défaut (bouton « défaut ») puis enregistrer = retour au modèle standard.
               </p>
             </div>
@@ -339,23 +339,23 @@ export default function ParametresPage() {
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium text-gray-800">
                     {t.label}
-                    {t.valeur && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">personnalisé</span>}
+                    {t.valeur && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700">personnalisé</span>}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {t.variables.map((v) => (
-                      <code key={v} className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-600">{`{${v}}`}</code>
+                      <code key={v} className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{`{${v}}`}</code>
                     ))}
                     {(tplEdits[t.key] ?? '') !== t.defaut && (
                       <button type="button" onClick={() => { setTplEdits((p) => ({ ...p, [t.key]: t.defaut })); setSavedOk(false); }}
-                        className="text-[11px] font-medium text-[rgb(var(--brand-light))] hover:underline">défaut</button>
+                        className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">défaut</button>
                     )}
                   </div>
                 </div>
-                <textarea
+                <textarea aria-label={t.label}
                   value={tplEdits[t.key] ?? ''}
                   onChange={(e) => { setTplEdits((p) => ({ ...p, [t.key]: e.target.value })); setSavedOk(false); }}
                   rows={2}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm outline-none focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
                 />
               </div>
             ))}

@@ -27,7 +27,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function EcartRow({ label, value }: { label: string; value: number | null | undefined }) {
   if (value == null) return <Row label={label} value="-" />;
   const v = Number(value);
-  const color = Math.abs(v) < 1 ? 'text-emerald-600' : v < 0 ? 'text-red-600' : 'text-amber-600';
+  const color = Math.abs(v) < 1 ? 'text-emerald-700' : v < 0 ? 'text-red-600' : 'text-amber-700';
   const signe = v > 0 ? '+' : '';
   return <Row label={label} value={<span className={color}>{`${signe}${fmtNumber(v)} L`}</span>} />;
 }

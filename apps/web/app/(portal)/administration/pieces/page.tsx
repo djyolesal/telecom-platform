@@ -120,7 +120,7 @@ export default function PiecesRefPage() {
           </tr></thead>
           <tbody>
             {pieces.length === 0 && (
-              <tr><td colSpan={7} className="px-5 py-8 text-center text-sm text-gray-400">
+              <tr><td colSpan={7} className="px-5 py-8 text-center text-sm text-gray-500">
                 Catalogue vide - ajoutez les pièces les plus consommées, l&apos;historique déjà saisi se rattachera tout seul.
               </td></tr>
             )}
@@ -130,7 +130,7 @@ export default function PiecesRefPage() {
                 <td className="px-3 py-2.5">
                   {editId === p.id ? (
                     <div className="space-y-1.5">
-                      <Input value={edit.libelle} onChange={(e) => setEdit({ ...edit, libelle: e.target.value })} />
+                      <Input aria-label="Libellé de la pièce" value={edit.libelle} onChange={(e) => setEdit({ ...edit, libelle: e.target.value })} />
                       <Input value={edit.synonymes} onChange={(e) => setEdit({ ...edit, synonymes: e.target.value })}
                         placeholder="Synonymes, séparés par des virgules (ex. Batterie 100 Ah)" className="text-xs" />
                     </div>
@@ -138,7 +138,7 @@ export default function PiecesRefPage() {
                     <>
                       <span className="font-medium text-gray-800">{p.libelle}</span>
                       {p.synonymes?.length > 0 && (
-                        <span className="block text-xs text-gray-400" title="Saisies terrain rattachées à cette pièce">
+                        <span className="block text-xs text-gray-500" title="Saisies terrain rattachées à cette pièce">
                           aussi : {p.synonymes.join(', ')}
                         </span>
                       )}
@@ -147,15 +147,15 @@ export default function PiecesRefPage() {
                 </td>
                 <td className="px-3 py-2.5 text-gray-600">
                   {editId === p.id
-                    ? <div className="w-24"><Input value={edit.unite} onChange={(e) => setEdit({ ...edit, unite: e.target.value })} /></div>
+                    ? <div className="w-24"><Input aria-label="Unité" value={edit.unite} onChange={(e) => setEdit({ ...edit, unite: e.target.value })} /></div>
                     : p.unite}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-gray-600">
                   {editId === p.id
-                    ? <div className="ml-auto w-32"><Input type="number" value={edit.coutStandard} onChange={(e) => setEdit({ ...edit, coutStandard: e.target.value })} /></div>
+                    ? <div className="ml-auto w-32"><Input aria-label="Coût standard en FCFA" type="number" value={edit.coutStandard} onChange={(e) => setEdit({ ...edit, coutStandard: e.target.value })} /></div>
                     : p.coutStandard != null ? `${fmtNumber(Number(p.coutStandard))} F` : '-'}
                 </td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{p.utilisations > 0 ? p.utilisations : <span className="text-gray-300">0</span>}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{p.utilisations > 0 ? p.utilisations : <span className="text-gray-500">0</span>}</td>
                 <td className="px-3 py-2.5 text-center">
                   <button type="button" title={p.actif ? 'Désactiver (plus proposée, historique conservé)' : 'Réactiver'}
                     onClick={() => save.mutate({ id: p.id, libelle: p.libelle, actif: !p.actif })}
@@ -166,19 +166,19 @@ export default function PiecesRefPage() {
                 <td className="px-3 py-2.5 pr-5 text-right">
                   {editId === p.id ? (
                     <span className="inline-flex gap-1">
-                      <button type="button" className="text-green-600 hover:text-green-800"
+                      <button aria-label="Enregistrer" type="button" className="rounded p-1 text-green-700 hover:text-green-800"
                         onClick={() => save.mutate({ id: p.id, libelle: edit.libelle, unite: edit.unite || undefined, coutStandard: edit.coutStandard ? Number(edit.coutStandard) : undefined, synonymes: edit.synonymes })}>
                         <Check size={16} />
                       </button>
-                      <button type="button" className="text-gray-400 hover:text-gray-600" onClick={() => setEditId(null)}><X size={16} /></button>
+                      <button aria-label="Annuler" type="button" className="rounded p-1 text-gray-500 hover:text-gray-700" onClick={() => setEditId(null)}><X size={16} /></button>
                     </span>
                   ) : (
                     <span className="inline-flex gap-2">
-                      <button type="button" className="text-gray-400 hover:text-gray-700"
+                      <button aria-label="Modifier" type="button" className="rounded p-1 text-gray-500 hover:text-gray-700"
                         onClick={() => { setEditId(p.id); setEdit({ libelle: p.libelle, unite: p.unite, coutStandard: p.coutStandard != null ? String(p.coutStandard) : '', synonymes: (p.synonymes ?? []).join(', ') }); }}>
                         <Pencil size={15} />
                       </button>
-                      <button type="button" className="text-red-400 hover:text-red-600"
+                      <button aria-label="Supprimer" type="button" className="rounded p-1 text-red-600 hover:text-red-700"
                         onClick={() => { if (confirm(`Supprimer « ${p.libelle} » du catalogue ? Les consommations passées gardent leur texte.`)) remove.mutate(p.id); }}>
                         <Trash2 size={15} />
                       </button>

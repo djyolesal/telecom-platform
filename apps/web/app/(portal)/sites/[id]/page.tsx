@@ -23,6 +23,7 @@ import { useTypesLiaison, couleurLiaison } from '@/lib/liaisons';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { Select } from '@/components/shared/Form';
 import { AccesSite } from './AccesSite';
+import { Modale } from '@/components/shared/Modale';
 
 const SCOPE_LABELS: Record<string, string> = {
   PASSIVE: 'Passive',
@@ -184,9 +185,9 @@ export default function SiteDetailPage() {
                         {enCoupure && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#C0392B] align-middle" />}
                         {m.nom}
                       </button>
-                      <span className="flex items-center gap-0.5 text-gray-400">
+                      <span className="flex items-center gap-0.5 text-gray-500">
                         {liaisonVersEnfant && (
-                          <span className="rounded px-1 py-px text-[10px] font-bold text-white"
+                          <span className="rounded px-1 py-px text-xs font-bold text-white"
                             style={{ backgroundColor: couleurLiaison(liaisonVersEnfant) }}
                             title={typesLiaisonParCode.get(liaisonVersEnfant)?.libelle ?? liaisonVersEnfant}>
                             {liaisonVersEnfant}
@@ -199,7 +200,7 @@ export default function SiteDetailPage() {
                 })}
                 <b className="text-gray-900">{site.nom}</b>
                 {(transmission!.technosCoupees[id] ?? []).length > 0 && (
-                  <span className="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">
+                  <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700">
                     en coupure : {transmission!.technosCoupees[id].join('/')}
                   </span>
                 )}
@@ -209,7 +210,7 @@ export default function SiteDetailPage() {
               : <span className="text-gray-700">raccordement direct</span>}
             {!transmission?.amont?.length && site.typeLiaison && (
               <span
-                className="ml-2 rounded-full px-2 py-0.5 text-[11px] font-bold text-white"
+                className="ml-2 rounded-full px-2 py-0.5 text-xs font-bold text-white"
                 style={{ backgroundColor: couleurLiaison(site.typeLiaison) }}
                 title={typesLiaisonParCode.get(site.typeLiaison)?.libelle ?? site.typeLiaison}
               >
@@ -247,12 +248,12 @@ export default function SiteDetailPage() {
             {site.lot.assignments?.length ? (
               site.lot.assignments.map((a: { id: string; scope: string; prestataire?: { nom: string } }) => (
                 <div key={a.id} className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">{SCOPE_LABELS[a.scope] ?? a.scope}</span>
+                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">{SCOPE_LABELS[a.scope] ?? a.scope}</span>
                   <span className="text-gray-800">{a.prestataire?.nom ?? '-'}</span>
                 </div>
               ))
             ) : (
-              <span className="text-gray-400">Aucun prestataire attribué à ce lot.</span>
+              <span className="text-gray-500">Aucun prestataire attribué à ce lot.</span>
             )}
           </div>
         )}
@@ -264,12 +265,12 @@ export default function SiteDetailPage() {
             {site.lotSolaire.assignments?.length ? (
               site.lotSolaire.assignments.map((a: { id: string; prestataire?: { nom: string } }) => (
                 <div key={a.id} className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-[11px] font-medium text-yellow-800">Solaire</span>
+                  <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800">Solaire</span>
                   <span className="text-gray-800">{a.prestataire?.nom ?? '-'}</span>
                 </div>
               ))
             ) : (
-              <span className="text-gray-400">Aucun prestataire attribué à ce lot solaire.</span>
+              <span className="text-gray-500">Aucun prestataire attribué à ce lot solaire.</span>
             )}
           </div>
         )}
@@ -281,7 +282,7 @@ export default function SiteDetailPage() {
             <div><span className="text-gray-500">Zone de maintenance : </span><b className="text-gray-800">{site.zoneMaintenance.nom}</b></div>
             {site.zoneMaintenance.responsable ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">FME</span>
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">FME</span>
                 <span className="text-gray-800">{site.zoneMaintenance.responsable.prenom} {site.zoneMaintenance.responsable.nom}</span>
                 <span className="text-gray-500">{site.zoneMaintenance.responsable.societe}</span>
                 {site.zoneMaintenance.responsable.telephone && (
@@ -291,11 +292,11 @@ export default function SiteDetailPage() {
                 )}
               </div>
             ) : (
-              <span className="text-gray-400">Aucun responsable désigné pour cette zone.</span>
+              <span className="text-gray-500">Aucun responsable désigné pour cette zone.</span>
             )}
             {(site.zoneMaintenance.equipiers ?? []).map((e: { id: string; nom: string; prenom: string; telephone: string | null }) => (
               <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">Équipier</span>
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">Équipier</span>
                 <span className="text-gray-800">{e.prenom} {e.nom}</span>
                 {e.telephone && (
                   <a href={`tel:${e.telephone}`} className="font-medium text-[rgb(var(--brand-light))] hover:underline">{e.telephone}</a>
@@ -338,7 +339,7 @@ export default function SiteDetailPage() {
                   : site.cuve.source === 'BAREME_SITE' ? `barème propre au site, ${site.baremage.length} pts` : 'dimensions du site'}) · max {fmtNumber(site.cuve.volumeTheoriqueLitres)} L
                 {site.cuve.ecartNominalPct != null && site.cuve.ecartNominalPct > 15 ? ` · écart nominal ${site.cuve.ecartNominalPct} % !` : ''}
               </span>
-            ) : <span className="text-gray-400">Non configurée - le technicien saisit les litres à la main</span>
+            ) : <span className="text-gray-500">Non configurée - le technicien saisit les litres à la main</span>
           } />
           <InfoRow label="Agent de sécurité" value={site.hasGardien ? 'Oui' : 'Non'} />
           <InfoRow label="Sté gardiennage" value={site.gardiennagePrestataire?.nom ?? site.societeGardiennage ?? '-'} />
@@ -367,7 +368,7 @@ export default function SiteDetailPage() {
                   >
                     <b>GE n°{g.numero}</b>{g.marque ? ` · ${g.marque}` : ''} · {Number(g.puissanceKva).toFixed(0)} kVA · {STATUTS_GE.find((s) => s.value === g.statut)?.label ?? g.statut}
                     {g.heuresDepuisVidange != null && (
-                      <span className={vidangeDue ? 'font-semibold' : 'text-gray-400'}>
+                      <span className={vidangeDue ? 'font-semibold' : 'text-gray-500'}>
                         · vidange {Math.round(g.heuresDepuisVidange)} / {seuil} h{vidangeDue ? ' ⚠' : ''}
                       </span>
                     )}
@@ -385,7 +386,7 @@ export default function SiteDetailPage() {
           <div className="space-y-1.5">
             {taches.map((t: { key: string; libelle: string; frequenceLabel: string; statut: string; prochaineEcheance: string | null }) => (
               <div key={t.key} className="flex items-center gap-3 text-sm">
-                <span className={`inline-flex w-20 justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
+                <span className={`inline-flex w-20 justify-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                   t.statut === 'EN_RETARD' ? 'bg-red-50 text-red-700 ring-red-100'
                   : t.statut === 'JAMAIS' ? 'bg-orange-50 text-orange-700 ring-orange-100'
                   : t.statut === 'A_JOUR' ? 'bg-green-50 text-green-700 ring-green-100'
@@ -393,7 +394,7 @@ export default function SiteDetailPage() {
                   {t.statut === 'EN_RETARD' ? 'En retard' : t.statut === 'JAMAIS' ? 'Jamais' : t.statut === 'A_JOUR' ? 'À jour' : '-'}
                 </span>
                 <span className="flex-1 text-gray-700">{t.libelle}</span>
-                <span className="text-xs text-gray-400">{t.frequenceLabel}</span>
+                <span className="text-xs text-gray-500">{t.frequenceLabel}</span>
               </div>
             ))}
           </div>
@@ -404,9 +405,9 @@ export default function SiteDetailPage() {
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-4 text-sm">
           <span className="text-gray-600">Niveau d&apos;alerte stock :</span>
           <NiveauStockBadge value={stock.niveauAlerte} />
-          <span className="text-gray-400">·</span>
+          <span className="text-gray-500">·</span>
           <span className="text-gray-600">Conso estimée : <b>{fmtNumber(stock.litresMois)} L/mois</b></span>
-          <span className="text-gray-400">·</span>
+          <span className="text-gray-500">·</span>
           <span className="text-gray-600">{fmtNumber(stock.coutMoisFCFA)} FCFA/mois</span>
         </div>
       )}
@@ -492,14 +493,13 @@ function TransmissionModal({ siteId, parentActuel, liaisonActuelle, onClose, onS
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-w-md">
         <h2 className="mb-4 text-lg font-bold text-gray-800">Rattachement de transmission</h2>
         {error && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Site amont</label>
-            <SearchSelect
+            <label id="champ-site-amont-label" htmlFor="champ-site-amont" className="mb-1 block text-sm font-medium text-gray-700">Site amont</label>
+            <SearchSelect id="champ-site-amont"
               value={parentId}
               onChange={setParentId}
               options={sites.filter((s) => s.id !== siteId).map((s) => ({ value: s.id, label: `${s.code} - ${s.nom}` }))}
@@ -509,8 +509,8 @@ function TransmissionModal({ siteId, parentActuel, liaisonActuelle, onClose, onS
           </div>
           {parentId && (
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Type de liaison vers l&apos;amont</label>
-              <Select value={liaison} onChange={(e) => setLiaison(e.target.value)}
+              <label id="champ-type-de-liaison-vers-label" htmlFor="champ-type-de-liaison-vers" className="mb-1 block text-sm font-medium text-gray-700">Type de liaison vers l&apos;amont</label>
+              <Select id="champ-type-de-liaison-vers" value={liaison} onChange={(e) => setLiaison(e.target.value)}
                 options={typesLiaison.map((t) => ({ value: t.code, label: `${t.code} - ${t.libelle}` }))}
                 placeholder="(non renseigné)" />
             </div>
@@ -520,8 +520,7 @@ function TransmissionModal({ siteId, parentActuel, liaisonActuelle, onClose, onS
           <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
           <Button type="button" loading={mutation.isPending} onClick={() => { setError(''); mutation.mutate(); }}>Enregistrer</Button>
         </div>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -549,7 +548,7 @@ function ConvertisseurCuve({ site }: {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-[rgb(var(--brand-tint))] px-3 py-2 text-sm text-[rgb(var(--brand))]">
       <span className="font-medium">Hauteur mesurée :</span>
-      <input value={hauteur} onChange={(e) => setHauteur(e.target.value)} inputMode="decimal"
+      <input aria-label="Hauteur mesurée, en cm" value={hauteur} onChange={(e) => setHauteur(e.target.value)} inputMode="decimal"
         className="w-20 rounded-md border border-[rgb(var(--brand)/0.2)] bg-white px-2 py-1 text-right text-sm" placeholder="cm" />
       <span>cm →</span>
       <b>{litres != null ? `${litres.toLocaleString('fr-FR')} L` : '…'}</b>

@@ -119,7 +119,7 @@ export default function RapportsPubliesPage() {
                     <p className="text-sm font-medium text-gray-800">
                       {r.lot.code} - {r.lot.nom}
                       {r.contrat === 'SOLAIRE' && (
-                        <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">SOLAIRE</span>
+                        <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700">SOLAIRE</span>
                       )}
                     </p>
                     <p className="text-xs text-gray-500">

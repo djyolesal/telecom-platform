@@ -57,7 +57,7 @@ export function parametresFiltres(filtres: FiltreActif[], dans: URLSearchParams)
 }
 
 const champSaisie =
-  'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[rgb(var(--brand-light))]';
+  'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]';
 
 /**
  * Filtres de la console base de données : une colonne, un opérateur, une valeur.
@@ -123,7 +123,7 @@ export function FiltresAvances({
         );
       }
       return (
-        <select value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie}>
+        <select aria-label="Valeur du filtre" value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie}>
           <option value="">Choisir…</option>
           {valeurs.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
@@ -131,7 +131,7 @@ export function FiltresAvances({
     }
     if (champ.type === 'Boolean') {
       return (
-        <select value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie}>
+        <select aria-label="Valeur du filtre" value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie}>
           <option value="">Choisir…</option>
           <option value="true">Oui</option>
           <option value="false">Non</option>
@@ -147,10 +147,10 @@ export function FiltresAvances({
       );
     }
     if (champ.type === 'DateTime') {
-      return <input type="date" value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie} />;
+      return <input aria-label="Valeur du filtre" type="date" value={valeur} onChange={(e) => setValeur(e.target.value)} className={champSaisie} />;
     }
     return (
-      <input value={valeur} onChange={(e) => setValeur(e.target.value)}
+      <input aria-label="Valeur du filtre" value={valeur} onChange={(e) => setValeur(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') ajouter(); }}
         inputMode={NUMERIQUES.has(champ.type) ? 'decimal' : undefined}
         placeholder={NUMERIQUES.has(champ.type) ? 'Nombre' : 'Valeur'} className={`${champSaisie} w-56`} />
@@ -164,7 +164,7 @@ export function FiltresAvances({
           <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--brand-light)/0.3)] bg-[rgb(var(--brand-light)/0.06)] py-1 pl-3 pr-1.5 text-xs text-gray-700">
             {etiquette(f, meta.champs.find((c) => c.nom === f.champ))}
             <button type="button" onClick={() => onChange(filtres.filter((x) => x.id !== f.id))}
-              className="rounded-full p-0.5 text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Retirer ce filtre">
+              className="rounded-full p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-700" title="Retirer ce filtre">
               <X size={12} />
             </button>
           </span>
@@ -184,13 +184,13 @@ export function FiltresAvances({
 
       {ouvert && (
         <div className="mt-2 flex flex-wrap items-start gap-2 rounded-xl border border-gray-100 bg-white p-3">
-          <Filter size={15} className="mt-2.5 text-gray-400" />
-          <select value={nomChamp} onChange={(e) => choisirChamp(e.target.value)} className={champSaisie} autoFocus>
+          <Filter size={15} className="mt-2.5 text-gray-500" />
+          <select aria-label="Colonne à filtrer" value={nomChamp} onChange={(e) => choisirChamp(e.target.value)} className={champSaisie} autoFocus>
             <option value="">Colonne…</option>
             {champs.map((c) => <option key={c.nom} value={c.nom}>{c.nom}</option>)}
           </select>
           {champ && (
-            <select value={op} onChange={(e) => { setOp(e.target.value as Operateur); setValeur(''); setLibelle(undefined); setValeursIn([]); }} className={champSaisie}>
+            <select aria-label="Condition" value={op} onChange={(e) => { setOp(e.target.value as Operateur); setValeur(''); setLibelle(undefined); setValeursIn([]); }} className={champSaisie}>
               {operateurs.map((o) => <option key={o} value={o}>{libelleOp(o, champ)}</option>)}
             </select>
           )}

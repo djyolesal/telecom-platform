@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { startOfMonth, endOfMonth, subMonths, addMonths, format } from 'date-fns';
+import { startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
+import { moisCourt } from '../utils/mois';
 import { prisma } from '../config/database';
 import { SITES_AVEC_CARBURANT, SITES_SANS_CARBURANT } from '../utils/perimetreCarburant';
 import { auditLog } from '../services/audit.service';
@@ -77,11 +78,11 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
     });
     const consoMap = new Map<string, { ge: number; ceet: number }>();
     for (let i = 5; i >= 0; i--) {
-      const key = format(subMonths(new Date(), i), 'MMM yy');
+      const key = moisCourt(subMonths(new Date(), i));
       consoMap.set(key, { ge: 0, ceet: 0 });
     }
     releves.forEach((r) => {
-      const key = format(r.dateReleve, 'MMM yy');
+      const key = moisCourt(r.dateReleve);
       const bucket = consoMap.get(key);
       if (bucket && r.consommationKwh != null) {
         if (r.source === 'GE') bucket.ge += Number(r.consommationKwh);
@@ -895,7 +896,7 @@ export async function getDashboardDirection(req: Request, res: Response, next: N
 
     // ── Coûts énergie (gasoil vs CEET) + série mensuelle ──
     const moisKeys: string[] = [];
-    for (let i = mois - 1; i >= 0; i--) moisKeys.push(format(subMonths(new Date(), i), 'MMM yy'));
+    for (let i = mois - 1; i >= 0; i--) moisKeys.push(moisCourt(subMonths(new Date(), i)));
     const serie = new Map(moisKeys.map((k) => [k, { mois: k, coutGasoil: 0, coutCeet: 0, gasoilLitres: 0 }]));
     let coutGasoil = 0, coutCeet = 0, gasoilLitres = 0;
     // Empreinte carbone dérivée des mêmes relevés (scope 1 GE, scope 2 réseau, solaire évité).
@@ -908,7 +909,7 @@ export async function getDashboardDirection(req: Request, res: Response, next: N
       const cout = r.coutEstime != null ? Number(r.coutEstime) : 0;
       const litres = r.gasoilConsommeLitres != null ? Number(r.gasoilConsommeLitres) : 0;
       const kwh = r.consommationKwh != null ? Number(r.consommationKwh) : 0;
-      const key = format(r.dateReleve, 'MMM yy');
+      const key = moisCourt(r.dateReleve);
       const bucket = serie.get(key);
       if (r.source === 'GE') { coutGasoil += cout; gasoilLitres += litres; co2GeKg += co2GasoilKg(litres, cf); if (bucket) { bucket.coutGasoil += cout; bucket.gasoilLitres += litres; } }
       else if (r.source === 'CEET') { coutCeet += cout; co2CeetKg += co2ReseauKg(kwh, cf); if (bucket) bucket.coutCeet += cout; }

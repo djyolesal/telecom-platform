@@ -110,7 +110,7 @@ export default function ConformiteArcepPage() {
     },
     {
       key: 'pireJourMinutes', header: 'Plus longue coupure continue', align: 'right',
-      render: (l) => (vue(l).pireJour ? <span className="text-gray-700">{fmtMin(vue(l).pireJourMinutes)} <span className="text-xs text-gray-400">({vue(l).pireJour})</span></span> : '-'),
+      render: (l) => (vue(l).pireJour ? <span className="text-gray-700">{fmtMin(vue(l).pireJourMinutes)} <span className="text-xs text-gray-500">({vue(l).pireJour})</span></span> : '-'),
     },
     { key: 'totalMinutes', header: 'Cumul du mois', align: 'right', render: (l) => <span className="text-gray-500">{vue(l).totalMinutes ? fmtMin(vue(l).totalMinutes) : '-'}</span> },
     {
@@ -122,7 +122,7 @@ export default function ConformiteArcepPage() {
             : <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700"><ShieldAlert size={12} /> Non conforme</span>}
           {/* Conforme sur le papier, exposé en audit : la nuance décide de l'action. */}
           {!inclureNonAdoptees && l.ecartVerdict && (
-            <span className="text-[10px] font-medium text-amber-700" title="Deviendrait non conforme si les détections automatiques non prises en charge étaient comptées">
+            <span className="text-xs font-medium text-amber-700" title="Deviendrait non conforme si les détections automatiques non prises en charge étaient comptées">
               exposé en audit
             </span>
           )}
@@ -155,7 +155,7 @@ export default function ConformiteArcepPage() {
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="w-56">
-          <Select value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS_OPTIONS} />
+          <Select aria-label="Mois" value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS_OPTIONS} />
         </div>
         {optionsZones.length > 0 && (
           <div className="w-44">
@@ -171,7 +171,7 @@ export default function ConformiteArcepPage() {
           <input type="checkbox" checked={inclureNonAdoptees} onChange={(e) => setInclureNonAdoptees(e.target.checked)} />
           Inclure les détections non adoptées
           {data.detectionsNonAdoptees > 0 && (
-            <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">{data.detectionsNonAdoptees}</span>
+            <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">{data.detectionsNonAdoptees}</span>
           )}
         </label>
       </div>
@@ -182,7 +182,7 @@ export default function ConformiteArcepPage() {
         <DataTable columns={columns} data={lignes} />
       )}
 
-      <p className="mt-4 max-w-3xl text-xs text-gray-400">
+      <p className="mt-4 max-w-3xl text-xs text-gray-500">
         DR1 : nombre de fois qu&apos;une même station est restée indisponible au moins une heure <b>au cours du mois</b> (seuil ≤ 2 par mois).
         DR2 : plus longue indisponibilité <b>continue</b> d&apos;une même station au cours d&apos;une journée (seuil ≤ 3 h) -
         <b> pas de cumul d&apos;épisodes</b> : deux coupures distinctes de 2 h dans la journée ne font pas 4 h. Le cumul du mois

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { L_STATUT_BC, L_STATUT_BL } from '@/lib/constants';
 import { useParams, useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const TOL = 0.5;
@@ -170,11 +172,10 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau bon de livraison</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         <p className="text-xs text-gray-500 mb-3">Renseignez le chargement et joignez les PDF. Le plan de livraison sera défini par le manager.</p>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
@@ -188,17 +189,17 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
           <div className="rounded-lg border border-dashed border-[rgb(var(--brand)/0.4)] bg-[rgb(var(--brand-tint)/0.5)] p-3">
             <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--brand))]">
-              PDF du bon de livraison <span className="text-red-500">*</span>
+              PDF du bon de livraison <span className="text-red-600">*</span>
               <span className="font-normal text-gray-500"> - pré-remplit le formulaire (un lot de plusieurs BL est accepté)</span>
             </p>
-            <p className="mb-1.5 text-[11px] text-gray-500">
+            <p className="mb-1.5 text-xs text-gray-500">
               Ce PDF est la pièce du chargement : il est obligatoire et reste joint au bon de livraison.
             </p>
             <div className="flex items-center gap-3">
-              <input type="file" accept="application/pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) analyserBl(f); }} className="text-xs" />
+              <input aria-label="PDF ou photo du bordereau à analyser" type="file" accept="application/pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) analyserBl(f); }} className="text-xs" />
               {analysing && <span className="text-xs text-gray-500">Analyse en cours…</span>}
               {!analysing && extraits.length > 0 && <span className="text-xs font-medium text-emerald-700">{extraits.length} BL reconnu(s) ✓ - vérifiez, et saisissez la date de chargement</span>}
-              {!analysing && !blPdfPath && <span className="text-xs text-amber-600">requis</span>}
+              {!analysing && !blPdfPath && <span className="text-xs text-amber-700">requis</span>}
             </div>
             {extraits.length > 1 && (
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -246,10 +247,10 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
               L'API le refuse sans, on le signale donc avant l'envoi. */}
           <Field label="PDF du bordereau de chargement" required>
             <div className="flex items-center gap-2 text-xs">
-              <input type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) doUpload(f, 'bordereau'); }} />
-              {uploading === 'bordereau' && <span className="text-gray-400">Envoi…</span>}
-              {bordereauPdfPath && uploading !== 'bordereau' && <span className="text-green-600">✓ joint</span>}
-              {!bordereauPdfPath && uploading !== 'bordereau' && <span className="text-amber-600">requis</span>}
+              <input aria-label="PDF du bordereau de chargement" type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) doUpload(f, 'bordereau'); }} />
+              {uploading === 'bordereau' && <span className="text-gray-500">Envoi…</span>}
+              {bordereauPdfPath && uploading !== 'bordereau' && <span className="text-green-700">✓ joint</span>}
+              {!bordereauPdfPath && uploading !== 'bordereau' && <span className="text-amber-700">requis</span>}
             </div>
           </Field>
 
@@ -262,8 +263,7 @@ function CreateBLModal({ bc, onClose }: { bc: BC; onClose: () => void }) {
             </div>
           )}
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -326,7 +326,7 @@ export default function BonCommandeDetailPage() {
       {data.bcPdfPath && (
         <a href={data.bcPdfUrl ?? undefined} target="_blank" rel="noopener noreferrer"
           className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-          <FileText size={15} className="text-red-500" /> PDF de la commande
+          <FileText size={15} className="text-red-600" /> PDF de la commande
         </a>
       )}
 
@@ -351,10 +351,10 @@ export default function BonCommandeDetailPage() {
                 <td className="text-right">{fmtNumber(v.prevu)}</td>
                 <td className="text-right">{fmtNumber(v.charge)}</td>
                 <td className="text-right">{fmtNumber(v.livre)}</td>
-                <td className={`text-right ${v.enCours > TOL ? 'text-amber-600' : 'text-gray-400'}`}>
+                <td className={`text-right ${v.enCours > TOL ? 'text-amber-700' : 'text-gray-500'}`}>
                   {v.enCours > TOL ? fmtNumber(v.enCours) : '-'}
                 </td>
-                <td className={`text-right font-medium ${v.depassement ? 'text-red-600' : v.ecart < -TOL ? 'text-amber-600' : 'text-green-600'}`}>
+                <td className={`text-right font-medium ${v.depassement ? 'text-red-600' : v.ecart < -TOL ? 'text-amber-700' : 'text-green-700'}`}>
                   {v.ecart > 0 ? '+' : ''}{fmtNumber(v.ecart)}
                 </td>
               </tr>
@@ -364,7 +364,7 @@ export default function BonCommandeDetailPage() {
               <td className="text-right">{fmtNumber(totalPrevu)}</td>
               <td className="text-right">{fmtNumber(totalCharge)}</td>
               <td className="text-right">{fmtNumber(totalLivre)}</td>
-              <td className={`text-right ${totalCharge - totalLivre > TOL ? 'text-amber-600' : 'text-gray-400'}`}>
+              <td className={`text-right ${totalCharge - totalLivre > TOL ? 'text-amber-700' : 'text-gray-500'}`}>
                 {totalCharge - totalLivre > TOL ? fmtNumber(totalCharge - totalLivre) : '-'}
               </td>
               <td className={`text-right ${totalCharge > totalPrevu + TOL ? 'text-red-600' : 'text-gray-700'}`}>{totalCharge - totalPrevu > 0 ? '+' : ''}{fmtNumber(totalCharge - totalPrevu)}</td>
@@ -377,7 +377,7 @@ export default function BonCommandeDetailPage() {
       <div className="bg-white rounded-xl border border-gray-100 p-5">
         <h3 className="font-semibold text-gray-700 text-sm mb-3">Bons de livraison ({data.bonsLivraison.length})</h3>
         {data.bonsLivraison.length === 0 ? (
-          <p className="text-sm text-gray-400">Aucun bon de livraison. Créez-en un pour exécuter les volumes du mois.</p>
+          <p className="text-sm text-gray-500">Aucun bon de livraison. Créez-en un pour exécuter les volumes du mois.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -394,7 +394,7 @@ export default function BonCommandeDetailPage() {
             <tbody>
               {data.bonsLivraison.map((bl) => (
                 <tr key={bl.id} className="border-b last:border-0 cursor-pointer hover:bg-gray-50" onClick={() => router.push(`/carburant/livraisons/${bl.id}?bc=${id}`)}>
-                  <td className="py-2 font-medium text-gray-800">{bl.numeroBL}{bl.isBrouillon && <Badge className="bg-amber-100 text-amber-700 ml-1.5">brouillon</Badge>}</td>
+                  <td className="py-2 font-medium text-gray-800"><Link href={`/carburant/livraisons/${bl.id}?bc=${id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{bl.numeroBL}</Link>{bl.isBrouillon && <Badge className="bg-amber-100 text-amber-700 ml-1.5">brouillon</Badge>}</td>
                   <td>{MOIS[bl.mois]}</td>
                   <td>{bl.immatriculation}</td>
                   <td className="text-right">{fmtNumber(Number(bl.volumeChargeLitres))}</td>

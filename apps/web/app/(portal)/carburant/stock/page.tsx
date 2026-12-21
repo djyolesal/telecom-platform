@@ -73,12 +73,12 @@ export default function StockCarburantPage() {
         ? (
           <span title={s.estime ? 'Dernier stock connu, moins la consommation écoulée depuis' : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
             {fmtNumber(Math.round(s.stockLitres))}
-            <span className="block whitespace-nowrap text-[11px] text-gray-400">
+            <span className="block whitespace-nowrap text-xs text-gray-500">
               {s.estime ? `connu : ${fmtNumber(s.stockConnu)}` : 'dernier connu, non estimé'}
             </span>
           </span>
         )
-        : <span className="text-gray-300" title="Aucun relevé de cuve sur ce site : le stock est inconnu, pas nul.">-</span>,
+        : <span className="text-gray-500" title="Aucun relevé de cuve sur ce site : le stock est inconnu, pas nul.">-</span>,
     },
     {
       // LA FRAÎCHEUR FAIT PARTIE DU CHIFFRE. Un niveau relevé il y a six mois
@@ -86,11 +86,11 @@ export default function StockCarburantPage() {
       // et c'est pourtant sur lui que reposent l'autonomie et l'alerte.
       key: 'dateStock', header: 'Connu le', align: 'right',
       render: (s) => !s.dateStock
-        ? <span className="text-gray-300">-</span>
+        ? <span className="text-gray-500">-</span>
         : (
           <span className={`whitespace-nowrap text-xs ${s.perimee ? 'font-semibold text-amber-700' : 'text-gray-500'}`}
             title={s.perimee ? 'Mesure trop ancienne : l’estimation est à vérifier sur place.' : undefined}>
-            {fmtDate(s.dateStock)}{s.ageJours != null && <span className="ml-1 text-gray-400">({s.ageJours} j)</span>}
+            {fmtDate(s.dateStock)}{s.ageJours != null && <span className="ml-1 text-gray-500">({s.ageJours} j)</span>}
           </span>
         ),
     },
@@ -107,12 +107,12 @@ export default function StockCarburantPage() {
       render: (s) => s.saisiesSignalees
         ? (
           <Link href={`/supervision/anomalies?site_id=${s.siteId}`}
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-200"
+            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
             title={`${s.saisiesSignalees.nb} saisie(s) à vérifier sur ce site : le stock affiché en découle.`}>
             <AlertTriangle size={11} /> {s.saisiesSignalees.nb}
           </Link>
         )
-        : <span className="text-gray-300">-</span>,
+        : <span className="text-gray-500">-</span>,
     },
   ];
 

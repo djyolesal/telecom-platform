@@ -74,7 +74,7 @@ export function ImportBareme({
           </label>
         ))}
       </div>
-      <Textarea
+      <Textarea aria-label="Barème à coller"
         value={texte}
         onChange={(e) => setTexte(e.target.value)}
         rows={8}

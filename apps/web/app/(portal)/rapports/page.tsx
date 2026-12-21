@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -31,6 +32,7 @@ const RAPPORTS: Array<{
 ];
 
 export default function RapportsHubPage() {
+  useTitrePage('Rapports');
   const { data: session } = useSession();
   const role = (session?.user as { role?: string })?.role ?? '';
   // Même requête (et même cache) que le layout : non-null = compte prestataire.
@@ -60,7 +62,7 @@ export default function RapportsHubPage() {
                   <Icon size={20} className="text-white" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800 text-sm flex items-center gap-1">{r.title} <FileText size={12} className="text-gray-300" /></h3>
+                  <h3 className="font-semibold text-gray-800 text-sm flex items-center gap-1">{r.title} <FileText size={12} className="text-gray-500" /></h3>
                   <p className="text-xs text-gray-500 mt-1">{r.desc}</p>
                 </div>
               </div>

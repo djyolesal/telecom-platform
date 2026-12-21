@@ -9,6 +9,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SelecteurRelation } from './SelecteurRelation';
 import { ChampMeta, Ligne, Relations, TableMeta, versFormulaire } from './types';
+import { Modale } from '@/components/shared/Modale';
 
 /**
  * Formulaire de création / modification d'un enregistrement, entièrement
@@ -145,19 +146,18 @@ export function EnregistrementModal({
   const pleineLargeur = (c: ChampMeta) => c.type === 'Json' || (c.kind === 'scalar' && c.type === 'String' && c.longueurMax == null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-h-[90vh] max-w-3xl overflow-auto">
         <div className="mb-4 flex items-start justify-between">
           <div>
             <h2 className="text-lg font-bold text-gray-800">
               {modification ? `Modifier - ${meta.libelle}` : `Nouvel enregistrement - ${meta.libelle}`}
             </h2>
-            <p className="mt-0.5 font-mono text-xs text-gray-400">
+            <p className="mt-0.5 font-mono text-xs text-gray-500">
               {meta.table}
               {modification && ` · ${String(ligne![meta.idChamp])}`}
             </p>
           </div>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </div>
 
         {erreur && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}
@@ -175,7 +175,7 @@ export function EnregistrementModal({
             >
               {rendreChamp(c)}
               {(c.aide || c.unique) && (
-                <p className="mt-1 text-[11px] text-gray-400">
+                <p className="mt-1 text-xs text-gray-500">
                   {c.unique && <span className="mr-1 font-medium text-gray-500">unique ·</span>}
                   {c.aide}
                 </p>
@@ -184,7 +184,7 @@ export function EnregistrementModal({
           ))}
 
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-gray-100 pt-4 sm:col-span-2">
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-500">
               {modification
                 ? `${modifies.length} champ(s) modifié(s) - journalisé dans l'audit`
                 : 'Les champs laissés vides prennent la valeur par défaut du schéma'}
@@ -197,7 +197,6 @@ export function EnregistrementModal({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }

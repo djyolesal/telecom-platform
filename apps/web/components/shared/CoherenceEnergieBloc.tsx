@@ -92,7 +92,7 @@ export function CoherenceEnergieBloc() {
                   {fiches.map((f) => (
                     <tr key={f.id} className="border-t border-gray-100">
                       {type === 'ROLE' && <td className="px-3 py-1.5"><input type="checkbox" aria-label={f.nom} checked={choisis.has(f.id)} onChange={(e) => basculer([f.id], e.target.checked)} /></td>}
-                      <td className="px-3 py-1.5 font-medium text-gray-800">{f.nom} <span className="font-normal text-gray-400">{f.region}</span></td>
+                      <td className="px-3 py-1.5 font-medium text-gray-800">{f.nom} <span className="font-normal text-gray-500">{f.region}</span></td>
                       <td className="px-3 py-1.5">{f.configuration}</td>
                       <td className="px-3 py-1.5 text-amber-700">{f.role}</td>
                       {type === 'ROLE' && <td className="px-3 py-1.5">{f.roleAttendu}</td>}

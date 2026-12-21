@@ -87,26 +87,26 @@ export default function MotifsCoupurePage() {
 
       <div className="rounded-xl border border-gray-100 bg-white">
         {motifs.length === 0 && (
-          <p className="p-6 text-sm text-gray-400">Aucune formulation - ajoutez celles que le NOC utilise le plus (elles apparaîtront en suggestion à la saisie).</p>
+          <p className="p-6 text-sm text-gray-500">Aucune formulation - ajoutez celles que le NOC utilise le plus (elles apparaîtront en suggestion à la saisie).</p>
         )}
         {motifs.map((m) => (
           <div key={m.id} className="flex items-center gap-2 border-b border-gray-50 px-4 py-2.5 last:border-0">
             {editId === m.id ? (
               <>
-                <div className="flex-1"><Input value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} maxLength={150} autoFocus /></div>
-                <button type="button" className="p-1 text-green-600" onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: editLibelle, actif: m.actif })}><Check size={16} /></button>
-                <button type="button" className="p-1 text-gray-400" onClick={() => setEditId(null)}><X size={16} /></button>
+                <div className="flex-1"><Input aria-label="Formulation du motif" value={editLibelle} onChange={(e) => setEditLibelle(e.target.value)} maxLength={150} autoFocus /></div>
+                <button aria-label="Enregistrer" type="button" className="p-1 text-green-700" onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: editLibelle, actif: m.actif })}><Check size={16} /></button>
+                <button aria-label="Annuler" type="button" className="p-1 text-gray-500" onClick={() => setEditId(null)}><X size={16} /></button>
               </>
             ) : (
               <>
-                <span className={`flex-1 text-sm ${m.actif ? 'text-gray-800' : 'text-gray-400 line-through'}`}>{m.libelle}</span>
-                <button type="button" title="Renommer" className="p-1 text-gray-400 hover:text-[rgb(var(--brand))]" onClick={() => { setEditId(m.id); setEditLibelle(m.libelle); }}><Pencil size={15} /></button>
+                <span className={`flex-1 text-sm ${m.actif ? 'text-gray-800' : 'text-gray-500 line-through'}`}>{m.libelle}</span>
+                <button type="button" title="Renommer" className="p-1 text-gray-500 hover:text-[rgb(var(--brand))]" onClick={() => { setEditId(m.id); setEditLibelle(m.libelle); }}><Pencil size={15} /></button>
                 <button type="button" title={m.actif ? 'Désactiver (ne sera plus suggérée)' : 'Réactiver'}
                   className={`rounded px-2 py-0.5 text-xs font-medium ${m.actif ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'}`}
                   onClick={() => save.mutate({ id: m.id, champ: m.champ, libelle: m.libelle, actif: !m.actif })}>
                   {m.actif ? 'Active' : 'Inactive'}
                 </button>
-                <button type="button" title="Supprimer (l'historique des coupures n'est pas touché)" className="p-1 text-gray-400 hover:text-red-600"
+                <button type="button" title="Supprimer (l'historique des coupures n'est pas touché)" className="p-1 text-gray-500 hover:text-red-600"
                   onClick={() => remove.mutate(m.id)}><Trash2 size={15} /></button>
               </>
             )}

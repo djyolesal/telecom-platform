@@ -116,12 +116,12 @@ export default function TachesPreventivesPage() {
             <div key={t.key} className="bg-white rounded-xl border border-gray-100 p-5">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <span className="text-xs font-mono text-gray-400">#{t.numero} · {t.key}</span>
-                  <p className="text-xs text-gray-400 mt-0.5">{t.cible}</p>
+                  <span className="text-xs font-mono text-gray-500">#{t.numero} · {t.key}</span>
+                  <p className="text-xs text-gray-500 mt-0.5">{t.cible}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {t.isOverridden && <Badge className="bg-amber-100 text-amber-700">Personnalisé</Badge>}
-                  {savedKey === t.key && !dirty && <span className="flex items-center gap-1 text-xs text-green-600"><CheckCircle2 size={13} /> Enregistré</span>}
+                  {savedKey === t.key && !dirty && <span className="flex items-center gap-1 text-xs text-green-700"><CheckCircle2 size={13} /> Enregistré</span>}
                 </div>
               </div>
 
@@ -141,7 +141,7 @@ export default function TachesPreventivesPage() {
                 </Field>
               </div>
               {t.isOverridden && (t.libelleDefaut !== e.libelle || t.frequenceDefaut !== e.frequence) && (
-                <p className="mt-1 text-xs text-gray-400">Contractuel : {t.libelleDefaut} · {FREQUENCE_OPTIONS.find((f) => f.value === t.frequenceDefaut)?.label}</p>
+                <p className="mt-1 text-xs text-gray-500">Contractuel : {t.libelleDefaut} · {FREQUENCE_OPTIONS.find((f) => f.value === t.frequenceDefaut)?.label}</p>
               )}
 
               {/* PRIX. Bloc séparé, avec son propre bouton : il s'enregistre sur son
@@ -172,11 +172,11 @@ export default function TachesPreventivesPage() {
                         {saisi.trim() === '' && t.cout != null ? 'Retirer le prix' : 'Enregistrer le prix'}
                       </Button>
                       {coutEnregistre === t.key && !sale && (
-                        <span className="flex items-center gap-1 pb-2 text-xs text-green-600"><CheckCircle2 size={13} /> Prix enregistré</span>
+                        <span className="flex items-center gap-1 pb-2 text-xs text-green-700"><CheckCircle2 size={13} /> Prix enregistré</span>
                       )}
                     </div>
                     {coutErreur?.key === t.key && <p className="mt-1 text-xs text-red-600">{coutErreur.message}</p>}
-                    <p className="mt-1.5 text-xs text-gray-400">
+                    <p className="mt-1.5 text-xs text-gray-500">
                       {t.cout == null
                         ? 'Tâche non tarifée : la facture mensuelle signalera un prix manquant. Laisser vide n\'est pas la même chose que 0 (prestation incluse).'
                         : 'Montant facturé pour une exécution de cette tâche sur un site. Il survit à « Restaurer le défaut ».'}
@@ -213,11 +213,11 @@ export default function TachesPreventivesPage() {
                         {saisi.trim() === '' && t.dureeMin != null ? 'Revenir à la durée globale' : 'Enregistrer la durée'}
                       </Button>
                       {dureeEnregistree === t.key && !sale && (
-                        <span className="flex items-center gap-1 pb-2 text-xs text-green-600"><CheckCircle2 size={13} /> Durée enregistrée</span>
+                        <span className="flex items-center gap-1 pb-2 text-xs text-green-700"><CheckCircle2 size={13} /> Durée enregistrée</span>
                       )}
                     </div>
                     {dureeErreur?.key === t.key && <p className="mt-1 text-xs text-red-600">{dureeErreur.message}</p>}
-                    <p className="mt-1.5 text-xs text-gray-400">
+                    <p className="mt-1.5 text-xs text-gray-500">
                       {t.dureeMin == null
                         ? `Vide : la durée globale s'applique (${t.dureeMinGlobale} min, Paramètres). Temps de travail sur site, pauses exclues.`
                         : `Le technicien ne peut pas clôturer avant ${t.dureeMin} min de travail sur site (pauses exclues). Appliquée à partir de l'application b52 ; les versions antérieures restent sur la durée globale.`}

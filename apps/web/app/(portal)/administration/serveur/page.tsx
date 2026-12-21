@@ -49,8 +49,8 @@ export default function ServeurPage() {
           {services.map((s) => (
             <div key={s.service} className="bg-white rounded-xl border border-gray-100 p-3 text-center">
               <p className="text-xs font-medium text-gray-700 capitalize">{s.service}</p>
-              <span className={`mt-1 inline-block rounded px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[s.status]}`}>{s.status}</span>
-              <p className="mt-1 text-[10px] text-gray-400">{s.latencyMs} ms</p>
+              <span className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[s.status]}`}>{s.status}</span>
+              <p className="mt-1 text-xs text-gray-500">{s.latencyMs} ms</p>
             </div>
           ))}
         </div>

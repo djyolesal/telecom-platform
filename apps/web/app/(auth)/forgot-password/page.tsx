@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
 
       {sent ? (
         <div className="text-center py-4">
-          <CheckCircle2 size={40} className="mx-auto text-green-500 mb-3" />
+          <CheckCircle2 size={40} className="mx-auto text-green-700 mb-3" />
           <h1 className="text-lg font-bold text-gray-800">Email envoyé</h1>
           <p className="text-sm text-gray-500 mt-2">
             Si un compte est associé à <b>{email}</b>, un lien de réinitialisation vient d&apos;être envoyé.
@@ -43,13 +43,13 @@ export default function ForgotPasswordPage() {
           <p className="text-sm text-gray-500 mb-6">Saisissez votre email pour recevoir un lien de réinitialisation.</p>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
+              <label id="champ-email-label" htmlFor="champ-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input id="champ-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
                 placeholder="vous@telecom.tg"
               />
             </div>

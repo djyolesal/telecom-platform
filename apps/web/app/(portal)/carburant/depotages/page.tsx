@@ -78,7 +78,7 @@ function DepotagesPageInner() {
       render: (d) => {
         if (d.ecartLivraisonLitres == null) return '-';
         const v = Number(d.ecartLivraisonLitres);
-        const color = Math.abs(v) < 1 ? 'text-emerald-600' : v < 0 ? 'text-red-600' : 'text-amber-600';
+        const color = Math.abs(v) < 1 ? 'text-emerald-700' : v < 0 ? 'text-red-600' : 'text-amber-700';
         return <span className={color}>{`${v > 0 ? '+' : ''}${fmtNumber(v)}`}</span>;
       },
     },
@@ -91,7 +91,7 @@ function DepotagesPageInner() {
         d.photoCount && d.photoCount > 0 ? (
           <span className="inline-flex items-center gap-1 text-gray-600"><Camera size={14} /> {d.photoCount}</span>
         ) : (
-          <span className="text-gray-300">-</span>
+          <span className="text-gray-500">-</span>
         ),
     },
     ...colonnesOptionnelles,
@@ -132,7 +132,7 @@ function DepotagesPageInner() {
         <EmptyState title="Aucun dépotage" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} maxHeight="65vh" onRowClick={(d) => router.push(`/carburant/${d.id}`)} />
+          <DataTable columns={columns} data={rows} maxHeight="65vh" rowHref={(d) => `/carburant/${d.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

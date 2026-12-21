@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { FormCard, Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { Button } from '@/components/shared/Button';
 import { TYPES_MAINTENANCE } from '@/lib/constants';
+import { Modale } from '@/components/shared/Modale';
 
 /**
  * Rapport mensuel d'activité : couverture co-signée, tâches dues non réalisées,
@@ -194,8 +195,7 @@ export default function RapportActiviteMensuelPage() {
       </FormCard>
 
       {ouvertEnvoi && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setOuvertEnvoi(false)}>
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <Modale onClose={() => setOuvertEnvoi(false)} className="max-w-lg">
             <h2 className="mb-1 text-lg font-bold text-gray-800">Envoyer le rapport</h2>
             <p className="mb-4 text-xs text-gray-500">
               Deux pièces jointes distinctes : le <b>rapport d’activité</b> du mois et la <b>fiche de validation</b> à
@@ -214,8 +214,7 @@ export default function RapportActiviteMensuelPage() {
               <Button type="button" variant="secondary" onClick={() => setOuvertEnvoi(false)}>Annuler</Button>
               <Button type="button" icon={Mail} loading={envoiEnCours} onClick={envoyer}>Envoyer</Button>
             </div>
-          </div>
-        </div>
+          </Modale>
       )}
     </div>
   );

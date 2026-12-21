@@ -28,12 +28,12 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function TimelineItem({ icon: Icon, label, date, done }: { icon: React.ElementType; label: string; date?: string | null; done: boolean }) {
   return (
     <div className="flex gap-3">
-      <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${done ? 'bg-[rgb(var(--accent))] text-white' : 'bg-gray-100 text-gray-400'}`}>
+      <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${done ? 'bg-[rgb(var(--accent))] text-white' : 'bg-gray-100 text-gray-500'}`}>
         <Icon size={15} />
       </div>
       <div>
         <p className="text-sm font-medium text-gray-700">{label}</p>
-        <p className="text-xs text-gray-400">{date ? fmtDateTime(date) : 'En attente'}</p>
+        <p className="text-xs text-gray-500">{date ? fmtDateTime(date) : 'En attente'}</p>
       </div>
     </div>
   );
@@ -147,7 +147,7 @@ export default function IncidentDetailPage() {
 
           {!resolu && (
             <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-5 flex items-start gap-3">
-              <Smartphone size={18} className="text-gray-400 mt-0.5 flex-shrink-0" />
+              <Smartphone size={18} className="text-gray-500 mt-0.5 flex-shrink-0" />
               <p className="text-sm text-gray-500">
                 Démarrage et clôture retirés du web : l&apos;intervention s&apos;exécute sur site via l&apos;application
                 mobile (vérification GPS et au moins 6 photos prises sur place avant clôture).

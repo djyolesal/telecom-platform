@@ -161,7 +161,7 @@ export default function ConsoleSqlPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0">
           <div className="rounded-xl border border-gray-100 bg-white p-3">
-            <textarea
+            <textarea aria-label="select "
               ref={editeur}
               value={sql}
               onChange={(e) => setSql(e.target.value)}
@@ -172,16 +172,16 @@ export default function ConsoleSqlPage() {
               }}
               spellCheck={false}
               rows={10}
-              className="w-full resize-y rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-[13px] leading-relaxed text-gray-800 outline-none focus:border-[rgb(var(--brand-light))] focus:bg-white"
+              className="w-full resize-y rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-[13px] leading-relaxed text-gray-800 focus:border-[rgb(var(--brand-light))] focus:bg-white"
               placeholder="select …"
             />
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button icon={Play} loading={executer.isPending} onClick={lancer} disabled={!sql.trim()}>Exécuter</Button>
-              <span className="text-xs text-gray-400">Ctrl / ⌘ + Entrée</span>
-              <select
+              <span className="text-xs text-gray-500">Ctrl / ⌘ + Entrée</span>
+              <select aria-label="Charger un exemple de requête"
                 value=""
                 onChange={(e) => { const ex = EXEMPLES[Number(e.target.value)]; if (ex) setSql(ex.sql); }}
-                className="ml-auto rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none"
+                className="ml-auto rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
               >
                 <option value="">Exemples…</option>
                 {EXEMPLES.map((ex, i) => <option key={ex.titre} value={i}>{ex.titre}</option>)}
@@ -225,7 +225,7 @@ export default function ConsoleSqlPage() {
                 )}
               </div>
               {r.nbLignes === 0 ? (
-                <p className="px-4 py-6 text-center text-sm text-gray-400">Aucune ligne.</p>
+                <p className="px-4 py-6 text-center text-sm text-gray-500">Aucune ligne.</p>
               ) : (
                 <div className="max-h-[60vh] overflow-auto">
                   <table className="min-w-full text-xs">
@@ -241,7 +241,7 @@ export default function ConsoleSqlPage() {
                         <tr key={i} className="odd:bg-white even:bg-gray-50/50 hover:bg-[rgb(var(--brand-light)/0.04)]">
                           {l.map((v, j) => (
                             <td key={j} className="max-w-[320px] truncate border-b border-gray-50 px-3 py-1.5 font-mono text-gray-700" title={v == null ? 'NULL' : String(v)}>
-                              {v == null ? <span className="italic text-gray-300">NULL</span> : String(v)}
+                              {v == null ? <span className="italic text-gray-500">NULL</span> : String(v)}
                             </td>
                           ))}
                         </tr>
@@ -258,23 +258,23 @@ export default function ConsoleSqlPage() {
         <aside className="rounded-xl border border-gray-100 bg-white p-3 xl:max-h-[calc(100vh-14rem)] xl:overflow-y-auto">
           <p className="mb-2 text-xs font-semibold text-gray-600">Tables et colonnes</p>
           <div className="relative mb-2">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Table ou colonne…"
-              className="w-full rounded-lg border border-gray-200 py-1.5 pl-8 pr-2 text-xs outline-none focus:border-[rgb(var(--brand-light))]" />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input aria-label="Table ou colonne" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Table ou colonne…"
+              className="w-full rounded-lg border border-gray-200 py-1.5 pl-8 pr-2 text-xs focus:border-[rgb(var(--brand-light))]" />
           </div>
-          <p className="mb-2 text-[11px] text-gray-400">Clic sur un nom : il s&apos;insère au curseur.</p>
+          <p className="mb-2 text-xs text-gray-500">Clic sur un nom : il s&apos;insère au curseur.</p>
           {tables.map(([table, cols]) => {
             const ouverte = ouvertes.has(table) || !!recherche.trim();
             return (
               <div key={table} className="mb-0.5">
                 <div className="flex items-center gap-1">
-                  <button type="button" className="p-0.5 text-gray-400"
+                  <button type="button" aria-expanded={ouverte} aria-label={`Colonnes de ${table}`} className="p-0.5 text-gray-500"
                     onClick={() => setOuvertes((o) => { const n = new Set(o); if (n.has(table)) n.delete(table); else n.add(table); return n; })}>
                     {ouverte ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </button>
                   <button type="button" onClick={() => inserer(table)}
                     className="flex min-w-0 items-center gap-1.5 truncate rounded px-1 py-0.5 font-mono text-xs text-gray-800 hover:bg-gray-100">
-                    <Table2 size={12} className="shrink-0 text-gray-400" /> {table}
+                    <Table2 size={12} className="shrink-0 text-gray-500" /> {table}
                   </button>
                 </div>
                 {ouverte && (
@@ -282,8 +282,8 @@ export default function ConsoleSqlPage() {
                     {cols.map((c) => (
                       <button key={c.colonne} type="button" onClick={() => inserer(c.colonne)}
                         className="flex w-full items-baseline justify-between gap-2 rounded px-1 py-0.5 text-left hover:bg-gray-100">
-                        <span className="truncate font-mono text-[11px] text-gray-700">{c.colonne}</span>
-                        <span className="shrink-0 text-[10px] text-gray-400">{c.type}</span>
+                        <span className="truncate font-mono text-xs text-gray-700">{c.colonne}</span>
+                        <span className="shrink-0 text-xs text-gray-500">{c.type}</span>
                       </button>
                     ))}
                   </div>

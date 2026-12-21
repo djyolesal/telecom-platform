@@ -93,15 +93,15 @@ export function VuesEnregistrees({ etat, vueId, onOuvrir }: {
             <>
               <button type="button" disabled={modifier.isPending} aria-pressed={v.partagee}
                 title={v.partagee ? 'Ne plus partager' : "Partager avec l'équipe"} aria-label={`${v.partagee ? 'Ne plus partager' : 'Partager'} la vue ${v.nom}`}
-                className={cn('rounded p-1.5 hover:bg-white', v.partagee ? 'text-[rgb(var(--brand))]' : 'text-gray-400')}
+                className={cn('rounded p-1.5 hover:bg-white', v.partagee ? 'text-[rgb(var(--brand))]' : 'text-gray-500')}
                 onClick={() => {
                   // Retirer le partage de la vue d'un AUTRE la fait disparaître de cet écran.
                   if (v.partagee && !confirm(v.mienne ? `Ne plus partager « ${v.nom} » ? Vos collègues ne la verront plus.` : `Ne plus partager « ${v.nom} » ? Seul son auteur (${v.auteur}) la verra encore.`)) return;
                   modifier.mutate({ id: v.id, partagee: !v.partagee });
                 }}><Users size={15} /></button>
-              <button type="button" title="Renommer" aria-label={`Renommer la vue ${v.nom}`} className="rounded p-1.5 text-gray-400 hover:bg-white hover:text-gray-700"
+              <button type="button" title="Renommer" aria-label={`Renommer la vue ${v.nom}`} className="rounded p-1.5 text-gray-500 hover:bg-white hover:text-gray-700"
                 onClick={() => setRenomme({ id: v.id, nom: v.nom })}><Pencil size={15} /></button>
-              <button type="button" title="Supprimer" aria-label={`Supprimer la vue ${v.nom}`} disabled={supprimer.isPending} className="rounded p-1.5 text-gray-400 hover:bg-white hover:text-red-600"
+              <button type="button" title="Supprimer" aria-label={`Supprimer la vue ${v.nom}`} disabled={supprimer.isPending} className="rounded p-1.5 text-gray-500 hover:bg-white hover:text-red-600"
                 onClick={() => { if (confirm(`Supprimer la vue « ${v.nom} » ?${v.partagee ? " Elle est partagée : toute l'équipe la perdra." : ''}`)) supprimer.mutate(v); }}><Trash2 size={15} /></button>
             </>
           )}

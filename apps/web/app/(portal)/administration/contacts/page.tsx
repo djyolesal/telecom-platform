@@ -159,7 +159,7 @@ export default function ContactsPage() {
             </div>
           </div>
           {(journal?.data ?? []).length === 0 ? (
-            <p className="py-4 text-center text-sm text-gray-400">Aucun SMS pour l&apos;instant.</p>
+            <p className="py-4 text-center text-sm text-gray-500">Aucun SMS pour l&apos;instant.</p>
           ) : (
             <div className="max-h-72 overflow-y-auto">
               {(journal!.data as SmsLog[]).map((l) => (
@@ -167,7 +167,7 @@ export default function ContactsPage() {
                   <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 font-medium ${l.statut === 'ENVOYE' ? 'bg-green-100 text-green-700' : l.statut === 'SIMULE' ? 'bg-gray-100 text-gray-600' : 'bg-red-100 text-red-700'}`}>{l.statut}</span>
                   <span className="w-28 shrink-0 tabular-nums text-gray-500">{l.telephone}</span>
                   <span className="flex-1 text-gray-700">{l.message}{l.erreur ? <span className="text-red-600"> - {l.erreur}</span> : null}</span>
-                  <span className="shrink-0 text-gray-400">{fmtDateTime(l.createdAt)}</span>
+                  <span className="shrink-0 text-gray-500">{fmtDateTime(l.createdAt)}</span>
                 </div>
               ))}
             </div>
@@ -177,10 +177,10 @@ export default function ContactsPage() {
 
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher (nom, prénom, téléphone)" className="pl-9" />
         </div>
-        <Select value={societe} onChange={(e) => setSociete(e.target.value)} className="sm:w-64"
+        <Select aria-label="Société" value={societe} onChange={(e) => setSociete(e.target.value)} className="sm:w-64"
           options={[{ value: '', label: 'Toutes les sociétés' }, ...societes.map((s) => ({ value: s, label: s }))]} />
       </div>
 
@@ -226,7 +226,7 @@ export default function ContactsPage() {
               {contacts.map((c) => (
                 <tr key={c.id} className={`border-b border-gray-50 last:border-0 ${c.actif ? '' : 'opacity-50'}`}>
                   <td className="py-2.5 pl-5 pr-1">
-                    <input type="checkbox" checked={selection.has(c.id)}
+                    <input type="checkbox" aria-label={`Sélectionner ${c.prenom} ${c.nom}`} checked={selection.has(c.id)}
                       onChange={(e) => setSelection((prev) => {
                         const next = new Set(prev);
                         if (e.target.checked) next.add(c.id); else next.delete(c.id);
@@ -235,7 +235,7 @@ export default function ContactsPage() {
                   </td>
                   <td className="py-2.5 pr-3">
                     <p className="font-medium text-gray-800">{c.nom} {c.prenom}</p>
-                    {c.email && <p className="text-xs text-gray-400">{c.email}</p>}
+                    {c.email && <p className="text-xs text-gray-500">{c.email}</p>}
                   </td>
                   <td className="px-3 py-2.5 text-gray-600">{c.societe}</td>
                   <td className="px-3 py-2.5 tabular-nums text-gray-600">{c.telephone}</td>
@@ -264,9 +264,9 @@ export default function ContactsPage() {
                     </button>
                   </td>
                   <td className="px-3 py-2.5 pr-5 text-right">
-                    <button type="button" className="rounded p-1.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600" title="Modifier"
+                    <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-gray-50 hover:text-gray-700" title="Modifier"
                       onClick={() => { setEdit(c); setCreation(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Pencil size={15} /></button>
-                    <button type="button" className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Supprimer"
+                    <button type="button" className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600" title="Supprimer"
                       onClick={() => { if (confirm(`Supprimer ${c.nom} ${c.prenom} du carnet ?`)) remove.mutate(c.id); }}><Trash2 size={15} /></button>
                   </td>
                 </tr>
@@ -275,7 +275,7 @@ export default function ContactsPage() {
           </table>
         </div>
       )}
-      <p className="mt-3 text-xs text-gray-400">
+      <p className="mt-3 text-xs text-gray-500">
         {contacts.length} contact(s) · « Sa société » : le contact ne reçoit que les actions des techniciens de sa propre société (les internes pour un contact interne).
       </p>
     </div>
@@ -318,7 +318,7 @@ function SmsForm({ selection, contacts, onClose, onSent }: {
       onSubmit={(e) => { e.preventDefault(); if (!envoi.isPending && !resultat) envoi.mutate(); }}>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700">Envoyer un SMS</p>
-        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+        <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
       </div>
 
       {resultat ? (
@@ -358,7 +358,7 @@ function SmsForm({ selection, contacts, onClose, onSent }: {
           </div>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
           <div className="mt-3 flex items-center justify-end gap-3">
-            <span className="text-xs text-gray-400">{nbDestinataires} destinataire(s) · 100 max</span>
+            <span className="text-xs text-gray-500">{nbDestinataires} destinataire(s) · 100 max</span>
             <Button type="submit" icon={Send} loading={envoi.isPending}
               disabled={!message.trim() || nbDestinataires === 0 || nbDestinataires > 100}>
               Envoyer
@@ -417,7 +417,7 @@ function CoherenceBloc({ rows }: { rows: Coherence[] }) {
               <p className="text-sm font-medium text-gray-800">
                 {r.userNom} <span className="text-xs text-gray-500">(compte {r.userRole.toLowerCase()})</span>
                 {' '}↔ fiche « {r.contactNom} » · {r.contactSociete}
-                <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">{CRITERE[r.critere]}</span>
+                <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">{CRITERE[r.critere]}</span>
               </p>
               <div className="mt-2 space-y-1.5">
                 {r.ecarts.map((e) => (
@@ -456,7 +456,7 @@ function CoherenceBloc({ rows }: { rows: Coherence[] }) {
 
 function Chip({ children, off, accent }: { children: React.ReactNode; off?: boolean; accent?: boolean }) {
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${off ? 'bg-red-50 text-red-600' : accent ? 'bg-[rgb(var(--brand)/0.1)] text-[rgb(var(--brand))]' : 'bg-gray-100 text-gray-600'}`}>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${off ? 'bg-red-50 text-red-700' : accent ? 'bg-[rgb(var(--brand)/0.1)] text-[rgb(var(--brand))]' : 'bg-gray-100 text-gray-600'}`}>
       {children}
     </span>
   );
@@ -489,7 +489,7 @@ function ContactForm({ initial, societes, nomsPrestataires, loading, onCancel, o
       onSubmit={(e) => { e.preventDefault(); onSubmit(f); }}>
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-gray-700">{'id' in initial ? 'Modifier le contact' : 'Nouveau contact'}</p>
-        <button type="button" onClick={onCancel} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+        <button aria-label="Fermer" type="button" onClick={onCancel} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Nom"><Input value={f.nom} onChange={(e) => set({ nom: e.target.value })} required /></Field>

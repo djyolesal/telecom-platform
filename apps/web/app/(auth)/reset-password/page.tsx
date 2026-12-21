@@ -39,7 +39,7 @@ function ResetForm() {
   if (!token) {
     return (
       <div className="text-center py-4">
-        <AlertCircle size={40} className="mx-auto text-red-400 mb-3" />
+        <AlertCircle size={40} className="mx-auto text-red-600 mb-3" />
         <h1 className="text-lg font-bold text-gray-800">Lien invalide</h1>
         <p className="text-sm text-gray-500 mt-2">Ce lien de réinitialisation est incomplet.</p>
         <Link href="/forgot-password" className="mt-4 inline-block text-sm text-[rgb(var(--brand-light))] hover:underline">Redemander un lien</Link>
@@ -50,7 +50,7 @@ function ResetForm() {
   if (done) {
     return (
       <div className="text-center py-4">
-        <CheckCircle2 size={40} className="mx-auto text-green-500 mb-3" />
+        <CheckCircle2 size={40} className="mx-auto text-green-700 mb-3" />
         <h1 className="text-lg font-bold text-gray-800">Mot de passe réinitialisé</h1>
         <p className="text-sm text-gray-500 mt-2">Vous allez être redirigé vers la connexion…</p>
       </div>
@@ -73,24 +73,24 @@ function ResetForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nouveau mot de passe</label>
-          <input
+          <label id="champ-nouveau-mot-de-passe-label" htmlFor="champ-nouveau-mot-de-passe" className="block text-sm font-medium text-gray-700 mb-1">Nouveau mot de passe</label>
+          <input id="champ-nouveau-mot-de-passe"
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
             placeholder="••••••••"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Confirmer</label>
-          <input
+          <label id="champ-confirmer-label" htmlFor="champ-confirmer" className="block text-sm font-medium text-gray-700 mb-1">Confirmer</label>
+          <input id="champ-confirmer"
             type="password"
             required
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
             placeholder="••••••••"
           />
         </div>
@@ -110,7 +110,7 @@ function ResetForm() {
 export default function ResetPasswordPage() {
   return (
     <div className="bg-white rounded-2xl shadow-2xl p-8">
-      <Suspense fallback={<div className="py-8 text-center text-sm text-gray-400">Chargement…</div>}>
+      <Suspense fallback={<div className="py-8 text-center text-sm text-gray-500">Chargement…</div>}>
         <ResetForm />
       </Suspense>
     </div>

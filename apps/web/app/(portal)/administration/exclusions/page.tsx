@@ -14,6 +14,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { fmtDate } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface Exclusion {
   id: string;
@@ -82,11 +83,10 @@ function DeclarerModal({ taches, typesSite, onClose }: {
   const bascule = (k: string) => setCles((c) => c.includes(k) ? c.filter((x) => x !== k) : [...c, k]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">Déclarer une exclusion contractuelle</h2>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </div>
         {erreur && <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erreur}</div>}
 
@@ -118,7 +118,7 @@ function DeclarerModal({ taches, typesSite, onClose }: {
                 return (
                   <span key={id} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs">
                     {s ? s.code : id.slice(0, 8)}
-                    <button type="button" onClick={() => setSiteIds((l) => l.filter((x) => x !== id))}><X size={11} /></button>
+                    <button aria-label={`Retirer ${s ? s.code : 'ce site'}`} type="button" onClick={() => setSiteIds((l) => l.filter((x) => x !== id))}><X size={11} /></button>
                   </span>
                 );
               })}
@@ -131,7 +131,7 @@ function DeclarerModal({ taches, typesSite, onClose }: {
             {taches.map((t) => (
               <label key={t.key} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-xs ${cles.includes(t.key) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))]/5' : 'border-gray-200'}`}>
                 <input type="checkbox" checked={cles.includes(t.key)} onChange={() => bascule(t.key)} className="mt-0.5" />
-                <span><span className="font-medium text-gray-800">{t.libelle}</span><span className="block text-gray-400">{t.key}</span></span>
+                <span><span className="font-medium text-gray-800">{t.libelle}</span><span className="block text-gray-500">{t.key}</span></span>
               </label>
             ))}
           </div>
@@ -158,8 +158,7 @@ function DeclarerModal({ taches, typesSite, onClose }: {
             Déclarer
           </Button>
         </div>
-      </div>
-    </div>
+      </Modale>
   );
 }
 

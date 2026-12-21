@@ -2,7 +2,6 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Download, CalendarDays, Camera, FileText } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -23,6 +22,7 @@ import { fmtDateTime } from '@/lib/utils';
 
 import { useColonnesOptionnelles } from '@/lib/hooks/useColonnesOptionnelles';
 import { useOptionsZones } from '@/lib/zones';
+import { Modale } from '@/components/shared/Modale';
 
 interface Maintenance {
   id: string;
@@ -47,7 +47,6 @@ function MaintenancePageInner() {
   // L'export est refusé au TECHNICIEN (rbac serveur) : bouton masqué.
   const { data: sessionExp } = useSession();
   const roleExport = (sessionExp?.user as { role?: string })?.role ?? '';
-  const router = useRouter();
   // Filtres dans l'URL : ouvrir une fiche puis revenir ne doit pas effacer la
   // sélection — et un lien filtré se partage tel quel.
   const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
@@ -108,7 +107,7 @@ function MaintenancePageInner() {
           {!!m._count?.photos && (
             <span
               title={`${m._count.photos} photo${m._count.photos > 1 ? 's' : ''}`}
-              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-100"
+              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-100"
             >
               <Camera size={11} strokeWidth={2.5} />
               {m._count.photos}
@@ -157,17 +156,17 @@ function MaintenancePageInner() {
 
       {/* Période : bornes INCLUSES, sur la date planifiée ou de réalisation. */}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <select value={champ || 'planifiee'} onChange={(e) => appliquer({ champ: e.target.value === 'planifiee' ? '' : e.target.value, page: '1' })}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]">
+        <select aria-label="Date sur laquelle filtrer" value={champ || 'planifiee'} onChange={(e) => appliquer({ champ: e.target.value === 'planifiee' ? '' : e.target.value, page: '1' })}
+          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]">
           <option value="planifiee">Date planifiée</option>
           <option value="realisation">Date de réalisation</option>
         </select>
         <span className="text-gray-500">du</span>
-        <input type="date" value={du} max={au || undefined} onChange={(e) => appliquer({ du: e.target.value, page: '1' })}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
+        <input aria-label="Du" type="date" value={du} max={au || undefined} onChange={(e) => appliquer({ du: e.target.value, page: '1' })}
+          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         <span className="text-gray-500">au</span>
-        <input type="date" value={au} min={du || undefined} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
+        <input aria-label="Au" type="date" value={au} min={du || undefined} onChange={(e) => appliquer({ au: e.target.value, page: '1' })}
+          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         {(du || au) && (
           <button type="button" onClick={() => appliquer({ du: '', au: '', champ: '', page: '1' })}
             className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer la période</button>
@@ -182,7 +181,7 @@ function MaintenancePageInner() {
         <EmptyState title="Aucune maintenance" />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(m) => router.push(`/maintenance/${m.id}`)}
+          <DataTable columns={columns} data={rows} rowHref={(m) => `/maintenance/${m.id}`}
             serverSort={tri}
             onServerSort={(s) => appliquer({ tri: s?.key ?? '', sens: s && s.dir === -1 ? 'desc' : '', page: '1' })} />
           <Pagination meta={meta} onChange={setPage} />
@@ -255,8 +254,7 @@ function RecueilPdfBouton(
         <FileText size={15} /> Rapport d’activité
       </button>
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setOuvert(false)}>
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <Modale onClose={() => setOuvert(false)} className="max-w-md">
             <h2 className="mb-1 text-lg font-bold text-gray-800">Rapport mensuel d&apos;activité</h2>
             <p className="mb-4 text-xs text-gray-500">
               Tâches dues non réalisées, puis chaque intervention au format du rapport unitaire. Un rapport pour
@@ -273,15 +271,14 @@ function RecueilPdfBouton(
                 placeholder={!presta ? 'Choisir un prestataire d’abord' : chargeLots ? 'Chargement des lots…' : 'Sélectionner un lot…'} />
             </Field>
             <Field label="Mois"><Input type="month" value={mois} onChange={(e) => setMois(e.target.value)} /></Field>
-            <p className="mt-2 text-[11px] text-gray-400">
+            <p className="mt-2 text-xs text-gray-500">
               Le logo du prestataire n&apos;apparaît que si le rapport ne couvre qu&apos;un prestataire.
             </p>
             <div className="mt-4 flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setOuvert(false)}>Annuler</Button>
               <Button type="button" loading={enCours} disabled={!presta || !lotId} onClick={editer}>Éditer le PDF</Button>
             </div>
-          </div>
-        </div>
+          </Modale>
       )}
     </>
   );

@@ -1,12 +1,14 @@
 'use client';
 
+import { useTitrePage } from '@/lib/hooks/useTitrePage';
 import { useState, useEffect } from 'react';
 import { useTypesIncident } from '@/lib/typesIncident';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { AlertTriangle, Fuel, X } from 'lucide-react';
 import { api } from '@/lib/api';
+import { POWER_CONFIGS } from '@/lib/constants';
 import { useSupervisionSocket, StockUpdatedEvent } from '@/lib/hooks/useSupervisionSocket';
 
 /** Vignette temps réel du dernier dépotage (photo + site + volume). */
@@ -16,7 +18,7 @@ function LiveDepotageCard({ e, onClose }: { e: StockUpdatedEvent; onClose: () =>
     <div className="fixed bottom-4 right-4 z-50 w-72 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden">
       <div className="flex items-center justify-between px-3 py-2 bg-[rgb(var(--accent))] text-white text-xs font-semibold">
         <span className="inline-flex items-center gap-1"><Fuel size={13} /> Dépotage en direct</span>
-        <button onClick={onClose} className="hover:opacity-80"><X size={14} /></button>
+        <button aria-label="Fermer" onClick={onClose} className="hover:opacity-80"><X size={14} /></button>
       </div>
       <button onClick={() => router.push(`/carburant/${e.depotageId}`)} className="block w-full text-left hover:bg-gray-50">
         {e.photoUrl && (
@@ -36,8 +38,6 @@ function LiveDepotageCard({ e, onClose }: { e: StockUpdatedEvent; onClose: () =>
 }
 
 
-const COLORS = ['rgb(var(--brand))', 'rgb(var(--accent))', 'rgb(var(--brand-light))', '#F39C12', '#C0392B'];
-
 /**
  * « Pouls du parc » : la Ligne de vie porte l'état du stock des sites —
  * battement positionné à la frontière saine → tension, jauge proportionnelle
@@ -54,7 +54,7 @@ function PoulsParc({ ok, faible, critique, stockTotal, autonomie, sitesActifs }:
   const stat = (value: string, label: string, color = 'text-white') => (
     <div>
       <p className={`text-xl font-extrabold leading-tight ${color}`}>{value}</p>
-      <p className="text-[11px] text-[#C6D5E4]">{label}</p>
+      <p className="text-xs text-[#C6D5E4]">{label}</p>
     </div>
   );
 
@@ -70,7 +70,7 @@ function PoulsParc({ ok, faible, critique, stockTotal, autonomie, sitesActifs }:
       </svg>
 
       <div className="flex items-baseline justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9FB3C8]">Pouls du parc</span>
+        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#9FB3C8]">Pouls du parc</span>
         <span className="text-xs text-[rgb(var(--accent-light))]">Voir la carte →</span>
       </div>
 
@@ -111,6 +111,7 @@ function PoulsParc({ ok, faible, critique, stockTotal, autonomie, sitesActifs }:
  * seconde et la requête interdite partirait quand même (403 dans la console).
  */
 export function DashboardInterne() {
+  useTitrePage('Tableau de bord');
   const { labelDe } = useTypesIncident();
   const router = useRouter();
   const { data: dashData, isLoading } = useQuery({
@@ -149,13 +150,14 @@ export function DashboardInterne() {
   const faibles = Number(d.sitesFaibles || 0);
   const ok = d.sitesOk != null ? Number(d.sitesOk) : Math.max(0, Number(d.sitesActifs || 0) - critiques - faibles);
 
-  const powerConfigData = [
-    { name: 'CEET+GE', value: d.parPowerConfig?.CEET_GE || 0 },
-    { name: 'GE Only', value: d.parPowerConfig?.GE_UNIQUEMENT || 0 },
-    { name: 'Hybride', value: d.parPowerConfig?.HYBRIDE_GE || 0 },
-    { name: 'CEET', value: d.parPowerConfig?.CEET_UNIQUEMENT || 0 },
-    { name: 'Solaire', value: d.parPowerConfig?.SOLAIRE_UNIQUEMENT || 0 },
-  ].filter(x => x.value > 0);
+  // Toutes les configurations du référentiel : une liste écrite à la main ici
+  // avait oublié « Hybride CEET+GE », et le total ne correspondait plus au parc.
+  const parConfig = (d.parPowerConfig ?? {}) as Record<string, number>;
+  const configs = POWER_CONFIGS
+    .map((c) => ({ nom: c.label, valeur: Number(parConfig[c.value] || 0) }))
+    .sort((x, y) => y.valeur - x.valeur);
+  const totalConfigs = configs.reduce((t, c) => t + c.valeur, 0);
+  const maxConfig = Math.max(...configs.map((c) => c.valeur), 1);
 
   return (
     <div className="space-y-6">
@@ -177,27 +179,27 @@ export function DashboardInterne() {
         <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm flex flex-col">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-gray-700 text-sm inline-flex items-center gap-1.5">
-              <AlertTriangle size={15} className={critiquesInc(d) > 0 ? 'text-red-500' : 'text-gray-400'} />
+              <AlertTriangle size={15} className={critiquesInc(d) > 0 ? 'text-red-600' : 'text-gray-500'} />
               Incidents
             </h3>
             <button onClick={() => router.push('/incidents')} className="text-xs text-[rgb(var(--brand))] hover:underline">Voir tout →</button>
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-gray-800">{d.incidentsOuverts || 0}</span>
-            <span className="text-xs text-gray-400">ouverts{critiquesInc(d) > 0 ? ` · dont ${critiquesInc(d)} critiques` : ''}</span>
+            <span className="text-xs text-gray-500">ouverts{critiquesInc(d) > 0 ? ` · dont ${critiquesInc(d)} critiques` : ''}</span>
           </div>
-          <div className="mt-3 space-y-1.5 overflow-y-auto max-h-40">
+          <div role="region" aria-label="Incidents récents" tabIndex={0} className="mt-3 space-y-1.5 overflow-y-auto max-h-40">
             {(d.incidentsRecents || []).map((inc: Record<string, string>) => (
               <div key={inc.id} className="flex items-center gap-2.5 rounded-lg p-1.5 text-xs hover:bg-gray-50">
                 <span className={`h-2 w-2 flex-shrink-0 rounded-full ${inc.severite === 'CRITIQUE' ? 'bg-red-500' : inc.severite === 'MAJEUR' ? 'bg-orange-500' : 'bg-yellow-400'}`} />
                 <span className="flex-1 truncate font-medium text-gray-700">{inc.siteNom} - {labelDe(inc.type)}</span>
-                <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${inc.statut === 'OUVERT' ? 'bg-red-100 text-red-700' : inc.statut === 'EN_COURS' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>
+                <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${inc.statut === 'OUVERT' ? 'bg-red-100 text-red-700' : inc.statut === 'EN_COURS' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-green-700'}`}>
                   {({ OUVERT: 'Ouvert', EN_COURS: 'En cours', RESOLU: 'Résolu', CLOS: 'Clos' } as Record<string, string>)[inc.statut] ?? inc.statut}
                 </span>
               </div>
             ))}
             {(!d.incidentsRecents || d.incidentsRecents.length === 0) && (
-              <p className="py-4 text-center text-xs text-gray-400">✅ Aucun incident récent</p>
+              <p className="py-4 text-center text-xs text-gray-500">✅ Aucun incident récent</p>
             )}
           </div>
         </div>
@@ -206,16 +208,17 @@ export function DashboardInterne() {
       {/* ── Graphiques ── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-          <h3 className="font-semibold text-gray-700 mb-4 text-sm">Consommation GE mensuelle (kWh)</h3>
+          <h3 className="font-semibold text-gray-700 mb-4 text-sm">Consommation mensuelle, groupe et CEET (kWh)</h3>
           {!(d.consoMensuelle?.some((m: { ge?: number; ceet?: number }) => (m.ge ?? 0) + (m.ceet ?? 0) > 0)) ? (
-            <p className="flex h-[220px] items-center justify-center text-sm text-gray-400">Aucune consommation enregistrée sur la période.</p>
+            <p className="flex h-[220px] items-center justify-center text-sm text-gray-500">Aucune consommation enregistrée sur la période.</p>
           ) : (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={d.consoMensuelle || []}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
+              <XAxis dataKey="mois" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} />
               <Tooltip formatter={(v) => [`${Number(v).toLocaleString('fr-FR')} kWh`]} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="ge" fill="rgb(var(--brand))" name="GE" radius={[3,3,0,0]} />
               <Bar dataKey="ceet" fill="rgb(var(--accent))" name="CEET" radius={[3,3,0,0]} />
             </BarChart>
@@ -224,28 +227,24 @@ export function DashboardInterne() {
         </div>
 
         <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-          <h3 className="font-semibold text-gray-700 mb-4 text-sm">Répartition configuration énergie</h3>
-          <div className="flex items-center">
-            <ResponsiveContainer width="60%" height={220}>
-              <PieChart>
-                <Pie data={powerConfigData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label={false}>
-                  {powerConfigData.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v, n) => [`${v} sites`, n]} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex-1 space-y-2">
-              {powerConfigData.map((item, i) => (
-                <div key={item.name} className="flex items-center gap-2 text-xs">
-                  <div className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                  <span className="text-gray-600 flex-1">{item.name}</span>
-                  <span className="font-medium text-gray-800">{item.value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <h3 className="font-semibold text-gray-700 mb-1 text-sm">Répartition configuration énergie</h3>
+          <p className="mb-4 text-xs text-gray-500">{totalConfigs.toLocaleString('fr-FR')} sites actifs</p>
+          {/* Barres triées plutôt qu'un camembert : six parts, dont deux minces,
+              s'y comparaient mal, et chaque part ne tenait que par sa couleur. */}
+          <ul className="space-y-3">
+            {configs.map((c) => (
+              <li key={c.nom} className="flex items-center gap-3 text-sm">
+                <span className="w-36 flex-shrink-0 text-gray-700">{c.nom}</span>
+                <span className="h-4 flex-1" aria-hidden="true">
+                  <span className="block h-full rounded-r bg-[rgb(var(--brand-light))]" style={{ width: `${(c.valeur / maxConfig) * 100}%` }} />
+                </span>
+                <span className="w-24 flex-shrink-0 text-right tabular-nums text-gray-800">
+                  <b>{c.valeur.toLocaleString('fr-FR')}</b>
+                  <span className="ml-1.5 text-xs text-gray-500">{totalConfigs ? Math.round((c.valeur / totalConfigs) * 100) : 0} %</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
@@ -257,8 +256,8 @@ export function DashboardInterne() {
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={d.stockParRegion || []} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-            <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
-            <YAxis dataKey="region" type="category" tick={{ fontSize: 10 }} width={80} />
+            <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
+            <YAxis dataKey="region" type="category" tick={{ fontSize: 12 }} width={80} />
             <Tooltip formatter={v => [`${Number(v).toLocaleString('fr-FR')} L`]} />
             <Bar dataKey="stock" fill="rgb(var(--brand-light))" radius={[0,3,3,0]} />
           </BarChart>
@@ -293,7 +292,7 @@ function ParcParPrestataire() {
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
       <h3 className="font-semibold text-gray-700 mb-1 text-sm">Parc par prestataire</h3>
-      <p className="mb-4 text-xs text-gray-400">Sites couverts par société - en rouge, ceux actuellement en coupure site entier.</p>
+      <p className="mb-4 text-xs text-gray-500">Sites couverts par société - en rouge, ceux actuellement en coupure site entier.</p>
       <div className="space-y-2.5">
         {data.prestataires.map((p) => (
           <div key={p.nom} className="flex items-center gap-3">
@@ -304,14 +303,14 @@ function ParcParPrestataire() {
                 <div className="h-full flex-1 bg-[rgb(var(--brand-light))]" />
               </div>
             </div>
-            <span className="w-32 text-right text-sm tabular-nums text-gray-700">
+            <span className="w-40 flex-shrink-0 whitespace-nowrap text-right text-sm tabular-nums text-gray-700">
               <b>{p.nbSites}</b> sites
-              {p.sitesCoupes > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">{p.sitesCoupes} coupé(s)</span>}
+              {p.sitesCoupes > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700">{p.sitesCoupes} coupé(s)</span>}
             </span>
           </div>
         ))}
         {data.sitesNonAffectes > 0 && (
-          <p className="pt-1 text-xs font-medium text-amber-600">
+          <p className="pt-1 text-xs font-medium text-amber-700">
             {data.sitesNonAffectes} site(s) actif(s) sans lot - à affecter (Administration → Lots).
           </p>
         )}

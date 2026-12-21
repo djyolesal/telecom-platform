@@ -15,12 +15,15 @@ interface Option { valeur: string; libelle: string }
  * filtrage local sur une page chargée d'avance manquerait la bonne valeur.
  */
 export function SelecteurRelation({
+  id,
   modeleCible,
   valeur,
   libelleActuel,
   onChange,
   obligatoire,
 }: {
+  /** Posé par <Field>. */
+  id?: string;
   modeleCible: string;
   valeur: string;
   libelleActuel?: string;
@@ -32,6 +35,7 @@ export function SelecteurRelation({
   const [q, setQ] = useState('');
   const [recherche, setRecherche] = useState('');
   const boiteRef = useRef<HTMLDivElement>(null);
+  const boutonRef = useRef<HTMLButtonElement>(null);
 
   // Anti-rafale : une requête après la frappe, pas une par caractère.
   useEffect(() => {
@@ -44,10 +48,8 @@ export function SelecteurRelation({
     const onClic = (e: MouseEvent) => {
       if (boiteRef.current && !boiteRef.current.contains(e.target as Node)) { setOuvert(false); setQ(''); }
     };
-    const onTouche = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOuvert(false); setQ(''); } };
     document.addEventListener('mousedown', onClic);
-    document.addEventListener('keydown', onTouche);
-    return () => { document.removeEventListener('mousedown', onClic); document.removeEventListener('keydown', onTouche); };
+    return () => document.removeEventListener('mousedown', onClic);
   }, [ouvert]);
 
   const { data: options, isLoading } = useQuery({
@@ -61,42 +63,49 @@ export function SelecteurRelation({
   const affichage = choisi?.libelle ?? libelleActuel ?? valeur;
 
   return (
-    <div ref={boiteRef} className="relative">
+    <div ref={boiteRef} className="relative"
+      onKeyDown={(e) => {
+        if (!ouvert || e.key !== 'Escape') return;
+        e.stopPropagation(); // ferme la liste, pas la fenêtre autour
+        setOuvert(false); setQ('');
+        boutonRef.current?.focus();
+      }}>
       <button
+        ref={boutonRef}
+        id={id}
         type="button"
+        aria-expanded={ouvert}
+        aria-labelledby={id ? `${id}-label ${id}` : undefined}
         onClick={() => setOuvert((o) => !o)}
-        className="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm hover:border-gray-400"
+        className="champ flex w-full items-center rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-14 text-left text-sm"
       >
-        <span className={affichage ? 'truncate text-gray-800' : 'text-gray-400'}>
+        <span className={affichage ? 'truncate text-gray-800' : 'text-gray-500'}>
           {affichage || `Choisir dans ${modeleCible}…`}
         </span>
-        <span className="flex items-center gap-1">
-          {valeur && !obligatoire && (
-            <X
-              size={14}
-              className="text-gray-400 hover:text-red-500"
-              onClick={(e) => { e.stopPropagation(); onChange(''); }}
-            />
-          )}
-          <ChevronDown size={15} className="text-gray-400" />
-        </span>
       </button>
+      <ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-[1.2rem] -translate-y-1/2 text-gray-500" />
+      {valeur && !obligatoire && (
+        <button type="button" aria-label="Effacer la sélection" onClick={() => onChange('')}
+          className="absolute right-7 top-[1.2rem] flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-gray-500 hover:text-red-600">
+          <X size={14} />
+        </button>
+      )}
 
       {ouvert && (
         <div className="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg">
           <div className="relative border-b border-gray-100 p-2">
-            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
+            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input aria-label="Rechercher"
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Rechercher…"
-              className="w-full rounded border border-gray-200 py-1.5 pl-7 pr-2 text-sm outline-none focus:border-[rgb(var(--brand-light))]"
+              className="w-full rounded border border-gray-200 py-1.5 pl-7 pr-2 text-sm focus:border-[rgb(var(--brand-light))]"
             />
           </div>
           <div className="max-h-56 overflow-auto py-1">
-            {isLoading && <p className="px-3 py-2 text-xs text-gray-400">Chargement…</p>}
-            {!isLoading && !options?.length && <p className="px-3 py-2 text-xs text-gray-400">Aucun résultat</p>}
+            {isLoading && <p className="px-3 py-2 text-xs text-gray-500">Chargement…</p>}
+            {!isLoading && !options?.length && <p className="px-3 py-2 text-xs text-gray-500">Aucun résultat</p>}
             {options?.map((o) => (
               <button
                 key={o.valeur}
@@ -105,11 +114,11 @@ export function SelecteurRelation({
                 className={`block w-full px-3 py-1.5 text-left text-sm hover:bg-gray-50 ${o.valeur === valeur ? 'bg-[rgb(var(--brand-light)/0.1)] font-medium' : ''}`}
               >
                 {o.libelle}
-                <span className="ml-2 text-[10px] text-gray-400">{o.valeur.slice(0, 8)}</span>
+                <span className="ml-2 text-xs text-gray-500">{o.valeur.slice(0, 8)}</span>
               </button>
             ))}
             {options?.length === 50 && (
-              <p className="px-3 py-1.5 text-[11px] text-gray-400">50 premiers résultats - affinez la recherche.</p>
+              <p className="px-3 py-1.5 text-xs text-gray-500">50 premiers résultats - affinez la recherche.</p>
             )}
           </div>
         </div>

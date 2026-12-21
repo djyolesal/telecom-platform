@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -16,6 +15,7 @@ import { Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { regionOptions, SCOPES_MAINTENANCE, SCOPE_COLORS } from '@/lib/constants';
+import { Modale } from '@/components/shared/Modale';
 
 interface Assignment { id: string; scope: string; prestataire: { id: string; nom: string } }
 interface Lot {
@@ -43,11 +43,10 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-md">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau lot</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
@@ -60,22 +59,20 @@ function CreateModal({ onClose }: { onClose: () => void }) {
                 { value: 'PASSIF_ACTIF', label: 'Passive / Active' },
                 { value: 'SOLAIRE', label: 'Solaire (découpage distinct)' },
               ]} />
-            <p className="mt-1 text-xs text-gray-400">Les lots solaires découpent le parc différemment : un site est rattaché à son lot passif ET, s&apos;il est solaire, à un lot solaire.</p>
+            <p className="mt-1 text-xs text-gray-500">Les lots solaires découpent le parc différemment : un site est rattaché à son lot passif ET, s&apos;il est solaire, à un lot solaire.</p>
           </Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
             <Button type="submit" loading={mutation.isPending}>Créer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
 const FILTRES_DEFAUT = { page: '1', search: '', region: '' };
 
 function LotsPageInner() {
-  const router = useRouter();
   // Page dans l'URL : ouvrir une fiche puis revenir ne doit pas ramener page 1 ni effacer les filtres.
   const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
   const page = Number(valeurs.page) || 1;
@@ -110,7 +107,7 @@ function LotsPageInner() {
     {
       key: 'assignments', header: 'Attributions', render: (l) => (
         <div className="flex flex-wrap gap-1">
-          {l.assignments.length === 0 && <span className="text-gray-400 text-xs">-</span>}
+          {l.assignments.length === 0 && <span className="text-gray-500 text-xs">-</span>}
           {l.assignments.map((a) => (
             <Badge key={a.id} className={SCOPE_COLORS[a.scope] || 'bg-gray-100 text-gray-600'}>
               {a.prestataire.nom} · {scopeLabel(a.scope)}
@@ -145,7 +142,7 @@ function LotsPageInner() {
         <EmptyState title="Aucun lot" hint="Créez un lot puis attribuez-lui des sites et des prestataires." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(l) => router.push(`/administration/lots/${l.id}`)} />
+          <DataTable columns={columns} data={rows} rowHref={(l) => `/administration/lots/${l.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

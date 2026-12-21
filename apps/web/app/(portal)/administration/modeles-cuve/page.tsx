@@ -83,7 +83,7 @@ export default function ModelesCuvePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-gray-800">{m.nom}</span>
-                  {!m.isActive && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">Désactivé</span>}
+                  {!m.isActive && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">Désactivé</span>}
                 </div>
                 <p className="mt-0.5 text-xs text-gray-500">
                   {fmtNumber(m.capaciteLitres)} L · {FORMES_CUVE.find((f) => f.value === m.formeCuve)?.label ?? 'forme non précisée'}
@@ -93,20 +93,20 @@ export default function ModelesCuvePage() {
               <div className="hidden text-right sm:block">
                 <p className={`text-xs font-medium ${m.calculable ? 'text-green-700' : 'text-amber-700'}`}>{libelleConversion(m)}</p>
                 {m.volumeMaxLitres != null && (
-                  <p className="text-[11px] text-gray-400">plein : {fmtNumber(m.volumeMaxLitres)} L</p>
+                  <p className="text-xs text-gray-500">plein : {fmtNumber(m.volumeMaxLitres)} L</p>
                 )}
               </div>
               <div className="w-20 text-right">
                 <p className="text-sm font-semibold text-gray-800">{fmtNumber(m.nbSites)}</p>
-                <p className="text-[11px] text-gray-400">site{m.nbSites > 1 ? 's' : ''}</p>
+                <p className="text-xs text-gray-500">site{m.nbSites > 1 ? 's' : ''}</p>
               </div>
-              <ChevronRight size={16} className="text-gray-300" />
+              <ChevronRight size={16} className="text-gray-500" />
             </Link>
           ))}
         </div>
       )}
 
-      <p className="mt-3 text-xs text-gray-400">
+      <p className="mt-3 text-xs text-gray-500">
         Un site rattaché à un modèle convertit les hauteurs avec le barème du modèle et prend sa capacité. Un barème saisi sur la
         fiche d&apos;un site reste prioritaire : c&apos;est le cas particulier d&apos;une cuve qui a son propre certificat.
       </p>

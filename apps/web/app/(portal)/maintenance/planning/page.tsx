@@ -41,11 +41,11 @@ export default function PlanningPage() {
         backHref="/maintenance"
         actions={
           <div className="flex items-center gap-2">
-            <button onClick={() => setWeekOffset((w) => w - 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronLeft size={16} /></button>
+            <button type="button" aria-label="Semaine précédente" onClick={() => setWeekOffset((w) => w - 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronLeft size={16} /></button>
             <span className="text-sm font-medium text-gray-700 capitalize min-w-[180px] text-center">
               Semaine du {format(monday, 'd MMM', { locale: fr })}
             </span>
-            <button onClick={() => setWeekOffset((w) => w + 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronRight size={16} /></button>
+            <button type="button" aria-label="Semaine suivante" onClick={() => setWeekOffset((w) => w + 1)} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50"><ChevronRight size={16} /></button>
           </div>
         }
       />
@@ -60,7 +60,7 @@ export default function PlanningPage() {
             return (
               <div key={day.toISOString()} className={`rounded-xl border bg-white p-3 min-h-[140px] ${today ? 'border-[rgb(var(--brand-light))] ring-1 ring-[rgb(var(--brand-light)/0.2)]' : 'border-gray-100'}`}>
                 <div className="mb-2 text-center">
-                  <p className="text-[10px] uppercase text-gray-400 capitalize">{format(day, 'EEE', { locale: fr })}</p>
+                  <p className="text-xs uppercase text-gray-500 capitalize">{format(day, 'EEE', { locale: fr })}</p>
                   <p className={`text-sm font-bold ${today ? 'text-[rgb(var(--brand-light))]' : 'text-gray-700'}`}>{format(day, 'd')}</p>
                 </div>
                 <div className="space-y-1.5">
@@ -70,12 +70,12 @@ export default function PlanningPage() {
                       onClick={() => router.push(`/maintenance/${m.id}`)}
                       className="block w-full rounded-lg bg-gray-50 hover:bg-gray-100 p-2 text-left"
                     >
-                      <p className="text-[11px] font-medium text-gray-700 truncate">{m.site?.nom}</p>
-                      <p className="text-[10px] text-gray-500 truncate">{m.equipement}</p>
+                      <p className="text-xs font-medium text-gray-700 truncate">{m.site?.nom}</p>
+                      <p className="text-xs text-gray-500 truncate">{m.equipement}</p>
                       <div className="mt-1"><StatutMaintBadge value={m.statut} /></div>
                     </button>
                   ))}
-                  {items.length === 0 && <p className="text-[10px] text-gray-300 text-center pt-4">-</p>}
+                  {items.length === 0 && <p className="text-xs text-gray-500 text-center pt-4">-</p>}
                 </div>
               </div>
             );

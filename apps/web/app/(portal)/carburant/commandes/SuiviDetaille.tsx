@@ -32,7 +32,7 @@ function raccourci(cle: 'trimestre' | 'trimestrePrecedent' | 'moisPrecedent' | '
 }
 
 const champ =
-  'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[rgb(var(--brand-light))]';
+  'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[rgb(var(--brand-light))]';
 const puce = 'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50';
 
 /**
@@ -108,20 +108,20 @@ export function SuiviDetaille() {
                 Synthèse par BC, bons de livraison, livraisons par site et dépotages, reliés.
               </p>
             </div>
-            <button type="button" onClick={() => setOuvert(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100"><X size={15} /></button>
+            <button aria-label="Fermer" type="button" onClick={() => setOuvert(false)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><X size={15} /></button>
           </div>
 
-          <label className="mb-1 block text-xs font-medium text-gray-600">Bon de commande</label>
-          <select value={bcId} onChange={(e) => choisirBc(e.target.value)} className={`${champ} mb-3 w-full`}>
+          <label id="champ-bon-de-commande-label" htmlFor="champ-bon-de-commande" className="mb-1 block text-xs font-medium text-gray-600">Bon de commande</label>
+          <select id="champ-bon-de-commande" value={bcId} onChange={(e) => choisirBc(e.target.value)} className={`${champ} mb-3 w-full`}>
             <option value="">Tous les bons de commande</option>
             {(bcs ?? []).map((b) => <option key={b.id} value={b.id}>{b.numero} · T{b.trimestre} {b.annee}</option>)}
           </select>
 
-          <label className="mb-1 block text-xs font-medium text-gray-600">Période (mois logistiques)</label>
+          <label id="champ-periode-mois-logistiques-label" htmlFor="champ-periode-mois-logistiques" className="mb-1 block text-xs font-medium text-gray-600">Période (mois logistiques)</label>
           <div className="mb-2 flex items-center gap-2">
-            <input type="month" value={du} max={au || undefined} onChange={(e) => setDu(e.target.value)} className={`${champ} flex-1`} />
-            <span className="text-xs text-gray-400">à</span>
-            <input type="month" value={au} min={du || undefined} onChange={(e) => setAu(e.target.value)} className={`${champ} flex-1`} />
+            <input aria-label="Période : mois de début" id="champ-periode-mois-logistiques" type="month" value={du} max={au || undefined} onChange={(e) => setDu(e.target.value)} className={`${champ} flex-1`} />
+            <span className="text-xs text-gray-500">à</span>
+            <input aria-label="Période : mois de fin" type="month" value={au} min={du || undefined} onChange={(e) => setAu(e.target.value)} className={`${champ} flex-1`} />
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {([['trimestre', 'Trimestre en cours'], ['trimestrePrecedent', 'Trimestre précédent'], ['moisPrecedent', 'Mois précédent'], ['annee', 'Depuis janvier']] as const).map(([cle, lib]) => (
@@ -129,7 +129,7 @@ export function SuiviDetaille() {
             ))}
           </div>
 
-          <p className="mb-3 text-[11px] leading-relaxed text-gray-400">
+          <p className="mb-3 text-xs leading-relaxed text-gray-500">
             Un bon de livraison compte dans le mois logistique auquel il est rattaché. Sur un trimestre complet, les totaux sont
             ceux du rapprochement du bon de commande. Brouillons et chargements annulés exclus.
           </p>

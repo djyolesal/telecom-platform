@@ -2,7 +2,6 @@
 
 import { useState, Suspense } from 'react';
 import { L_STATUT_BC } from '@/lib/constants';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, X, Download, GitCompare, AlertTriangle, Sparkles } from 'lucide-react';
@@ -19,6 +18,7 @@ import { Badge } from '@/components/shared/Badge';
 import { Button, ButtonLink } from '@/components/shared/Button';
 import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { fmtNumber } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const moisDuTrimestre = (t: number) => [t * 3 - 2, t * 3 - 1, t * 3];
@@ -108,29 +108,28 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">Nouveau bon de commande</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
           <div className="rounded-lg border border-dashed border-[rgb(var(--brand)/0.4)] bg-[rgb(var(--brand-tint)/0.5)] p-3">
             <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--brand))]">
-              PDF du bon de commande <span className="text-red-500">*</span>
+              PDF du bon de commande <span className="text-red-600">*</span>
               <span className="font-normal text-gray-500"> - pré-remplit le formulaire</span>
             </p>
-            <p className="mb-1.5 text-[11px] text-gray-500">
+            <p className="mb-1.5 text-xs text-gray-500">
               C'est la pièce signée qui engage les volumes du trimestre : elle est obligatoire et reste jointe au bon de commande.
             </p>
             <div className="flex items-center gap-3">
-              <input type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) analyserPdf(f); }} className="text-xs" />
+              <input aria-label="PDF du bon de commande" type="file" accept="application/pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) analyserPdf(f); }} className="text-xs" />
               {uploading && <span className="text-xs text-gray-500">Analyse en cours…</span>}
               {!uploading && analyse === 'ocr' && <span className="text-xs font-medium text-emerald-700">Document scanné lu automatiquement ✓ - vérifiez les valeurs - vérifiez les valeurs</span>}
               {!uploading && analyse === 'texte' && <span className="text-xs font-medium text-emerald-700">PDF lu ✓ - vérifiez les valeurs</span>}
               {!uploading && analyse === 'sans' && bcPdfPath && <span className="text-xs text-amber-700">PDF joint (sans analyse)</span>}
-              {!uploading && !bcPdfPath && <span className="text-xs text-amber-600">requis</span>}
+              {!uploading && !bcPdfPath && <span className="text-xs text-amber-700">requis</span>}
             </div>
             {avertissements.length > 0 && (
               <ul className="mt-2 space-y-0.5 text-xs text-amber-700">
@@ -153,27 +152,25 @@ function CreateModal({ onClose }: { onClose: () => void }) {
               {mois.map((m) => (
                 <div key={m} className="flex items-center gap-2">
                   <span className="w-24 text-sm text-gray-600">{MOIS[m]}</span>
-                  <Input type="number" value={volumes[m] ?? ''} onChange={(e) => setVolumes((v) => ({ ...v, [m]: e.target.value }))} placeholder="0" />
+                  <Input aria-label={`Volume prévu en ${MOIS[m]}, en litres`} type="number" value={volumes[m] ?? ''} onChange={(e) => setVolumes((v) => ({ ...v, [m]: e.target.value }))} placeholder="0" />
                 </div>
               ))}
             </div>
           </div>
-          {bcPdfPath && <p className="text-xs text-green-600">PDF de la commande joint ✓</p>}
+          {bcPdfPath && <p className="text-xs text-green-700">PDF de la commande joint ✓</p>}
           <Field label="Observations"><Textarea value={form.observations} onChange={(e) => set('observations', e.target.value)} rows={2} /></Field>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
             <Button type="submit" loading={mutation.isPending} disabled={uploading || !bcPdfPath}>Créer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
 const FILTRES_DEFAUT = { page: '1' };
 
 function BonsCommandePageInner() {
-  const router = useRouter();
   // Page dans l'URL : ouvrir une fiche puis revenir ne doit pas ramener page 1.
   const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
   const page = Number(valeurs.page) || 1;
@@ -236,7 +233,7 @@ function BonsCommandePageInner() {
         <EmptyState title="Aucun bon de commande" hint="Créez un bon de commande trimestriel pour démarrer le suivi des approvisionnements." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(b) => router.push(`/carburant/commandes/${b.id}`)} />
+          <DataTable columns={columns} data={rows} rowHref={(b) => `/carburant/commandes/${b.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}

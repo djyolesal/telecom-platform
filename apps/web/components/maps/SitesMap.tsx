@@ -94,15 +94,15 @@ function SearchControl({ features, markers, onSelect }: { features: SiteFeature[
   return (
     <div ref={boxRef} className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] w-72 max-w-[85%]">
       <div className="relative">
-        <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
+        <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+        <input aria-label="Rechercher un site (nom, région)"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Rechercher un site (nom, région)…"
-          className="w-full rounded-lg border border-gray-200 bg-white/95 py-2 pl-8 pr-8 text-sm shadow-md outline-none focus:border-[rgb(var(--brand-light))]"
+          className="w-full rounded-lg border border-gray-200 bg-white/95 py-2 pl-8 pr-8 text-sm shadow-md focus:border-[rgb(var(--brand-light))]"
         />
         {q && (
-          <button onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+          <button aria-label="Effacer la recherche" onClick={() => setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700">
             <X size={15} />
           </button>
         )}
@@ -116,14 +116,14 @@ function SearchControl({ features, markers, onSelect }: { features: SiteFeature[
                 className="block w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
               >
                 <span className="font-medium text-gray-800">{f.properties.nom}</span>
-                <span className="block text-xs text-gray-400">{f.properties.region}</span>
+                <span className="block text-xs text-gray-500">{f.properties.region}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
       {term.length >= 1 && results.length === 0 && (
-        <div className="mt-1 rounded-lg border border-gray-100 bg-white px-3 py-2 text-sm text-gray-400 shadow-lg">Aucun site trouvé</div>
+        <div className="mt-1 rounded-lg border border-gray-100 bg-white px-3 py-2 text-sm text-gray-500 shadow-lg">Aucun site trouvé</div>
       )}
     </div>
   );
@@ -295,7 +295,7 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
                         {f.properties.hasStock ? (
                           <>
                             Dernier relevé : <b>{Math.round(f.properties.stockLitres ?? 0)} L</b>
-                            {fmtDateCourt(f.properties.derniereMesure) && <span className="text-gray-400"> · {fmtDateCourt(f.properties.derniereMesure)}</span>}
+                            {fmtDateCourt(f.properties.derniereMesure) && <span className="text-gray-500"> · {fmtDateCourt(f.properties.derniereMesure)}</span>}
                           </>
                         ) : (
                           <span className="text-gray-500">Jamais relevé</span>
@@ -305,7 +305,7 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
                       {hasEstime && (
                         <p>
                           Estimé aujourd’hui : <b>{Math.round(f.properties.stockEstime!)} L</b> · {badge}
-                          {f.properties.tendance && <span className="text-gray-400"> {TENDANCE_ICON[f.properties.tendance] ?? ''}</span>}
+                          {f.properties.tendance && <span className="text-gray-500"> {TENDANCE_ICON[f.properties.tendance] ?? ''}</span>}
                           {f.properties.autonomieJours != null && <span> · autonomie {f.properties.autonomieJours} j</span>}
                         </p>
                       )}
@@ -313,7 +313,7 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
                         <p className="text-gray-500">GE : ~{f.properties.heuresGEJour} h/jour</p>
                       )}
                       {f.properties.sourceConso && (
-                        <p className="text-gray-400">
+                        <p className="text-gray-500">
                           Conso {({ horametre: 'mesurée (compteur)', historique: 'd’après relevés', regional: 'estimée (région)', theorique: 'théorique' } as Record<string, string>)[f.properties.sourceConso] ?? f.properties.sourceConso}
                         </p>
                       )}

@@ -97,11 +97,11 @@ export default function DisponibiliteReseauPage() {
       {libre && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           <span className="text-gray-500">Du :</span>
-          <input type="date" value={du} onChange={(e) => setDu(e.target.value)}
-            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
-          <span className="text-gray-400">→</span>
-          <input type="date" value={au} onChange={(e) => setAu(e.target.value)}
-            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
+          <input aria-label="Du" type="date" value={du} onChange={(e) => setDu(e.target.value)}
+            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
+          <span className="text-gray-500">→</span>
+          <input aria-label="Au" type="date" value={au} onChange={(e) => setAu(e.target.value)}
+            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
         </div>
       )}
 
@@ -124,16 +124,16 @@ export default function DisponibiliteReseauPage() {
             </button>
           ))}
           {alarmes.size > 0 && (
-            <span className="text-xs text-amber-600" title="Les coupures sans type d'alarme renseigné - dont les détections détections automatiques - sont exclues par ce filtre.">
+            <span className="text-xs text-amber-700" title="Les coupures sans type d'alarme renseigné - dont les détections détections automatiques - sont exclues par ce filtre.">
               (sans type exclues)
             </span>
           )}
         </div>
-        <span className="text-xs text-gray-400" title="Le sas des détections brutes reste visible sur la liste des coupures et la carte NOC, sans peser sur la disponibilité publiée.">
+        <span className="text-xs text-gray-500" title="Le sas des détections brutes reste visible sur la liste des coupures et la carte NOC, sans peser sur la disponibilité publiée.">
           Les détections détections automatiques ne comptent qu&apos;une fois prises en charge par le NOC.
         </span>
         {isFetching && !isLoading && (
-          <span className="animate-pulse text-xs text-gray-400">recalcul…</span>
+          <span className="animate-pulse text-xs text-gray-500">recalcul…</span>
         )}
       </div>
 
@@ -174,15 +174,15 @@ export default function DisponibiliteReseauPage() {
                   <tr key={s.nom} className="cursor-pointer border-b border-gray-50 last:border-0 hover:bg-gray-50"
                     onClick={() => router.push(`/supervision/coupures?search=${encodeURIComponent(s.nom)}`)}>
                     <td className="py-2 pr-4 font-medium text-gray-800">
-                      {s.nom}{s.enCours > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">{s.enCours} en cours</span>}
+                      {s.nom}{s.enCours > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700">{s.enCours} en cours</span>}
                     </td>
                     <td className="px-3 py-2 text-gray-600">{s.region}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{s.coupures}</td>
                     <td className="px-3 py-2 text-right tabular-nums font-semibold">{fmtNumber(s.indisponibilitéHeures)} h</td>
-                    <td className={`px-3 py-2 text-right tabular-nums font-semibold ${s.dispoPct < 95 ? 'text-red-600' : s.dispoPct < 99 ? 'text-amber-600' : 'text-emerald-600'}`}>{s.dispoPct}%</td>
+                    <td className={`px-3 py-2 text-right tabular-nums font-semibold ${s.dispoPct < 95 ? 'text-red-600' : s.dispoPct < 99 ? 'text-amber-700' : 'text-emerald-700'}`}>{s.dispoPct}%</td>
                   </tr>
                 ))}
-                {data.topSites.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-gray-400">Aucune coupure sur la période</td></tr>}
+                {data.topSites.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-gray-500">Aucune coupure sur la période</td></tr>}
               </tbody>
             </table>
           </div>
@@ -193,13 +193,13 @@ export default function DisponibiliteReseauPage() {
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.parTypeAlarme} layout="vertical" margin={{ left: 10 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis type="number" tick={{ fontSize: 11 }} />
+              <XAxis type="number" tick={{ fontSize: 12 }} />
               <YAxis type="category" dataKey="type" width={46} tick={{ fontSize: 12 }} />
               <Tooltip formatter={(v: number, name) => name === 'indisponibilitéHeures' ? [`${fmtNumber(v)} h`, 'Indispo.'] : [v, name]} />
               <Bar dataKey="indisponibilitéHeures" name="Indispo. (h)" fill="rgb(var(--brand))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
-          <p className="mt-2 text-xs text-gray-400">AE = atelier d&apos;énergie · GE = groupe électrogène · EN = environnement · FO = fibre · TX = transmission · RA = radio · MI = maintenance · MD = mise hors service sur demande (référentiel NOC).</p>
+          <p className="mt-2 text-xs text-gray-500">AE = atelier d&apos;énergie · GE = groupe électrogène · EN = environnement · FO = fibre · TX = transmission · RA = radio · MI = maintenance · MD = mise hors service sur demande (référentiel NOC).</p>
         </div>
       </div>
 
@@ -208,7 +208,7 @@ export default function DisponibiliteReseauPage() {
       {(data.parPrestataire?.length ?? 0) > 0 && (
         <div className="mt-6 rounded-xl border border-gray-100 bg-white p-5">
           <h3 className="mb-1 text-sm font-semibold text-gray-700">Évaluation par prestataire</h3>
-          <p className="mb-3 text-xs text-gray-400">
+          <p className="mb-3 text-xs text-gray-500">
             Indispo. des sites de leurs lots sur la période - le <b>passif</b> (énergie/environnement) relève de leur responsabilité O&M,
             l'<b>actif</b> (radio/transmission) des équipes réseau.
           </p>
@@ -229,7 +229,7 @@ export default function DisponibiliteReseauPage() {
                 {data.parPrestataire.map((p: PrestaRow) => (
                   <tr key={p.nom} className="border-b border-gray-50 last:border-0">
                     <td className="py-2 pr-4 font-medium text-gray-800">
-                      {p.nom}{p.enCours > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">{p.enCours} en cours</span>}
+                      {p.nom}{p.enCours > 0 && <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700">{p.enCours} en cours</span>}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.nbSites}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{p.coupures}</td>
@@ -238,7 +238,7 @@ export default function DisponibiliteReseauPage() {
                     <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#7D3C98]">{fmtNumber(p.indisponibilitéPassifHeures)} h</td>
                     <td className="px-3 py-2 text-right tabular-nums text-[rgb(var(--brand-light))]">{fmtNumber(p.indisponibilitéActifHeures)} h</td>
                     <td className="px-3 py-2 text-right tabular-nums text-gray-500">{fmtNumber(p.indisponibilitéNonClasseHeures)} h</td>
-                    <td className={`px-3 py-2 text-right tabular-nums font-semibold ${p.dispoPct < 95 ? 'text-red-600' : p.dispoPct < 99 ? 'text-amber-600' : 'text-emerald-600'}`}>{p.dispoPct}%</td>
+                    <td className={`px-3 py-2 text-right tabular-nums font-semibold ${p.dispoPct < 95 ? 'text-red-600' : p.dispoPct < 99 ? 'text-amber-700' : 'text-emerald-700'}`}>{p.dispoPct}%</td>
                   </tr>
                 ))}
               </tbody>

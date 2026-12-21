@@ -412,13 +412,13 @@ export default function ModifierSitePage() {
           {form.cuveDimensions && (
             <Field label="Dimensions (texte hérité, lecture)">
               <Input value={form.cuveDimensions} onChange={(e) => set('cuveDimensions', e.target.value)} />
-              <p className="mt-1 text-xs text-gray-400">Ancienne saisie libre - reportez les valeurs dans les champs structurés ci-dessus (en cm), seuls eux servent au calcul.</p>
+              <p className="mt-1 text-xs text-gray-500">Ancienne saisie libre - reportez les valeurs dans les champs structurés ci-dessus (en cm), seuls eux servent au calcul.</p>
             </Field>
           )}
 
           <div className="md:col-span-2">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-700">Table de barémage <span className="font-normal text-gray-400">(certificat de jaugeage - prioritaire sur les dimensions)</span></span>
+              <span className="text-sm font-medium text-gray-700">Table de barémage <span className="font-normal text-gray-500">(certificat de jaugeage - prioritaire sur les dimensions)</span></span>
               <span className="flex gap-3">
                 <button type="button" onClick={() => setCollerBareme((v) => !v)} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">Coller un barème</button>
                 <button type="button" onClick={() => setBareme((b) => [...b, { hauteurCm: '', litres: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un point</button>
@@ -426,7 +426,7 @@ export default function ModifierSitePage() {
             </div>
             {collerBareme && (
               <div className="mb-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <textarea value={texteBareme} onChange={(e) => setTexteBareme(e.target.value)} rows={5}
+                <textarea aria-label="Barème à coller" value={texteBareme} onChange={(e) => setTexteBareme(e.target.value)} rows={5}
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-mono"
                   placeholder={'Une ligne par point : hauteur_cm;litres\n20;300\n60;1100\n100;1900'} />
                 <div className="mt-2 flex justify-end gap-2">
@@ -436,7 +436,7 @@ export default function ModifierSitePage() {
               </div>
             )}
             {bareme.length === 0 ? (
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-gray-500">
                 {form.modeleCuveId
                   ? 'Aucun barème propre au site : celui du modèle de cuve s’applique. N’en saisissez un que si CETTE cuve a son propre certificat.'
                   : 'Aucun barème - la conversion utilisera les dimensions ci-dessus. Si la cuve a une table de jaugeage (plaque ou certificat), saisissez-la : elle est plus précise.'}
@@ -445,13 +445,13 @@ export default function ModifierSitePage() {
               <div className="flex flex-wrap gap-2">
                 {bareme.map((b, i) => (
                   <span key={i} className="flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1">
-                    <input value={b.hauteurCm} onChange={(e) => setBareme((arr) => arr.map((x, j) => j === i ? { ...x, hauteurCm: e.target.value } : x))}
+                    <input aria-label={`Hauteur du point ${i + 1}, en cm`} value={b.hauteurCm} onChange={(e) => setBareme((arr) => arr.map((x, j) => j === i ? { ...x, hauteurCm: e.target.value } : x))}
                       className="w-14 border-0 p-0 text-right text-sm focus:ring-0" placeholder="cm" inputMode="decimal" />
-                    <span className="text-xs text-gray-400">cm →</span>
-                    <input value={b.litres} onChange={(e) => setBareme((arr) => arr.map((x, j) => j === i ? { ...x, litres: e.target.value } : x))}
+                    <span className="text-xs text-gray-500">cm →</span>
+                    <input aria-label={`Volume du point ${i + 1}, en litres`} value={b.litres} onChange={(e) => setBareme((arr) => arr.map((x, j) => j === i ? { ...x, litres: e.target.value } : x))}
                       className="w-16 border-0 p-0 text-right text-sm focus:ring-0" placeholder="L" inputMode="decimal" />
-                    <span className="text-xs text-gray-400">L</span>
-                    <button type="button" onClick={() => setBareme((arr) => arr.filter((_, j) => j !== i))} className="ml-1 text-red-400 hover:text-red-600"><Trash2 size={13} /></button>
+                    <span className="text-xs text-gray-500">L</span>
+                    <button aria-label={`Supprimer le point ${i + 1}`} type="button" onClick={() => setBareme((arr) => arr.filter((_, j) => j !== i))} className="ml-1 text-red-600 hover:text-red-700"><Trash2 size={13} /></button>
                   </span>
                 ))}
               </div>
@@ -463,7 +463,7 @@ export default function ModifierSitePage() {
                 {ecartPct != null && <> - écart au volume nominal : <b>{ecartPct} %</b>{ecartPct > 15 ? ' (vérifiez dimensions ou barème)' : ''}</>}
               </p>
             ) : (
-              <p className="mt-2 text-xs text-gray-400">Conversion inactive : renseignez les dimensions internes ou un barème d&apos;au moins 2 points.</p>
+              <p className="mt-2 text-xs text-gray-500">Conversion inactive : renseignez les dimensions internes ou un barème d&apos;au moins 2 points.</p>
             )}
           </div>
 
@@ -474,13 +474,13 @@ export default function ModifierSitePage() {
           {form.hasGardien === 'true' && (
             <Field label="Poste de nuit uniquement (dès 18h GMT)">
               <Select value={form.gardiennageNuitSeulement} onChange={(e) => set('gardiennageNuitSeulement', e.target.value)} options={OUI_NON} />
-              <p className="mt-1 text-xs text-gray-400">Une absence constatée en journée sur ce site sera classée « hors plage » - elle ne comptera pas dans le taux d&apos;absence de la société.</p>
+              <p className="mt-1 text-xs text-gray-500">Une absence constatée en journée sur ce site sera classée « hors plage » - elle ne comptera pas dans le taux d&apos;absence de la société.</p>
             </Field>
           )}
           <Field label="Société de gardiennage">
             <Select value={form.gardiennagePrestataireId} onChange={(e) => set('gardiennagePrestataireId', e.target.value)} options={gardiennageOptions} placeholder="(aucune)" />
             {form.societeGardiennage && !form.gardiennagePrestataireId && (
-              <p className="mt-1 text-xs text-amber-600">Saisie libre héritée : « {form.societeGardiennage} » - créez la société dans Administration → Prestataires (case gardiennage) pour la rapprocher.</p>
+              <p className="mt-1 text-xs text-amber-700">Saisie libre héritée : « {form.societeGardiennage} » - créez la société dans Administration → Prestataires (case gardiennage) pour la rapprocher.</p>
             )}
           </Field>
           <Field label="Téléphone du site (gardien / contact local)">
@@ -505,7 +505,7 @@ export default function ModifierSitePage() {
           </Field>
           <Field label="Identifiant réseau du site (615-03-Macro-…)">
             <Input value={form.nodeId} onChange={(e) => set('nodeId', e.target.value)} placeholder="ex. 2848" />
-            <p className="mt-1 text-xs text-gray-400">Fourni par l&apos;équipe réseau - sans lui, les coupures de ce site ne sont pas détectées automatiquement.</p>
+            <p className="mt-1 text-xs text-gray-500">Fourni par l&apos;équipe réseau - sans lui, les coupures de ce site ne sont pas détectées automatiquement.</p>
           </Field>
 
           <div className="md:col-span-2 mt-2 border-t border-gray-100 pt-3">
@@ -514,9 +514,9 @@ export default function ModifierSitePage() {
               {avecGE && <button type="button" onClick={() => setExtraGEs((g) => [...g, { puissanceKva: '0', statut: 'GE_SECOURS', marque: '' }])} className="text-sm font-medium text-[rgb(var(--brand-light))] hover:underline">+ Ajouter un GE</button>}
             </div>
             {!avecGE ? (
-              <p className="text-xs text-gray-400">Configuration sans groupe électrogène.</p>
+              <p className="text-xs text-gray-500">Configuration sans groupe électrogène.</p>
             ) : extraGEs.length === 0 ? (
-              <p className="text-xs text-gray-400">Le GE n°1 est défini ci-dessus. Ajoutez un GE n°2, 3… pour les sites multi-générateurs (cuve partagée).</p>
+              <p className="text-xs text-gray-500">Le GE n°1 est défini ci-dessus. Ajoutez un GE n°2, 3… pour les sites multi-générateurs (cuve partagée).</p>
             ) : (
               <div className="space-y-2">
                 {extraGEs.map((g, i) => (
@@ -531,7 +531,7 @@ export default function ModifierSitePage() {
                     <Field label="Marque" className="flex-1">
                       <Input value={g.marque} onChange={(e) => setExtraGEs((arr) => arr.map((x, j) => j === i ? { ...x, marque: e.target.value } : x))} placeholder="CATERPILLAR" />
                     </Field>
-                    <button type="button" onClick={() => setExtraGEs((arr) => arr.filter((_, j) => j !== i))} className="pb-2 text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
+                    <button aria-label="Supprimer" type="button" onClick={() => setExtraGEs((arr) => arr.filter((_, j) => j !== i))} className="pb-2 text-red-600 hover:text-red-700"><Trash2 size={16} /></button>
                   </div>
                 ))}
               </div>

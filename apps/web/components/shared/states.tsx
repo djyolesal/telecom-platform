@@ -28,7 +28,7 @@ import { Inbox, AlertCircle } from 'lucide-react';
 /** Loader de marque : l'Écrou-signal « émet » et la Ligne de vie se trace en boucle. */
 export function Loading({ label = 'Chargement…' }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-sm text-gray-400">
+    <div role="status" className="flex flex-col items-center justify-center gap-2.5 py-16 text-sm text-gray-500">
       <svg width="58" height="58" viewBox="0 0 120 120" aria-hidden="true">
         <path d="M104 60 L82 98 L38 98 L16 60 L38 22 L82 22 Z" fill="none" stroke="rgb(var(--brand))" strokeWidth="9" strokeLinejoin="round" />
         <circle cx="60" cy="64" r="7" fill="#F59E0B" />
@@ -46,7 +46,8 @@ export function Loading({ label = 'Chargement…' }: { label?: string }) {
 
 export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: number }) {
   return (
-    <div className="animate-pulse space-y-2">
+    <div role="status" className="animate-pulse space-y-2">
+      <span className="sr-only">Chargement…</span>
       <div className="h-9 bg-gray-200 rounded" />
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
@@ -62,18 +63,18 @@ export function TableSkeleton({ rows = 8, cols = 5 }: { rows?: number; cols?: nu
 export function EmptyState({ title = 'Aucune donnée', hint }: { title?: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <Inbox size={32} className="text-gray-300 mb-2" />
+      <Inbox size={32} className="text-gray-500 mb-2" />
       <p className="text-sm font-medium text-gray-500">{title}</p>
-      {hint && <p className="text-xs text-gray-400 mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-gray-500 mt-1">{hint}</p>}
     </div>
   );
 }
 
 export function ErrorState({ message = 'Une erreur est survenue' }: { message?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <AlertCircle size={32} className="text-red-300 mb-2" />
-      <p className="text-sm font-medium text-red-500">{message}</p>
+    <div role="alert" className="flex flex-col items-center justify-center py-16 text-center">
+      <AlertCircle size={32} className="text-red-600 mb-2" />
+      <p className="text-sm font-medium text-red-700">{message}</p>
     </div>
   );
 }

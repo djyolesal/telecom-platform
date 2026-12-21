@@ -73,19 +73,19 @@ export function SaisiesHorsCatalogue({ pieces }: { pieces: Array<{ id: string; l
                   <td className="py-1.5 pr-3">
                     <span className="font-medium text-gray-800">{x.textes[0]}</span>
                     {x.textes.length > 1 && (
-                      <span className="ml-1 text-xs text-gray-400" title={x.textes.slice(1).join(' · ')}>+ {x.textes.length - 1} variante(s)</span>
+                      <span className="ml-1 text-xs text-gray-500" title={x.textes.slice(1).join(' · ')}>+ {x.textes.length - 1} variante(s)</span>
                     )}
                   </td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{x.occurrences}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums text-gray-500">{x.sites}</td>
                   <td className="py-1.5 pr-3">
-                    <select value={valeur} onChange={(e) => setChoix((c) => ({ ...c, [x.cle]: e.target.value }))}
-                      className={`w-full max-w-xs rounded-lg border px-2 py-1 text-sm outline-none focus:border-[rgb(var(--brand-light))] ${valeur && valeur === x.suggestion?.id && !choix[x.cle] ? 'border-amber-300 bg-amber-50' : 'border-gray-200'}`}>
+                    <select aria-label="Pièce du catalogue à rattacher" value={valeur} onChange={(e) => setChoix((c) => ({ ...c, [x.cle]: e.target.value }))}
+                      className={`w-full max-w-xs rounded-lg border px-2 py-1 text-sm focus:border-[rgb(var(--brand-light))] ${valeur && valeur === x.suggestion?.id && !choix[x.cle] ? 'border-amber-300 bg-amber-50' : 'border-gray-200'}`}>
                       <option value="">Choisir la pièce…</option>
                       {actives.map((p) => <option key={p.id} value={p.id}>{p.libelle}</option>)}
                     </select>
                     {valeur && valeur === x.suggestion?.id && !choix[x.cle] && (
-                      <span className="block text-[11px] text-amber-700">suggestion - à confirmer</span>
+                      <span className="block text-xs text-amber-700">suggestion - à confirmer</span>
                     )}
                   </td>
                   <td className="py-1.5 text-right">

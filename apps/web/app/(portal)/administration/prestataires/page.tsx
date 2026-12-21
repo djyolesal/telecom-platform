@@ -13,6 +13,7 @@ import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Field, Input } from '@/components/shared/Form';
 import { useDebounce } from '@/lib/hooks/useDebounce';
+import { Modale } from '@/components/shared/Modale';
 
 interface Prestataire {
   id: string;
@@ -68,11 +69,10 @@ function PrestataireModal({ prestataire, onClose }: { prestataire: Prestataire |
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-auto">
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg max-h-[90vh] overflow-auto">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-gray-800">{editing ? `Modifier - ${prestataire!.nom}` : 'Nouveau prestataire'}</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
@@ -92,8 +92,8 @@ function PrestataireModal({ prestataire, onClose }: { prestataire: Prestataire |
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoPreview ?? prestataire?.logoUrl ?? undefined} alt="logo" className="h-12 w-auto rounded border border-gray-100 object-contain" />
               )}
-              <input type="file" accept="image/png,image/jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); }} className="text-xs" />
-              {uploading && <span className="text-xs text-gray-400">Envoi…</span>}
+              <input aria-label="Logo" type="file" accept="image/png,image/jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f); }} className="text-xs" />
+              {uploading && <span className="text-xs text-gray-500">Envoi…</span>}
             </div>
           </Field>
 
@@ -111,8 +111,7 @@ function PrestataireModal({ prestataire, onClose }: { prestataire: Prestataire |
             <Button type="submit" loading={mutation.isPending}>{editing ? 'Enregistrer' : 'Créer'}</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -156,7 +155,7 @@ export default function PrestatairesPage() {
             <Pencil size={15} className="text-gray-500" />
           </button>
           <button onClick={() => toggle.mutate(p.id)} title={p.isActive ? 'Désactiver' : 'Activer'} className="p-1.5 rounded hover:bg-gray-100">
-            <Power size={15} className={p.isActive ? 'text-green-600' : 'text-gray-400'} />
+            <Power size={15} className={p.isActive ? 'text-green-700' : 'text-gray-500'} />
           </button>
         </div>
       ),

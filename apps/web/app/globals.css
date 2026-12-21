@@ -40,6 +40,37 @@ body {
   @apply bg-gray-50 text-gray-900 antialiased;
 }
 
+/* ── ACCESSIBILITÉ (WCAG 2.1 AA) ─────────────────────────────────────────────
+ * Ces règles vivent APRÈS les utilitaires Tailwind : elles s'appliquent donc à
+ * toutes les pages, y compris aux champs et boutons codés à la main. */
+
+/* Focus clavier : un contour net partout. La souris ne le déclenche pas. */
+:focus-visible {
+  outline: 2px solid rgb(var(--brand-light));
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+th button:focus-visible {
+  outline-offset: -1px;
+}
+/* Conteneurs qui reçoivent le focus par programme (fenêtre, contenu) : on les
+ * annonce au lecteur d'écran, on n'encadre pas tout l'écran. */
+[tabindex='-1']:focus-visible { outline: none; }
+/* Sur le bleu de marque ou le noir, le contour doit être blanc. */
+.fond-sombre :focus-visible { outline-color: #fff; }
+
+/* Bordure des champs de saisie : 3:1 minimum. À 1,2:1 (gris 200) on ne voyait
+ * pas où cliquer. Les bordures d'erreur ou de marque gardent leur couleur. */
+input.border-gray-200, select.border-gray-200, textarea.border-gray-200, button.border-gray-200.champ,
+input.border-gray-300, select.border-gray-300, textarea.border-gray-300, button.border-gray-300.champ {
+  border-color: #8492a6;
+}
+input:focus, select:focus, textarea:focus, button.champ:focus { border-color: rgb(var(--brand-light)) !important; }
+
+input::placeholder, textarea::placeholder { color: #66707f; opacity: 1; }
+
 /* Scrollbar discrète */
 ::-webkit-scrollbar {
   width: 8px;
@@ -75,4 +106,5 @@ body {
 .emops-trace { stroke-dasharray: 230; animation: emopsTrace 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .emops-arc1, .emops-arc2, .emops-trace { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  .site-pulse, .animate-pulse { animation: none; }
 }

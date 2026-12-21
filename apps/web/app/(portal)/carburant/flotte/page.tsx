@@ -12,6 +12,7 @@ import { Badge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Field, Input, Select } from '@/components/shared/Form';
 import { fmtNumber } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 interface Vehicule {
   id: string; immatriculation: string; libelle: string;
@@ -69,7 +70,7 @@ export default function FlottePage() {
       render: (v) => v.capaciteCiterneLitres != null
         ? `${fmtNumber(Number(v.capaciteCiterneLitres))} L`
         // Sans capacité, le contrôle « volume chargé impossible » ne s'applique pas.
-        : <span className="text-amber-600" title="Aucun contrôle de dépassement possible">à renseigner</span>,
+        : <span className="text-amber-700" title="Aucun contrôle de dépassement possible">à renseigner</span>,
     },
     {
       key: 'jaugeage', header: 'Jaugeage', align: 'center',
@@ -81,7 +82,7 @@ export default function FlottePage() {
             {v.certificatJaugeageUrl && (
               <a href={v.certificatJaugeageUrl} target="_blank" rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()} title="Voir le certificat"
-                className="text-gray-400 hover:text-gray-700"><FileText size={14} /></a>
+                className="text-gray-500 hover:text-gray-700"><FileText size={14} /></a>
             )}
           </span>
         );
@@ -90,7 +91,7 @@ export default function FlottePage() {
     { key: 'prestataire', header: 'Transporteur', render: (v) => v.prestataire?.nom ?? '-' },
     { key: 'nbBl', header: 'Chargements', align: 'right', render: (v) => v._count.bonsLivraison },
     { key: 'actif', header: 'État', align: 'center', render: (v) => v.isActive ? <Badge className="bg-green-100 text-green-700">Actif</Badge> : <Badge className="bg-gray-200 text-gray-600">Retiré</Badge> },
-    { key: 'actions', header: '', align: 'right', render: (v) => <button onClick={() => setEditV(v)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
+    { key: 'actions', header: '', align: 'right', render: (v) => <button aria-label="Modifier" onClick={() => setEditV(v)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
   ];
 
   const colsC: Column<Chauffeur>[] = [
@@ -100,7 +101,7 @@ export default function FlottePage() {
     { key: 'prestataire', header: 'Transporteur', render: (c) => c.prestataire?.nom ?? '-' },
     { key: 'nb', header: 'Chargements / dépotages', align: 'right', render: (c) => `${c._count.bonsLivraison} / ${c._count.depotages}` },
     { key: 'actif', header: 'État', align: 'center', render: (c) => c.isActive ? <Badge className="bg-green-100 text-green-700">Actif</Badge> : <Badge className="bg-gray-200 text-gray-600">Inactif</Badge> },
-    { key: 'actions', header: '', align: 'right', render: (c) => <button onClick={() => setEditC(c)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
+    { key: 'actions', header: '', align: 'right', render: (c) => <button aria-label="Modifier" onClick={() => setEditC(c)} className="rounded p-1 text-gray-500 hover:bg-gray-100"><Pencil size={15} /></button> },
   ];
 
   const sansCapacite = vehicules.filter((v) => v.isActive && v.capaciteCiterneLitres == null).length;
@@ -240,14 +241,14 @@ function VehiculeModal({ vehicule, isInterne, onClose }: { vehicule: Vehicule | 
             </Field>
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs">
-            <input type="file" accept="application/pdf,image/*" onChange={(e) => envoyerCertificat(e.target.files?.[0])} />
-            {uploading && <span className="text-gray-400">Envoi…</span>}
-            {certificatPath && !uploading && <span className="text-green-600">✓ nouveau scan joint</span>}
+            <input aria-label="Certificat (PDF ou photo)" type="file" accept="application/pdf,image/*" onChange={(e) => envoyerCertificat(e.target.files?.[0])} />
+            {uploading && <span className="text-gray-500">Envoi…</span>}
+            {certificatPath && !uploading && <span className="text-green-700">✓ nouveau scan joint</span>}
             {!certificatPath && vehicule?.certificatJaugeageUrl && !uploading && (
               <a href={vehicule.certificatJaugeageUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">certificat actuel</a>
             )}
           </div>
-          <p className="mt-1.5 text-[11px] text-gray-500">
+          <p className="mt-1.5 text-xs text-gray-500">
             Sans certificat valide, le volume chargé s'appuie sur un barème non opposable : chaque bon de livraison
             créé avec ce camion portera un avertissement.
           </p>
@@ -332,14 +333,12 @@ function ChauffeurModal({ chauffeur, isInterne, onClose }: { chauffeur: Chauffeu
 
 function ModaleCadre({ titre, onClose, children }: { titre: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-h-[90vh] max-w-md overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-800">{titre}</h2>
-          <button onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="rounded p-1 hover:bg-gray-100"><X size={18} /></button>
         </div>
         {children}
-      </div>
-    </div>
+      </Modale>
   );
 }

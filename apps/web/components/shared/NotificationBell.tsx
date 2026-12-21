@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, Check, ChevronRight } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +52,7 @@ function lienNotification(n: Notif): string | null {
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
+  const boutonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -95,15 +96,18 @@ export function NotificationBell() {
   });
 
   return (
-    <div className="relative">
+    <div className="relative" onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false); boutonRef.current?.focus(); } }}>
       <button
+        ref={boutonRef}
+        type="button"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors"
-        aria-label="Notifications"
+        aria-label={unread > 0 ? `Notifications, ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
       >
         <Bell size={18} className="text-gray-600" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -126,7 +130,7 @@ export function NotificationBell() {
             </div>
             <div className="max-h-96 overflow-y-auto">
               {notifs.length === 0 && (
-                <p className="px-4 py-8 text-center text-xs text-gray-400">Aucune notification</p>
+                <p className="px-4 py-8 text-center text-xs text-gray-500">Aucune notification</p>
               )}
               {notifs.map((n) => {
                 const lien = lienNotification(n);
@@ -140,17 +144,17 @@ export function NotificationBell() {
                       // l'impression que le clic n'avait rien fait.
                       if (lien) { setOpen(false); router.push(lien); }
                     }}
-                    className={`block w-full text-left px-4 py-3 border-b border-gray-50 hover:bg-gray-50 ${n.isRead ? 'opacity-60' : ''} ${lien ? 'cursor-pointer' : 'cursor-default'}`}
+                    className={`block w-full text-left px-4 py-3 border-b border-gray-50 hover:bg-gray-50 ${n.isRead ? '' : 'bg-[rgb(var(--brand-tint)/0.5)]'} ${lien ? 'cursor-pointer' : 'cursor-default'}`}
                   >
                     <div className="flex items-start gap-2">
-                      {!n.isRead && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-[rgb(var(--brand-light))]" />}
+                      {!n.isRead && <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-[rgb(var(--brand-light))]"><span className="sr-only">Non lue</span></span>}
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-gray-800 truncate">{n.title}</p>
+                        <p className={`truncate text-xs ${n.isRead ? 'font-medium text-gray-700' : 'font-semibold text-gray-900'}`}>{n.title}</p>
                         <p className="text-xs text-gray-500 line-clamp-2">{n.body}</p>
-                        <p className="mt-0.5 text-[10px] text-gray-400">{fmtDateTime(n.createdAt)}</p>
+                        <p className="mt-0.5 text-xs text-gray-500">{fmtDateTime(n.createdAt)}</p>
                       </div>
                       {/* Chevron seulement quand il y a vraiment où aller. */}
-                      {lien && <ChevronRight size={14} className="mt-1 flex-shrink-0 text-gray-300" />}
+                      {lien && <ChevronRight size={14} className="mt-1 flex-shrink-0 text-gray-500" />}
                     </div>
                   </button>
                 );

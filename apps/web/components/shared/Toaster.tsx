@@ -27,14 +27,14 @@ export function Toaster() {
   const dismiss = (id: number) => setItems((prev) => prev.filter((t) => t.id !== id));
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
+    <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2">
       {items.map((t) => {
         const { cls, Icon } = STYLES[t.kind];
         return (
-          <div key={t.id} className={`pointer-events-auto flex items-start gap-2 rounded-lg border px-4 py-3 text-sm shadow-lg ${cls}`}>
+          <div key={t.id} role={t.kind === 'error' ? 'alert' : undefined} className={`pointer-events-auto flex items-start gap-2 rounded-lg border px-4 py-3 text-sm shadow-lg ${cls}`}>
             <Icon size={16} className="mt-0.5 shrink-0" />
             <span className="flex-1">{t.message}</span>
-            <button type="button" onClick={() => dismiss(t.id)} className="opacity-60 hover:opacity-100"><X size={14} /></button>
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Fermer le message" className="-m-1 p-1 opacity-80 hover:opacity-100"><X size={14} /></button>
           </div>
         );
       })}

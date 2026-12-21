@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ import { Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { regionOptions, L_STATUT_LIGNE } from '@/lib/constants';
 import { fmtNumber, fmtDate } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -47,10 +49,10 @@ const TABS = [
   { key: 'attente', label: 'À traiter', icon: ClipboardList },
 ] as const;
 
-const mq = (v: number) => <span className={v > 0 ? 'font-semibold text-red-600' : 'text-gray-400'}>{v > 0 ? fmtNumber(v) : '-'}</span>;
+const mq = (v: number) => <span className={v > 0 ? 'font-semibold text-red-700' : 'text-gray-500'}>{v > 0 ? fmtNumber(v) : '-'}</span>;
 // Sur-livré : anomalie de sens inverse (bleu, jamais rouge) - le volume n'est pas
 // perdu, il manque forcément ailleurs.
-const sl = (v: number) => <span className={v > 0 ? 'font-semibold text-blue-600' : 'text-gray-300'}>{v > 0 ? `+${fmtNumber(v)}` : '-'}</span>;
+const sl = (v: number) => <span className={v > 0 ? 'font-semibold text-blue-600' : 'text-gray-500'}>{v > 0 ? `+${fmtNumber(v)}` : '-'}</span>;
 const LIGNE_COLORS: Record<string, string> = { PREVU: 'bg-gray-100 text-gray-600', PARTIEL: 'bg-amber-100 text-amber-700', LIVRE: 'bg-green-100 text-green-700', ANNULE: 'bg-red-100 text-red-700' };
 
 // Drill-down : quels BL ont laissé ce site à découvert.
@@ -63,11 +65,10 @@ function SiteDrillModal({ site, bcId, mois, onClose }: { site: ParSite; bcId: st
   const lignes = data?.lignes ?? [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-lg font-bold text-gray-800">{site.siteNom}</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
+          <button aria-label="Fermer" onClick={onClose} className="p-1 rounded hover:bg-gray-100"><X size={18} /></button>
         </div>
         <div className="mb-4 flex items-center justify-between">
           <p className="text-xs text-gray-500">{site.region} · livraisons planifiées pour ce site</p>
@@ -76,9 +77,9 @@ function SiteDrillModal({ site, bcId, mois, onClose }: { site: ParSite; bcId: st
           </button>
         </div>
         {isLoading ? (
-          <p className="text-sm text-gray-400 py-6">Chargement…</p>
+          <p className="text-sm text-gray-500 py-6">Chargement…</p>
         ) : lignes.length === 0 ? (
-          <p className="text-sm text-gray-400 py-6">Aucune ligne de plan pour ce site sur la période.</p>
+          <p className="text-sm text-gray-500 py-6">Aucune ligne de plan pour ce site sur la période.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -95,7 +96,7 @@ function SiteDrillModal({ site, bcId, mois, onClose }: { site: ParSite; bcId: st
             <tbody>
               {lignes.map((l) => (
                 <tr key={l.ligneId} className="border-b last:border-0 cursor-pointer hover:bg-gray-50" onClick={() => router.push(`/carburant/livraisons/${l.blId}`)}>
-                  <td className="py-2 font-medium text-gray-800">{l.numeroBL}</td>
+                  <td className="py-2 font-medium text-gray-800"><Link href={`/carburant/livraisons/${l.blId}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{l.numeroBL}</Link></td>
                   <td className="text-gray-600">{l.immatriculation}</td>
                   <td className="text-gray-600">{fmtDate(l.dateChargement)}{l.enRetard && <span className="ml-1 text-red-600">· {l.jours}j</span>}</td>
                   <td className="text-right">{fmtNumber(l.prevu)}</td>
@@ -107,8 +108,7 @@ function SiteDrillModal({ site, bcId, mois, onClose }: { site: ParSite; bcId: st
             </tbody>
           </table>
         )}
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -151,7 +151,7 @@ export default function ManquantsPage() {
     { key: 'livre', header: 'Livré (L)', align: 'right', render: (s) => fmtNumber(s.livre) },
     { key: 'manquant', header: 'Manquant (L)', align: 'right', render: (s) => mq(s.manquant) },
     { key: 'surLivre', header: 'Sur-livré (L)', align: 'right', render: (s) => sl(s.surLivre) },
-    { key: 'etat', header: 'État', align: 'center', render: (s) => s.nbCritiques > 0 ? <Badge className="bg-red-600 text-white">Critique</Badge> : s.nbEnRetard > 0 ? <Badge className="bg-amber-100 text-amber-700">En retard</Badge> : <span className="text-gray-300">-</span> },
+    { key: 'etat', header: 'État', align: 'center', render: (s) => s.nbCritiques > 0 ? <Badge className="bg-red-600 text-white">Critique</Badge> : s.nbEnRetard > 0 ? <Badge className="bg-amber-100 text-amber-700">En retard</Badge> : <span className="text-gray-500">-</span> },
   ];
   const colsCamion: Column<ParCamion>[] = [
     { key: 'numeroBL', header: 'N° BL', render: (c) => <span className="font-medium text-gray-800">{c.numeroBL}</span> },
@@ -163,7 +163,7 @@ export default function ManquantsPage() {
     { key: 'manquant', header: 'Manquant (L)', align: 'right', render: (c) => mq(c.manquant) },
     { key: 'surLivre', header: 'Sur-livré (L)', align: 'right', render: (c) => sl(c.surLivre) },
     // Un camion CLÔTURÉ a son reste ventilé : il ne se relance plus, il se lit.
-    { key: 'etat', header: 'État', align: 'center', render: (c) => c.clos ? <Badge className="bg-green-100 text-green-700">Soldé</Badge> : c.critique ? <Badge className="bg-red-600 text-white">Critique</Badge> : c.enRetard ? <Badge className="bg-amber-100 text-amber-700">En retard</Badge> : <span className="text-gray-300">{c.jours} j</span> },
+    { key: 'etat', header: 'État', align: 'center', render: (c) => c.clos ? <Badge className="bg-green-100 text-green-700">Soldé</Badge> : c.critique ? <Badge className="bg-red-600 text-white">Critique</Badge> : c.enRetard ? <Badge className="bg-amber-100 text-amber-700">En retard</Badge> : <span className="text-gray-500">{c.jours} j</span> },
   ];
   const colsMois: Column<ParMois>[] = [
     { key: 'bcNumero', header: 'BC' },
@@ -183,7 +183,7 @@ export default function ManquantsPage() {
     { key: 'distribue', header: 'Distribué (L)', align: 'right', render: (a) => fmtNumber(a.distribue) },
     { key: 'manquant', header: 'Manquant (L)', align: 'right', render: (a) => mq(a.manquant) },
     { key: 'taux', header: 'Taux', align: 'right', render: (a) => (
-      <span className={a.tauxManquantPct >= 2 ? 'font-semibold text-red-600' : a.tauxManquantPct > 0 ? 'text-amber-700' : 'text-gray-400'}>
+      <span className={a.tauxManquantPct >= 2 ? 'font-semibold text-red-600' : a.tauxManquantPct > 0 ? 'text-amber-700' : 'text-gray-500'}>
         {a.tauxManquantPct > 0 ? `${a.tauxManquantPct.toLocaleString('fr-FR')} %` : '-'}
       </span>
     ) },
@@ -244,9 +244,9 @@ export default function ManquantsPage() {
       </div>
 
       {tab === 'site' && (sites.length ? <DataTable columns={colsSite} data={sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.nbCritiques > 0 ? 'bg-red-50' : undefined} onRowClick={(s) => setDrillSite(s)} /> : <EmptyState title="Aucun manquant par site" />)}
-      {tab === 'camion' && (camions.length ? <DataTable columns={colsCamion} data={camions} rowKey={(c) => c.blId} rowClassName={(c) => c.critique ? 'bg-red-50' : undefined} onRowClick={(c) => router.push(`/carburant/livraisons/${c.blId}`)} /> : <EmptyState title="Aucun écart par camion" />)}
+      {tab === 'camion' && (camions.length ? <DataTable columns={colsCamion} data={camions} rowKey={(c) => c.blId} rowClassName={(c) => c.critique ? 'bg-red-50' : undefined} rowHref={(c) => `/carburant/livraisons/${c.blId}`} /> : <EmptyState title="Aucun écart par camion" />)}
       {tab === 'mois' && (data?.parMois.length ? <DataTable columns={colsMois} data={data.parMois} /> : <EmptyState title="Aucune donnée mensuelle" />)}
-      {tab === 'bc' && (data?.parBc.length ? <DataTable columns={colsBc} data={data.parBc} onRowClick={(b) => router.push(`/carburant/commandes/${b.bcId}`)} /> : <EmptyState title="Aucune donnée par bon de commande" />)}
+      {tab === 'bc' && (data?.parBc.length ? <DataTable columns={colsBc} data={data.parBc} rowHref={(b) => `/carburant/commandes/${b.bcId}`} /> : <EmptyState title="Aucune donnée par bon de commande" />)}
 
       {tab === 'chauffeur' && (data?.parChauffeur.length
         ? <DataTable columns={colsAxe('Chauffeur')} data={data.parChauffeur} rowKey={(a) => a.id} />
@@ -287,7 +287,7 @@ function ListeAttente({ titre, aide, lignes, onOuvrir }: { titre: string; aide: 
   if (!lignes.length) return null;
   return (
     <section>
-      <h3 className="text-sm font-semibold text-gray-800">{titre} <span className="text-gray-400">({lignes.length})</span></h3>
+      <h3 className="text-sm font-semibold text-gray-800">{titre} <span className="text-gray-500">({lignes.length})</span></h3>
       <p className="mb-2 text-xs text-gray-500">{aide}</p>
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         <table className="w-full text-sm">
@@ -304,7 +304,7 @@ function ListeAttente({ titre, aide, lignes, onOuvrir }: { titre: string; aide: 
           <tbody>
             {lignes.map((b) => (
               <tr key={b.id} className="cursor-pointer border-b last:border-0 hover:bg-gray-50" onClick={() => onOuvrir(b.id)}>
-                <td className="px-3 py-2 font-medium text-gray-800">{b.numeroBL}</td>
+                <td className="px-3 py-2 font-medium text-gray-800"><Link href={`/carburant/livraisons/${b.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{b.numeroBL}</Link></td>
                 <td className="text-gray-600">{b.bcNumero ?? '-'}</td>
                 <td className="text-gray-600">{b.immatriculation}</td>
                 <td className="text-gray-600">{b.transporteur ?? '-'}</td>

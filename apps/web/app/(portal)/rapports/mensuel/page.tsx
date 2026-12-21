@@ -62,8 +62,8 @@ export default function RapportMensuelPage() {
             <Button icon={Send} loading={sendMutation.isPending} disabled={!destinataires.trim()} onClick={() => { setSentOk(false); sendMutation.mutate(); }}>
               Envoyer le rapport
             </Button>
-            {sentOk && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={15} /> Envoyé</span>}
-            {sendMutation.isError && <span className="text-sm text-red-500">Erreur lors de l&apos;envoi</span>}
+            {sentOk && <span className="flex items-center gap-1 text-sm text-green-700"><CheckCircle2 size={15} /> Envoyé</span>}
+            {sendMutation.isError && <span className="text-sm text-red-600">Erreur lors de l&apos;envoi</span>}
           </div>
         </div>
       </FormCard>

@@ -245,7 +245,7 @@ export default function CartePage() {
         </div>
         {modeTopo && (
           <div className="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-xs font-medium">
-            <span className="px-2 py-2 text-gray-400">Liaisons&nbsp;:</span>
+            <span className="px-2 py-2 text-gray-500">Liaisons&nbsp;:</span>
             {(['type', 'etat'] as const).map((c) => (
               <button key={c} type="button" onClick={() => setColorationTopo(c)}
                 className={`px-3 py-2 ${colorationTopo === c ? 'bg-[rgb(var(--brand-light))] text-white' : 'text-gray-600 hover:bg-gray-50'}`}>
@@ -261,7 +261,7 @@ export default function CartePage() {
         )}
         {besoinReseau && (
           <div className="w-52">
-            <Select value={etatReseauFiltre} onChange={(e) => setEtatReseauFiltre(e.target.value)}
+            <Select aria-label="État réseau" value={etatReseauFiltre} onChange={(e) => setEtatReseauFiltre(e.target.value)}
               options={[
                 { value: 'DOWN', label: 'Entièrement coupés' },
                 { value: 'PARTIEL', label: 'Coupures partielles' },
@@ -296,7 +296,7 @@ export default function CartePage() {
                   <span className="h-0.5 w-4 rounded" style={{ background: couleurLiaison(t.code), borderTop: t.famille === 'FH' ? '2px dashed' : undefined, borderColor: couleurLiaison(t.code) }} /> {t.libelle}
                 </span>
               ))}
-              <span className="text-gray-400">FH en pointillé</span>
+              <span className="text-gray-500">FH en pointillé</span>
               <span className="mx-1 h-3 w-px bg-gray-200" />
               <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-full border-2 border-[rgb(var(--brand))]" /> Racine (tête de chaîne)</span>
               <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-full border-2 border-dashed border-gray-400" /> Isolé (à rattacher)</span>

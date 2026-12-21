@@ -18,6 +18,7 @@ import { Field, Input, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { TYPES_MAINTENANCE, CATEGORIES_EQUIPEMENT, PASSIVE_CATEGORIES, SOURCES_ENERGIE } from '@/lib/constants';
 import { fmtDateTime, fmtNumber } from '@/lib/utils';
+import { Modale } from '@/components/shared/Modale';
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -78,11 +79,10 @@ function EditPlanningModal({ m, onClose }: { m: MaintEdit; onClose: () => void }
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-h-[90vh] max-w-lg overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-gray-800">Modifier le planning</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
           <Field label="Date planifiée" required>
@@ -103,8 +103,7 @@ function EditPlanningModal({ m, onClose }: { m: MaintEdit; onClose: () => void }
             <Button type="submit" loading={mutation.isPending}>Enregistrer</Button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modale>
   );
 }
 
@@ -226,11 +225,10 @@ export default function MaintenanceDetailPage() {
       )}
 
       {invaliderOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setInvaliderOpen(false)}>
-          <div className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <Modale onClose={() => setInvaliderOpen(false)} className="max-w-lg rounded-xl p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-semibold text-gray-800">Invalider la clôture de {m.reference}</h3>
-              <button type="button" onClick={() => setInvaliderOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={18} /></button>
+              <button aria-label="Fermer" type="button" onClick={() => setInvaliderOpen(false)} className="text-gray-500 hover:text-gray-700"><X size={18} /></button>
             </div>
             <p className="mb-3 text-sm text-gray-600">
               La fiche reste clôturée mais devient <b>non conforme</b> dans les rapports, le technicien est notifié,
@@ -251,8 +249,7 @@ export default function MaintenanceDetailPage() {
                 Invalider
               </Button>
             </div>
-          </div>
-        </div>
+          </Modale>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -311,7 +308,7 @@ export default function MaintenanceDetailPage() {
                 <div className="space-y-1.5">
                   {lignes.map((l) => (
                     <div key={l.cle} className="flex flex-wrap items-start gap-2 border-b border-gray-50 pb-1.5 text-sm last:border-0">
-                      <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badge(l.resultat)}`}>
+                      <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${badge(l.resultat)}`}>
                         {l.resultat === 'CONFORME' ? 'Conforme' : l.resultat === 'NON_CONFORME' ? 'Non conforme' : 'N/A'}
                       </span>
                       <span className="flex-1 text-gray-700">{libelleDe(l.cle)}</span>
@@ -404,7 +401,7 @@ export default function MaintenanceDetailPage() {
                 {m.pieces.map((p: { id: string; nom: string; quantite: number; reference?: string }) => (
                   <li key={p.id} className="flex justify-between">
                     <span>{p.quantite}× {p.nom}</span>
-                    <span className="text-gray-400">{p.reference ?? ''}</span>
+                    <span className="text-gray-500">{p.reference ?? ''}</span>
                   </li>
                 ))}
               </ul>

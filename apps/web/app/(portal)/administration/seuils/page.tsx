@@ -53,10 +53,10 @@ export default function SeuilsPage() {
               {g.params.map((p) => (
                 <Field key={p.key} label={p.label}>
                   <div className="relative">
-                    <Input type="number" value={vals[p.key] ?? ''} onChange={(e) => { setVals((v) => ({ ...v, [p.key]: e.target.value })); setSavedOk(false); }} className="pr-12" />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">{p.unite}</span>
+                    <Input aria-label={`${p.label}, en ${p.unite}`} type="number" value={vals[p.key] ?? ''} onChange={(e) => { setVals((v) => ({ ...v, [p.key]: e.target.value })); setSavedOk(false); }} className="pr-12" />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">{p.unite}</span>
                   </div>
-                  <p className="mt-1 text-xs text-gray-400">Défaut : {p.defaut} {p.unite}</p>
+                  <p className="mt-1 text-xs text-gray-500">Défaut : {p.defaut} {p.unite}</p>
                 </Field>
               ))}
             </div>
@@ -65,7 +65,7 @@ export default function SeuilsPage() {
 
         <div className="flex items-center gap-3">
           <Button icon={Save} loading={save.isPending} onClick={() => { setSavedOk(false); save.mutate(); }}>Enregistrer</Button>
-          {savedOk && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircle2 size={15} /> Enregistré - effet immédiat</span>}
+          {savedOk && <span className="flex items-center gap-1 text-sm text-green-700"><CheckCircle2 size={15} /> Enregistré - effet immédiat</span>}
         </div>
       </div>
     </div>

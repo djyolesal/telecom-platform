@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ShieldAlert, Droplets, Banknote, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
@@ -42,7 +41,6 @@ const ORIGINE: Record<string, { label: string; aide: string }> = {
 };
 
 export default function PertesCarburantPage() {
-  const router = useRouter();
   const [jours, setJours] = useState('90');
 
   const { data, isLoading, isError } = useQuery({
@@ -60,7 +58,7 @@ export default function PertesCarburantPage() {
       key: 'niveau', header: 'Niveau', render: (a) => (
         <span className="inline-flex items-center gap-2">
           <Badge className={NIVEAU[a.niveau]?.cls}>{NIVEAU[a.niveau]?.label ?? a.niveau}</Badge>
-          <span className="text-xs text-gray-400">score {a.score}</span>
+          <span className="text-xs text-gray-500">score {a.score}</span>
         </span>
       ),
     },
@@ -68,7 +66,7 @@ export default function PertesCarburantPage() {
       key: 'perte', header: 'Gasoil non expliqué', render: (a) => (
         <span>
           <span className="font-semibold text-gray-800">{fmtNumber(a.litresNonExpliques)} L</span>
-          <span className="ml-1.5 text-xs text-gray-400">≈ {fmtFCFA(a.perteFCFA)}</span>
+          <span className="ml-1.5 text-xs text-gray-500">≈ {fmtFCFA(a.perteFCFA)}</span>
         </span>
       ),
     },
@@ -88,12 +86,12 @@ export default function PertesCarburantPage() {
       key: 'saisies', header: 'Saisies', align: 'center', render: (a) => a.saisiesSignalees
         ? (
           <Link href={`/supervision/anomalies?site_id=${a.siteId}`} onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-200"
+            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
             title="Saisies à vérifier sur ce site : le verdict est suspendu tant qu'elles ne sont pas tranchées.">
             <TriangleAlert size={11} /> {a.saisiesSignalees}
           </Link>
         )
-        : <span className="text-gray-300">-</span>,
+        : <span className="text-gray-500">-</span>,
     },
   ];
 
@@ -128,8 +126,8 @@ export default function PertesCarburantPage() {
         <EmptyState title="Aucune anomalie détectée" hint="Aucun site ne présente d'écart de carburant suspect sur la période." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(a) => router.push(`/sites/${a.siteId}`)} />
-          <p className="mt-3 text-xs text-gray-400">
+          <DataTable columns={columns} data={rows} rowHref={(a) => `/sites/${a.siteId}`} />
+          <p className="mt-3 text-xs text-gray-500">
             Verdict unique : le <b>bilan matière</b> (gasoil réellement sorti de la cuve face aux heures de marche du GE, méthode
             validée le 07/09/2026) tranche quand il est calculable ; à défaut, les <b>écarts réconciliés aux dépotages</b> prennent
             le relais. La consommation théorique kVA n&apos;est qu&apos;un budget : elle n&apos;entre jamais dans le verdict.

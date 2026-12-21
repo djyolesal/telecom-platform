@@ -19,6 +19,7 @@ import { useSupervisionSocket } from '@/lib/hooks/useSupervisionSocket';
 import { fmtDateTime } from '@/lib/utils';
 import { useOptionsZones } from '@/lib/zones';
 import { TechnicienContacte } from './TechnicienContacte';
+import { Modale } from '@/components/shared/Modale';
 
 interface Coupure {
   id: string;
@@ -247,11 +248,11 @@ export default function CoupuresReseauPage() {
       render: (c) => c._sousLigne ? (
         // Sous-ligne : héritée dépliée sous sa racine, indentée.
         <span className="flex items-center pl-4 text-gray-500">
-          <span className="mr-1.5 text-purple-400">↳</span>
+          <span className="mr-1.5 text-purple-600">↳</span>
           {c.site?.nom ?? '-'}
-          <span className="ml-1.5 rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">héritée</span>
+          <span className="ml-1.5 rounded-full bg-purple-50 px-1.5 py-0.5 text-xs font-bold text-purple-700">héritée</span>
           {(c._episode ?? 0) > 0 && (
-            <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+            <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700"
               title="Ce site est retombé pendant la même panne amont : chaque épisode a sa propre durée d'indisponibilité (le site ne compte qu'une fois dans « impactés »).">
               épisode {c._episode}
             </span>
@@ -261,13 +262,13 @@ export default function CoupuresReseauPage() {
         <span className="font-medium text-gray-800">
           {c.site?.nom ?? '-'}
           {(c._episode ?? 0) > 0 && (
-            <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+            <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-700"
               title="Ce site a connu plusieurs pannes successives (rebond) : chaque ligne est un épisode réel avec sa propre durée.">
               épisode {c._episode}
             </span>
           )}
           {c.origine === 'HERITEE' && (
-            <span className="ml-1.5 rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold text-purple-700" title={`Impact hérité de ${c.coupureOrigine?.site?.nom ?? 'un site amont'}`}>
+            <span className="ml-1.5 rounded-full bg-purple-50 px-1.5 py-0.5 text-xs font-bold text-purple-700" title={`Impact hérité de ${c.coupureOrigine?.site?.nom ?? 'un site amont'}`}>
               ← {c.coupureOrigine?.site?.nom ?? 'amont'}
             </span>
           )}
@@ -275,7 +276,7 @@ export default function CoupuresReseauPage() {
               clôturée — une auto-rétablie sans cause partait au rapport avec
               des colonnes vides sans que personne ne la revoie. */}
           {c.origine !== 'HERITEE' && (!c.typeAlarme || c.typeAlarme === 'NA' || !c.causeCategorie || !c.cause || !c.actions) && (
-            <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+            <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800"
               title={`À compléter : ${[
                 (!c.typeAlarme || c.typeAlarme === 'NA') && 'alarme',
                 !c.causeCategorie && 'classement',
@@ -296,7 +297,7 @@ export default function CoupuresReseauPage() {
             }
             const n = parSite.size || c._count!.heritees;
             return (
-              <span className="ml-1.5 cursor-help rounded-full bg-[rgb(var(--brand-tint))] px-1.5 py-0.5 text-[10px] font-bold text-[rgb(var(--brand))]"
+              <span className="ml-1.5 cursor-help rounded-full bg-[rgb(var(--brand-tint))] px-1.5 py-0.5 text-xs font-bold text-[rgb(var(--brand))]"
                 title={`Sites impactés en aval :\n${[...parSite.entries()].slice(0, 20).map(([nomS, ouverte]) => `• ${nomS}${ouverte ? '' : ' (rétabli)'}`).join('\n')}${parSite.size > 20 ? '\n…' : ''}`}>
                 {n} impacté(s)
               </span>
@@ -320,7 +321,7 @@ export default function CoupuresReseauPage() {
               se clôturerait toute seule. L'origine reste lisible en colonne
               « Source ». */}
           {c.source === 'OSS' && c.technologie === 'SITE' && (
-            <span className={`ml-1.5 rounded px-1 py-px text-[10px] font-bold ${c.priseEnChargePar ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-600'}`}
+            <span className={`ml-1.5 rounded px-1 py-px text-xs font-bold ${c.priseEnChargePar ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-600'}`}
               title={c.priseEnChargePar
                 ? `Détection automatique prise en charge par ${c.priseEnChargePar}`
                 : 'Détectée par la supervision réseau automatique - à prendre en charge'}>
@@ -328,14 +329,14 @@ export default function CoupuresReseauPage() {
             </span>
           )}
           {(c.frequence || c.secteur) && (
-            <p className="mt-0.5 text-[11px] text-gray-500">
+            <p className="mt-0.5 text-xs text-gray-500">
               {[c.frequence, c.secteur && `sect. ${c.secteur}`].filter(Boolean).join(' · ')}
             </p>
           )}
         </div>
       ),
     },
-    { key: 'dateDebut', header: 'Début', render: (c) => fmtDateTime(c.dateDebut) },
+    { key: 'dateDebut', header: 'Début', principale: true, render: (c) => fmtDateTime(c.dateDebut) },
     {
       key: 'dateFin', header: 'Fin',
       // En cours : la durée ÉCOULÉE court et « vieillit » (rouge dès 24 h).
@@ -515,11 +516,11 @@ export default function CoupuresReseauPage() {
                   {dureeDepuis(stats.plusAncienne.dateDebut)}
                 </span>
               </p>
-            ) : <p className="mt-0.5 text-sm font-bold text-emerald-600">aucune</p>}
+            ) : <p className="mt-0.5 text-sm font-bold text-emerald-700">aucune</p>}
           </div>
           <div className="rounded-xl border border-gray-100 bg-white px-4 py-3">
             <p className="text-xs text-gray-500">Nouvelles (1 h)</p>
-            <p className={`mt-0.5 text-lg font-bold ${stats.nouvellesDerniereHeure > 0 ? 'text-amber-600' : 'text-gray-800'}`}>
+            <p className={`mt-0.5 text-lg font-bold ${stats.nouvellesDerniereHeure > 0 ? 'text-amber-700' : 'text-gray-800'}`}>
               {stats.nouvellesDerniereHeure}
             </p>
           </div>
@@ -571,7 +572,7 @@ export default function CoupuresReseauPage() {
           Déplier l&apos;aval hérité sous chaque racine{stats && stats.enCoursHeritees > 0 ? ` (${stats.enCoursHeritees} en cours)` : ''}
         </label>
         {isFetching && !isLoading && (
-          <span className="ml-auto animate-pulse text-xs text-gray-400">actualisation…</span>
+          <span className="ml-auto animate-pulse text-xs text-gray-500">actualisation…</span>
         )}
       </div>
 
@@ -580,7 +581,7 @@ export default function CoupuresReseauPage() {
           petit écran). Tous bornent les données affichées ET les exports. */}
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <div className="relative w-64">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Rechercher un site…" className="pl-9" />
         </div>
@@ -611,11 +612,11 @@ export default function CoupuresReseauPage() {
             options={optionsZones} placeholder="Toutes zones" className="w-40" />
         )}
         <span className="flex items-center gap-1.5">
-          <input type="date" value={du} onChange={(e) => { setDu(e.target.value); setPage(1); }}
-            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
-          <span className="text-gray-400">→</span>
-          <input type="date" value={au} onChange={(e) => { setAu(e.target.value); setPage(1); }}
-            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 outline-none focus:border-[rgb(var(--brand-light))]" />
+          <input aria-label="Du" type="date" value={du} onChange={(e) => { setDu(e.target.value); setPage(1); }}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
+          <span className="text-gray-500">→</span>
+          <input aria-label="Au" type="date" value={au} onChange={(e) => { setAu(e.target.value); setPage(1); }}
+            className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-700 focus:border-[rgb(var(--brand-light))]" />
           {(du || au) && (
             <button type="button" onClick={() => { setDu(''); setAu(''); setPage(1); }}
               className="text-xs font-medium text-[rgb(var(--brand-light))] hover:underline">Effacer</button>
@@ -745,13 +746,13 @@ function CoupureFormModal({ onClose, onDone, onOuvrirExistante }: {
       <Field label="Portée">
         <div className="flex flex-wrap gap-2">
           {TECHNOS.map((t) => (
-            <button key={t.value} type="button" onClick={() => toggleTechno(t.value)}
+            <button key={t.value} type="button" aria-pressed={technos.has(t.value)} onClick={() => toggleTechno(t.value)}
               className={`rounded-full border px-3 py-1 text-sm font-medium ${technos.has(t.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
               {t.label}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-gray-400">« Site entier » = toutes les technologies down ; sinon une seule coupure combinée (ex. 2G/4G).</p>
+        <p className="mt-1 text-xs text-gray-500">« Site entier » = toutes les technologies down ; sinon une seule coupure combinée (ex. 2G/4G).</p>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Début de la coupure" required>
@@ -969,7 +970,7 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
             ni sa durée - seulement l&apos;imputation de sa cause.</>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <input
+            <input aria-label="Motif (ex. vol de batterie constaté sur place)"
               value={motifDetache}
               onChange={(e) => setMotifDetache(e.target.value)}
               placeholder="Motif (ex. vol de batterie constaté sur place)"
@@ -978,7 +979,7 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
             <button
               onClick={() => detacher.mutate()}
               disabled={detacher.isPending}
-              className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
             >
               {detacher.isPending ? 'Détachement…' : "Détacher de l'amont"}
             </button>
@@ -1000,7 +1001,7 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
               : null}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <select
+            <select aria-label="Site amont en cause"
               value={amontChoisi}
               onChange={(e) => setAmontChoisi(e.target.value)}
               className="min-w-[240px] flex-1 rounded-lg border border-indigo-300 px-2 py-1 text-xs"
@@ -1043,7 +1044,7 @@ function CoupureEditModal({ coupure, onClose, onDone }: { coupure: Coupure; onCl
       <Field label="Technologie">
         <div className="flex flex-wrap gap-2">
           {TECHNOS.map((t) => (
-            <button key={t.value} type="button" onClick={() => toggleTechno(t.value)}
+            <button key={t.value} type="button" aria-pressed={technos.has(t.value)} onClick={() => toggleTechno(t.value)}
               className={`rounded-full border px-3 py-1 text-sm font-medium ${technos.has(t.value) ? 'border-[rgb(var(--brand))] bg-[rgb(var(--brand))] text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
               {t.label}
             </button>
@@ -1166,10 +1167,10 @@ function HistoriqueBloc({ coupureId }: { coupureId: string }) {
   });
   return (
     <div className="mt-4 border-t border-gray-100 pt-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Historique</p>
-      {isLoading && <p className="text-xs text-gray-400">Chargement…</p>}
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Historique</p>
+      {isLoading && <p className="text-xs text-gray-500">Chargement…</p>}
       {entrees && entrees.length === 0 && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           Aucune action tracée - les lignes issues d&apos;un import de rapport n&apos;ont pas d&apos;historique individuel avant leur première action.
         </p>
       )}
@@ -1177,9 +1178,9 @@ function HistoriqueBloc({ coupureId }: { coupureId: string }) {
         <ul className="space-y-1.5">
           {entrees.map((e, i) => (
             <li key={i} className="flex items-baseline gap-2 text-xs">
-              <span className="shrink-0 tabular-nums text-gray-400">{fmtDH(e.date)}</span>
+              <span className="shrink-0 tabular-nums text-gray-500">{fmtDH(e.date)}</span>
               <span className="text-gray-700">{e.libelle}</span>
-              <span className="shrink-0 text-gray-400">· {e.par}</span>
+              <span className="shrink-0 text-gray-500">· {e.par}</span>
             </li>
           ))}
         </ul>
@@ -1223,7 +1224,7 @@ function PriseEnChargeBloc({ coupureId, siteId, technicienInitial, onDone }: { c
     <div className="mb-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">
       {resultat ? (
         <p>
-          <CheckCircle2 size={14} className="mr-1 inline text-emerald-600" />
+          <CheckCircle2 size={14} className="mr-1 inline text-emerald-700" />
           Pris en charge par <b>{resultat.priseEnChargePar}</b> - racine : <b>{resultat.racineSiteNom}</b>
           {!resultat.estRacine && <span className="text-amber-700"> (panne amont détectée : cette coupure devient héritée)</span>}
           {resultat.heriteesReclassees > 0 && <> · <b>{resultat.heriteesReclassees}</b> coupure(s) aval reclassée(s) héritée(s)</>}
@@ -1248,8 +1249,8 @@ function PriseEnChargeBloc({ coupureId, siteId, technicienInitial, onDone }: { c
             Incident déjà ouvert sur ce site : la coupure y est rattachée, sans nouveau SMS.
           </p>
           <div className="mb-2">
-            <label className="mb-1 block text-xs font-medium text-indigo-900">Technicien contacté <span className="font-normal text-indigo-500">(facultatif)</span></label>
-            <TechnicienContacte siteId={siteId} value={technicien} onChange={setTechnicien} />
+            <label id="champ-technicien-contacte-facultatif-label" htmlFor="champ-technicien-contacte-facultatif" className="mb-1 block text-xs font-medium text-indigo-900">Technicien contacté <span className="font-normal text-indigo-600">(facultatif)</span></label>
+            <TechnicienContacte id="champ-technicien-contacte-facultatif" siteId={siteId} value={technicien} onChange={setTechnicien} />
           </div>
           <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
             {mutation.isPending ? 'Analyse de la topologie…' : 'Prendre en charge (analyse amont/aval)'}
@@ -1280,7 +1281,7 @@ function ValidationClotureeBloc({ coupureId, siteId, technicienInitial, onDone }
     <div className="mb-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">
       {resultat ? (
         <p>
-          <CheckCircle2 size={14} className="mr-1 inline text-emerald-600" />
+          <CheckCircle2 size={14} className="mr-1 inline text-emerald-700" />
           Validée pour la disponibilité par <b>{resultat.priseEnChargePar}</b> · durée <b>{resultat.dureeMin} min</b>
           {resultat.lignesValidees > 1 && <> · <b>{resultat.lignesValidees}</b> ligne(s) comptée(s)</>}
         </p>
@@ -1292,8 +1293,8 @@ function ValidationClotureeBloc({ coupureId, siteId, technicienInitial, onDone }
             (aucun incident, aucun SMS, c&apos;est terminé).
           </p>
           <div className="mb-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700">Technicien contacté <span className="font-normal text-slate-500">(facultatif)</span></label>
-            <TechnicienContacte siteId={siteId} value={technicien} onChange={setTechnicien} />
+            <label id="champ-technicien-contacte-lot-label" htmlFor="champ-technicien-contacte-lot" className="mb-1 block text-xs font-medium text-slate-700">Technicien contacté <span className="font-normal text-slate-600">(facultatif)</span></label>
+            <TechnicienContacte id="champ-technicien-contacte-lot" siteId={siteId} value={technicien} onChange={setTechnicien} />
           </div>
           <Button variant="secondary" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
             {mutation.isPending ? 'Validation…' : 'Valider (compter dans la disponibilité)'}
@@ -1416,7 +1417,7 @@ function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
         Fichier <b>.xlsx</b> du NOC - seul l&apos;onglet des événements est repris.
         Ré-importer le même rapport ne crée pas de doublons.
       </p>
-      <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      <input aria-label="Fichier à importer" type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         className="mb-3 block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[rgb(var(--brand))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-[#16345a]" />
       {errMsg && <p className="mb-2 text-sm text-red-600">{errMsg}</p>}
       {result && (
@@ -1501,7 +1502,7 @@ function SuggestionsMotifs({ valeurs, valeur, onChoisir, champ }: {
   const proposees = (saisi ? valeurs.filter((v) => v.toLowerCase().includes(saisi)) : valeurs).slice(0, 6);
   if (!valeurs.length) {
     return (
-      <p className="mt-1 text-[11px] text-gray-400">
+      <p className="mt-1 text-xs text-gray-500">
         Aucune formulation enregistrée pour {champ === 'cause' ? 'les causes' : 'les actions'} -
         Administration → Motifs de coupure.
       </p>
@@ -1516,7 +1517,7 @@ function SuggestionsMotifs({ valeurs, valeur, onChoisir, champ }: {
           type="button"
           onClick={() => onChoisir(v)}
           title="Reprendre cette formulation"
-          className="rounded-full border border-gray-200 bg-gray-50 px-2 py-px text-[11px] text-gray-600 hover:border-[rgb(var(--brand-light))] hover:bg-[rgb(var(--brand-light)/0.08)] hover:text-[rgb(var(--brand))]"
+          className="rounded-full border border-gray-200 bg-gray-50 px-2 py-px text-xs text-gray-600 hover:border-[rgb(var(--brand-light))] hover:bg-[rgb(var(--brand-light)/0.08)] hover:text-[rgb(var(--brand))]"
         >
           {v}
         </button>
@@ -1536,14 +1537,12 @@ function DatalistsMotifs({ causes, actions }: { causes: string[]; actions: strin
 
 function Modal({ titre, children, onClose }: { titre: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <Modale onClose={onClose} className="max-h-[90vh] max-w-lg overflow-y-auto">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-semibold text-gray-800"><WifiOff size={17} className="text-[rgb(var(--brand))]" /> {titre}</h3>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button aria-label="Fermer" type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700"><X size={20} /></button>
         </div>
         {children}
-      </div>
-    </div>
+      </Modale>
   );
 }

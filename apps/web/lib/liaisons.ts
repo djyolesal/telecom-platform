@@ -21,7 +21,7 @@ export interface TypeLiaison {
  */
 export const LIAISON_COULEURS: Record<string, string> = {
   FIBER: '#1E8449', // vert FRANC - fibre (le sarcelle #0E7C6B tirait vers le bleu et se confondait avec ML)
-  TN: '#CA6F1E',    // orange cuivré - transmission Huawei (était un 2e vert)
+  TN: '#A85A14',    // orange cuivré - transmission Huawei (était un 2e vert)
   ML: '#2471A3',    // bleu - MiniLink Ericsson
   RTN: '#7D3C98',   // violet - RTN Huawei
 };

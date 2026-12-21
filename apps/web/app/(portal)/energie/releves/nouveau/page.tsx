@@ -286,7 +286,7 @@ export default function NouveauReleveHorsAppPage() {
             <Button icon={Save} loading={enregistrer.isPending} disabled={!pret} onClick={() => { setErreur(null); enregistrer.mutate(false); }}>
               Enregistrer le relevé
             </Button>
-            {!pret && siteId && <span className="text-xs text-gray-400">Renseignez la date et au moins une mesure.</span>}
+            {!pret && siteId && <span className="text-xs text-gray-500">Renseignez la date et au moins une mesure.</span>}
           </div>
         )}
       </div>

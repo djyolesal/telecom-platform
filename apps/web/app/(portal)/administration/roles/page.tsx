@@ -39,7 +39,7 @@ export default function RolesPage() {
                 <td className="px-3 py-2.5 text-gray-700">{mod}</td>
                 {Object.keys(MATRIX).map((r) => (
                   <td key={r} className="px-3 py-2.5 text-center">
-                    {MATRIX[r][i] ? <Check size={16} className="inline text-green-600" /> : <X size={16} className="inline text-gray-300" />}
+                    {MATRIX[r][i] ? <Check size={16} className="inline text-green-700" /> : <X size={16} className="inline text-gray-500" />}
                   </td>
                 ))}
               </tr>
@@ -48,7 +48,7 @@ export default function RolesPage() {
         </table>
       </div>
 
-      <p className="mt-4 text-xs text-gray-400">
+      <p className="mt-4 text-xs text-gray-500">
         Les permissions sont appliquées côté API par le middleware RBAC sur chaque endpoint. Cette matrice est indicative.
       </p>
     </div>

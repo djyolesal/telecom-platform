@@ -91,27 +91,27 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input
+          <label id="champ-email-label" htmlFor="champ-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+          <input id="champ-email"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="username"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
             placeholder="vous@telecom.tg"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
-          <input
+          <label id="champ-mot-de-passe-label" htmlFor="champ-mot-de-passe" className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+          <input id="champ-mot-de-passe"
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)] outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[rgb(var(--brand-light))] focus:ring-2 focus:ring-[rgb(var(--brand-light)/0.2)]"
             placeholder="••••••••"
           />
         </div>
@@ -132,13 +132,13 @@ function LoginForm() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-gray-400">
+      <p className="mt-6 text-center text-xs text-gray-500">
         Accès réservé au personnel autorisé
       </p>
       {/* Même version que la barre latérale (figée au build depuis package.json) :
           visible AVANT connexion - le support peut demander « quelle version
           vois-tu ? » à un utilisateur qui n'arrive justement pas à se connecter. */}
-      <p className="mt-1 text-center text-[10px] text-gray-300">
+      <p className="mt-1 text-center text-xs text-gray-500">
         v{process.env.NEXT_PUBLIC_APP_VERSION}
       </p>
     </div>
@@ -159,7 +159,7 @@ const MESSAGES_ECHEC: Record<string, string> = {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="bg-white rounded-2xl shadow-2xl p-8 text-center text-sm text-gray-400">Chargement…</div>}>
+    <Suspense fallback={<div className="bg-white rounded-2xl shadow-2xl p-8 text-center text-sm text-gray-500">Chargement…</div>}>
       <LoginForm />
     </Suspense>
   );

@@ -24,7 +24,7 @@ interface Report {
   penaliteTotaleFCFA: number;
 }
 
-const scoreColor = (s: number) => s >= 90 ? 'text-green-600' : s >= 70 ? 'text-amber-600' : 'text-red-600';
+const scoreColor = (s: number) => s >= 90 ? 'text-green-700' : s >= 70 ? 'text-amber-700' : 'text-red-600';
 
 export default function SlaPage() {
   const [jours, setJours] = useState('90');
@@ -85,7 +85,7 @@ export default function SlaPage() {
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     <span className={p.tauxPreventif >= data.seuils.tauxPreventifMinPct ? 'text-gray-700' : 'font-semibold text-red-600'}>{p.tauxPreventif}%</span>
-                    <span className="ml-1 text-xs text-gray-400">({p.preventivesATemps}/{p.preventivesPlanifiees})</span>
+                    <span className="ml-1 text-xs text-gray-500">({p.preventivesATemps}/{p.preventivesPlanifiees})</span>
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     {p.incidentsResolus}
@@ -94,22 +94,22 @@ export default function SlaPage() {
                   <td className="px-3 py-3 text-right tabular-nums text-gray-600">{p.delaiResolutionMoyenH != null ? `${p.delaiResolutionMoyenH} h` : '-'}</td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     <span className={(p.dispoPassivePct ?? 100) >= data.seuils.dispoPassiveMinPct ? 'text-gray-700' : 'font-semibold text-red-600'}>{p.dispoPassivePct ?? 100}%</span>
-                    <span className="ml-1 text-xs text-gray-400">({p.downtimePassifHeures ?? 0} h / {p.nbSites ?? 0} sites)</span>
+                    <span className="ml-1 text-xs text-gray-500">({p.downtimePassifHeures ?? 0} h / {p.nbSites ?? 0} sites)</span>
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
                     {(p.maintenancesInvalidees ?? 0) > 0
                       ? <span className="font-semibold text-red-600" title="Clôtures contestées par un manager : chacune est pénalisée et casse la conformité.">{p.maintenancesInvalidees}</span>
-                      : <span className="text-gray-300">-</span>}
+                      : <span className="text-gray-500">-</span>}
                   </td>
                   <td className={`px-3 py-3 text-right tabular-nums font-semibold ${scoreColor(p.scoreSla)}`}>{p.scoreSla}</td>
-                  <td className="px-3 py-3 pr-5 text-right tabular-nums">{p.penaliteFCFA > 0 ? <span className="font-semibold text-amber-700">{fmtFCFA(p.penaliteFCFA)}</span> : <span className="text-gray-300">-</span>}</td>
+                  <td className="px-3 py-3 pr-5 text-right tabular-nums">{p.penaliteFCFA > 0 ? <span className="font-semibold text-amber-700">{fmtFCFA(p.penaliteFCFA)}</span> : <span className="text-gray-500">-</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <p className="mt-3 text-xs text-gray-400">
+      <p className="mt-3 text-xs text-gray-500">
         Pénalité = (incidents hors délai × pénalité unitaire) + (points de préventif sous le seuil × pénalité/point) + (dixièmes de dispo manquants × pénalité) + (maintenances invalidées × pénalité). Une préventive invalidée ne compte pas « à temps ». Seuils configurables dans Administration → Paramètres (groupe SLA).
       </p>
     </div>

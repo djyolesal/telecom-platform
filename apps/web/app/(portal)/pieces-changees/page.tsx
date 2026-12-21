@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Boxes, Wrench, MapPin, PackageX } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -78,12 +77,11 @@ function periode(cle: 'mois' | 'precedent' | 'trois'): { debut: string; fin: str
 }
 
 const champDate =
-  'rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white focus:border-[rgb(var(--brand-light))] outline-none';
+  'rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white focus:border-[rgb(var(--brand-light))]';
 const raccourci =
   'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50';
 
 function PiecesChangeesInner() {
-  const router = useRouter();
   // Filtres dans l'URL : ouvrir une intervention puis revenir ne les efface pas,
   // et une vue filtrée se partage par simple copie du lien.
   const { valeurs, appliquer, reinitialiser } = useFiltresUrl(FILTRES_DEFAUT);
@@ -149,23 +147,23 @@ function PiecesChangeesInner() {
   const colsDetail: Column<LignePiece>[] = [
     { key: 'date', header: 'Date', render: (l) => fmtDate(l.date), sortValue: (l) => l.date },
     {
-      key: 'site', header: 'Site', sortValue: (l) => l.site.nom,
+      key: 'site', header: 'Site', principale: true, sortValue: (l) => l.site.nom,
       render: (l) => (
         <span>
           <span className="font-medium text-gray-800">{l.site.nom}</span>
           {/* Le code n'est servi qu'à l'ADMIN : présent => on l'affiche. */}
-          {l.site.code && <span className="ml-1.5 font-mono text-[11px] text-gray-400">{l.site.code}</span>}
-          <span className="block text-[11px] text-gray-400">{l.site.region}</span>
+          {l.site.code && <span className="ml-1.5 font-mono text-xs text-gray-500">{l.site.code}</span>}
+          <span className="block text-xs text-gray-500">{l.site.region}</span>
         </span>
       ),
     },
-    { key: 'prestataire', header: 'Prestataire', sortValue: (l) => l.prestataire?.nom ?? '', render: (l) => l.prestataire?.nom ?? <span className="text-gray-400">-</span> },
+    { key: 'prestataire', header: 'Prestataire', sortValue: (l) => l.prestataire?.nom ?? '', render: (l) => l.prestataire?.nom ?? <span className="text-gray-500">-</span> },
     {
       key: 'intervention', header: 'Intervention', sortValue: (l) => l.maintenance.reference ?? '',
       render: (l) => (
         <span>
           <span className="font-mono text-xs text-gray-500">{l.maintenance.reference ?? '-'}</span>
-          <span className="block text-[11px] text-gray-400">{l.maintenance.type === 'CURATIVE' ? 'Curative' : 'Préventive'}</span>
+          <span className="block text-xs text-gray-500">{l.maintenance.type === 'CURATIVE' ? 'Curative' : 'Préventive'}</span>
         </span>
       ),
     },
@@ -174,16 +172,16 @@ function PiecesChangeesInner() {
       render: (l) => (
         <span>
           <span className="text-gray-800">{l.nom}</span>
-          {l.reference && <span className="ml-1.5 font-mono text-[11px] text-gray-400">{l.reference}</span>}
+          {l.reference && <span className="ml-1.5 font-mono text-xs text-gray-500">{l.reference}</span>}
           {l.catalogue
-            ? l.catalogue.libelle !== l.nom && <span className="block text-[11px] text-gray-400">Catalogue : {l.catalogue.libelle}</span>
+            ? l.catalogue.libelle !== l.nom && <span className="block text-xs text-gray-500">Catalogue : {l.catalogue.libelle}</span>
             : <span className="mt-0.5 block"><Badge className="bg-amber-50 text-amber-700">Hors catalogue</Badge></span>}
           {l.invalidee && <span className="mt-0.5 block"><Badge className="bg-red-50 text-red-700">Intervention invalidée</Badge></span>}
         </span>
       ),
     },
     { key: 'quantite', header: 'Qté', align: 'right', render: (l) => <span className="font-semibold">{l.quantite}</span> },
-    { key: 'technicien', header: 'Technicien', sortValue: (l) => l.technicien ?? '', render: (l) => l.technicien ?? <span className="text-gray-400">-</span> },
+    { key: 'technicien', header: 'Technicien', sortValue: (l) => l.technicien ?? '', render: (l) => l.technicien ?? <span className="text-gray-500">-</span> },
   ];
 
   return (
@@ -269,7 +267,7 @@ function PiecesChangeesInner() {
 
               <h2 className="mb-2 text-sm font-semibold text-gray-700">Détail</h2>
               <DataTable columns={colsDetail} data={rows} rowKey={(l) => l.id}
-                onRowClick={(l) => router.push(`/maintenance/${l.maintenance.id}`)} />
+                rowHref={(l) => `/maintenance/${l.maintenance.id}`} />
               <Pagination meta={meta} onChange={(p) => appliquer({ page: String(p) })} />
             </>
           )}

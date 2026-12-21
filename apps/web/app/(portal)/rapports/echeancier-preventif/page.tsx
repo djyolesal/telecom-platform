@@ -39,7 +39,7 @@ function StatutBadge({ value }: { value: Ligne['statut'] }) {
     A_JOUR: 'bg-green-50 text-green-700 ring-green-100',
   };
   const label = { EN_RETARD: 'En retard', JAMAIS: 'Jamais', A_JOUR: 'À jour' };
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${map[value]}`}>{label[value]}</span>;
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${map[value]}`}>{label[value]}</span>;
 }
 
 export default function EcheancierPreventifPage() {

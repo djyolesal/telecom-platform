@@ -92,7 +92,7 @@ export default function ReapprovisionnementPage() {
     { key: 'stockActuel', header: 'Stock estimé (L)', align: 'right', render: (s) => (
       <span title="Dernier stock connu, moins la consommation écoulée depuis">
         {fmtNumber(s.stockActuel)}
-        <span className="block whitespace-nowrap text-[11px] text-gray-400">
+        <span className="block whitespace-nowrap text-xs text-gray-500">
           {s.derniereMesure ? `${fmtNumber(s.stockMesure)} L le ${fmtDate(s.derniereMesure)}` : `${fmtNumber(s.stockMesure)} L livrés, jamais mesuré`}
         </span>
       </span>
@@ -105,7 +105,7 @@ export default function ReapprovisionnementPage() {
       const src = SOURCES_CONSO[s.source] ?? SOURCES_CONSO.theorique;
       return <Badge className={src.classe}><span title={src.aide}>{src.label}</span></Badge>;
     } },
-    { key: 'tendance', header: 'Tend.', align: 'center', render: (s) => <span title={`Tendance ${s.tendance.toLowerCase()}`} className={s.tendance === 'HAUSSE' ? 'text-red-600' : s.tendance === 'BAISSE' ? 'text-green-600' : 'text-gray-400'}>{s.tendance === 'HAUSSE' ? '↗' : s.tendance === 'BAISSE' ? '↘' : '→'}</span> },
+    { key: 'tendance', header: 'Tend.', align: 'center', render: (s) => <span title={`Tendance ${s.tendance.toLowerCase()}`} className={s.tendance === 'HAUSSE' ? 'text-red-600' : s.tendance === 'BAISSE' ? 'text-green-700' : 'text-gray-500'}>{s.tendance === 'HAUSSE' ? '↗' : s.tendance === 'BAISSE' ? '↘' : '→'}</span> },
     { key: 'dependance', header: 'Dépendance', align: 'center', render: (s) => {
       const d = DEPENDANCE[s.rangEnergie ?? 3];
       return d ? <Badge className={d.classe}><span title={d.aide}>{d.label}</span></Badge> : '-';
@@ -159,7 +159,7 @@ export default function ReapprovisionnementPage() {
 
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="w-48"><Select value={region} onChange={(e) => setRegion(e.target.value)} placeholder="Toutes régions" options={regionOptions} /></div>
-        <div className="w-36"><Select value={horizon} onChange={(e) => setHorizon(e.target.value)} options={[{ value: '7', label: '7 jours' }, { value: '14', label: '14 jours' }, { value: '30', label: '30 jours' }, { value: '60', label: '60 jours' }]} /></div>
+        <div className="w-36"><Select aria-label="Horizon de prévision" value={horizon} onChange={(e) => setHorizon(e.target.value)} options={[{ value: '7', label: '7 jours' }, { value: '14', label: '14 jours' }, { value: '30', label: '30 jours' }, { value: '60', label: '60 jours' }]} /></div>
       </div>
 
       <div className="flex gap-1 border-b border-gray-200 mb-4">
@@ -172,7 +172,7 @@ export default function ReapprovisionnementPage() {
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
-            <p className="text-xs text-gray-400 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail.</p></>
+            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail.</p></>
         : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi." />)}
 
       {tab === 'tournees' && (
@@ -181,9 +181,9 @@ export default function ReapprovisionnementPage() {
             <span><Truck size={14} className="inline -mt-0.5 mr-1 text-[rgb(var(--accent))]" /><b>{t?.nbTournees ?? 0}</b> tournées optimisées</span>
             <span>≈ <b>{fmtNumber(t?.totalKm ?? 0)}</b> km au total</span>
             <span>remplissage moyen <b>{t?.tauxRemplissageMoyen ?? 0} %</b></span>
-            <span className="text-xs text-gray-400">(regroupement par balayage géographique + 2-opt)</span>
+            <span className="text-xs text-gray-500">(regroupement par balayage géographique + 2-opt)</span>
             {(data?.params.pasTourneeLitres ?? 0) > 1 && (
-              <span className="text-xs text-gray-400">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.</span>
+              <span className="text-xs text-gray-500">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.</span>
             )}
           </div>
 
@@ -204,7 +204,7 @@ export default function ReapprovisionnementPage() {
           <div className="flex flex-wrap items-center gap-3 mb-4 rounded-lg bg-gray-50 border border-gray-200 p-3">
             <span className="text-sm font-medium text-gray-600">Pour créer les brouillons :</span>
             <div className="w-56"><SearchSelect value={bcId} onChange={setBcId} placeholder="Bon de commande…" options={bcs.map((b) => ({ value: b.id, label: b.numero }))} /></div>
-            <div className="w-36"><Select value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS.slice(1).map((m, i) => ({ value: String(i + 1), label: m }))} /></div>
+            <div className="w-36"><Select aria-label="Mois" value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS.slice(1).map((m, i) => ({ value: String(i + 1), label: m }))} /></div>
           </div>
 
           {!data?.tournees.length ? (
@@ -221,14 +221,14 @@ export default function ReapprovisionnementPage() {
                       <span className="text-xs text-gray-500">{fmtNumber(tr.total)} / {fmtNumber(tr.capacite)} L · {tr.tauxRemplissage}%</span>
                     </div>
                     <div className="h-1.5 w-full rounded bg-gray-100 mb-1"><div className="h-1.5 rounded bg-[rgb(var(--accent))]" style={{ width: `${pct}%` }} /></div>
-                    <p className="text-xs text-gray-400 mb-3">≈ {fmtNumber(tr.distanceKm)} km de tournée</p>
+                    <p className="text-xs text-gray-500 mb-3">≈ {fmtNumber(tr.distanceKm)} km de tournée</p>
                     <ul className="text-sm space-y-1 mb-3 max-h-40 overflow-y-auto">
                       {tr.sites.map((s, si) => (
                         <li key={`${s.siteId}-${si}`} className="flex justify-between">
                           <span className="text-gray-700">
                             {s.nom}
                             {s.nbPassages && s.nbPassages > 1 && (
-                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700" title="Ce site nécessite plusieurs camions">passage {s.passage}/{s.nbPassages}</span>
+                              <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700" title="Ce site nécessite plusieurs camions">passage {s.passage}/{s.nbPassages}</span>
                             )}
                           </span>
                           <span className="font-medium">{fmtNumber(s.quantite)} L</span>
@@ -282,9 +282,9 @@ export default function ReapprovisionnementPage() {
                 { key: 'region', header: 'Région' },
                 { key: 'reelle', header: 'Réelle/j (L)', align: 'right', render: (a: Anomalie) => fmtNumber(a.consoReelleJour) },
                 { key: 'theo', header: 'Attendue/j (L)', align: 'right', render: (a: Anomalie) => fmtNumber(a.consoTheoriqueJour) },
-                { key: 'ecart', header: 'Écart', align: 'right', render: (a: Anomalie) => <span className={a.ecartPct > 0 ? 'text-red-600 font-semibold' : 'text-amber-600 font-medium'}>{a.ecartPct > 0 ? '+' : ''}{a.ecartPct}%</span> },
+                { key: 'ecart', header: 'Écart', align: 'right', render: (a: Anomalie) => <span className={a.ecartPct > 0 ? 'text-red-600 font-semibold' : 'text-amber-700 font-medium'}>{a.ecartPct > 0 ? '+' : ''}{a.ecartPct}%</span> },
                 { key: 'type', header: 'Type', render: (a: Anomalie) => a.type === 'SURCONSOMMATION' ? 'Surconsommation' : 'Sous-consommation' },
-                { key: 'manquant', header: 'Manquant', align: 'center', render: (a: Anomalie) => a.manquantAssocie ? <Badge className="bg-red-100 text-red-700">oui</Badge> : <span className="text-gray-300">-</span> },
+                { key: 'manquant', header: 'Manquant', align: 'center', render: (a: Anomalie) => a.manquantAssocie ? <Badge className="bg-red-100 text-red-700">oui</Badge> : <span className="text-gray-500">-</span> },
                 { key: 'severite', header: 'Sévérité', align: 'center', render: (a: Anomalie) => <Badge className={a.severite === 'ELEVEE' ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-700'}>{a.severite === 'ELEVEE' ? 'Élevée' : 'Moyenne'}</Badge> },
               ]}
               data={anomData.anomalies}

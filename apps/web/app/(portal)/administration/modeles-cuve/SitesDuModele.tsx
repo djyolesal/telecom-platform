@@ -107,12 +107,12 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un site"
-            className="rounded-lg border border-gray-200 py-1.5 pl-8 pr-3 text-sm outline-none focus:border-[rgb(var(--brand-light))]" />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+          <input aria-label="Rechercher un site" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un site"
+            className="rounded-lg border border-gray-200 py-1.5 pl-8 pr-3 text-sm focus:border-[rgb(var(--brand-light))]" />
         </div>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}
-          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm outline-none focus:border-[rgb(var(--brand-light))]">
+        <select aria-label="Région" value={region} onChange={(e) => setRegion(e.target.value)}
+          className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:border-[rgb(var(--brand-light))]">
           <option value="">Toutes les régions</option>
           {regions.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
@@ -135,7 +135,7 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
       )}
 
       {visibles.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-400">Aucun site dans cette vue.</p>
+        <p className="rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-500">Aucun site dans cette vue.</p>
       ) : (
         <div className="max-h-[32rem] overflow-auto rounded-xl border border-gray-100">
           <table className="w-full text-sm">
@@ -153,16 +153,16 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
               {visibles.map((s) => (
                 <tr key={s.id} className={selection.has(s.id) ? 'bg-[rgb(var(--brand-light)/0.06)]' : 'hover:bg-gray-50'}>
                   <td className="px-3 py-2"><input type="checkbox" checked={selection.has(s.id)} onChange={() => basculer(s.id)} aria-label={`Sélectionner ${s.nom}`} /></td>
-                  <td className="px-3 py-2 font-medium text-gray-800">{s.nom}{s.sansGE && <span className="ml-1.5 text-[11px] font-normal text-gray-400">sans GE</span>}</td>
+                  <td className="px-3 py-2 font-medium text-gray-800">{s.nom}{s.sansGE && <span className="ml-1.5 text-xs font-normal text-gray-500">sans GE</span>}</td>
                   <td className="px-3 py-2 text-gray-500">{s.region}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-gray-700">{s.capaciteLitres != null ? `${fmtNumber(s.capaciteLitres)} L` : '-'}</td>
-                  <td className="px-3 py-2 text-gray-600">{s.modeleCuveId ? nomModele.get(s.modeleCuveId) ?? '?' : <span className="text-gray-300">aucun</span>}</td>
+                  <td className="px-3 py-2 text-gray-600">{s.modeleCuveId ? nomModele.get(s.modeleCuveId) ?? '?' : <span className="text-gray-500">aucun</span>}</td>
                   <td className="px-3 py-2 text-xs">
                     {s.source
                       ? <span className="text-green-700">{LIBELLES_SOURCE_CUVE[s.source]}</span>
                       : <span className="text-amber-700">non calculable</span>}
                     {s.source === 'BAREME_SITE' && s.modeleCuveId && (
-                      <span className="block text-[11px] text-gray-400">prioritaire sur le modèle</span>
+                      <span className="block text-xs text-gray-500">prioritaire sur le modèle</span>
                     )}
                   </td>
                 </tr>
@@ -171,7 +171,7 @@ export function SitesDuModele({ modele, modeles }: { modele: ModeleCuve; modeles
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-gray-400">
+      <p className="mt-2 text-xs text-gray-500">
         Les sites listés ont un groupe électrogène ou une cuve. La capacité d&apos;un site rattaché devient celle du modèle ;
         les sites à deux cuves ne se rattachent pas.
       </p>

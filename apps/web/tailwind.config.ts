@@ -9,6 +9,11 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Gris des textes secondaires : le gris 500 d'origine passe de justesse
+        // sur blanc et échoue sur un fond gris clair. Celui-ci tient 5,8:1 sur
+        // blanc. C'est le gris le PLUS CLAIR permis pour un texte : 400 et 300
+        // (2,5:1 et moins) sont réservés aux filets et aux fonds.
+        gray: { 500: '#5B6677' },
         brand: {
           // <alpha-value> : Tailwind y injecte l'opacité de la classe, donc
           // `bg-brand/20` fonctionne comme avec une couleur en dur.

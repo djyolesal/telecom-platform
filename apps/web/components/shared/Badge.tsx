@@ -2,7 +2,7 @@ import { cn, SEVERITE_COLORS, STATUT_INCIDENT_COLORS } from '@/lib/utils';
 
 export function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium', className)}>
+    <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium', className)}>
       {children}
     </span>
   );

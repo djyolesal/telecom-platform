@@ -68,7 +68,7 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
     key: 'gardiennage', header: 'Gardiennage', description: 'Présence d’un gardien et société de gardiennage',
     sortValue: (s: SiteOptionnel) => (s.hasGardien ? s.societeGardiennage ?? 'Oui' : 'Non'),
     render: (s: SiteOptionnel) =>
-      s.hasGardien ? <span className="text-gray-700">{s.societeGardiennage ?? 'Oui'}</span> : <span className="text-gray-400">Non</span>,
+      s.hasGardien ? <span className="text-gray-700">{s.societeGardiennage ?? 'Oui'}</span> : <span className="text-gray-500">Non</span>,
   },
   {
     key: 'telephoneSite', header: 'Téléphone site', description: 'Numéro de téléphone du site',
@@ -85,14 +85,14 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
     // L'âge à côté de la date : c'est lui qu'on lit quand on cherche les sites
     // vieillissants, pas le millésime.
     render: (s: SiteOptionnel) => {
-      if (!s.dateMiseEnService) return <span className="text-gray-300">-</span>;
+      if (!s.dateMiseEnService) return <span className="text-gray-500">-</span>;
       const d = new Date(s.dateMiseEnService);
-      if (Number.isNaN(d.getTime())) return <span className="text-gray-300">-</span>;
+      if (Number.isNaN(d.getTime())) return <span className="text-gray-500">-</span>;
       const ans = Math.floor((Date.now() - d.getTime()) / (365.25 * 86_400_000));
       return (
         <span className="whitespace-nowrap">
           {fmtDate(s.dateMiseEnService)}
-          {ans >= 0 && <span className="ml-1.5 text-xs text-gray-400">{ans} ans</span>}
+          {ans >= 0 && <span className="ml-1.5 text-xs text-gray-500">{ans} ans</span>}
         </span>
       );
     },
@@ -100,7 +100,7 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
   {
     key: 'typeSite', header: 'Nature du site',
     description: 'Centre technique, BTS… - sert à cibler les exclusions contractuelles',
-    render: (s: SiteOptionnel) => s.typeSite ?? <span className="text-gray-300">-</span>,
+    render: (s: SiteOptionnel) => s.typeSite ?? <span className="text-gray-500">-</span>,
   },
   {
     key: 'prestataires', header: 'Prestataires',
@@ -111,13 +111,13 @@ const COLONNES_SITES: ColonneOptionnelle[] = [
       const passifs = (s.lot?.assignments ?? [])
         .map((a) => `${a.prestataire?.nom ?? '?'}${a.scope === 'ACTIVE' ? ' (actif)' : a.scope === 'LES_DEUX' ? ' (passif + actif)' : ''}`);
       const solaire = s.lotSolaire?.assignments?.[0]?.prestataire?.nom;
-      if (!passifs.length && !solaire) return <span className="text-gray-300">-</span>;
+      if (!passifs.length && !solaire) return <span className="text-gray-500">-</span>;
       return (
         <span className="flex flex-wrap gap-1">
           {passifs.map((nom, i) => (
-            <span key={i} className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">{nom}</span>
+            <span key={i} className="rounded-full bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">{nom}</span>
           ))}
-          {solaire && <span className="rounded-full bg-yellow-100 px-1.5 py-0.5 text-[11px] font-medium text-yellow-800">{solaire} · solaire</span>}
+          {solaire && <span className="rounded-full bg-yellow-100 px-1.5 py-0.5 text-xs font-medium text-yellow-800">{solaire} · solaire</span>}
         </span>
       );
     },

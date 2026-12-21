@@ -2,7 +2,6 @@
 
 import { Suspense } from 'react';
 import { L_STATUT_BL } from '@/lib/constants';
-import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
@@ -30,7 +29,6 @@ interface BL {
 const FILTRES_DEFAUT = { page: '1' };
 
 function BonsLivraisonPageInner() {
-  const router = useRouter();
   // Page dans l'URL : ouvrir une fiche puis revenir ne doit pas ramener page 1.
   const { valeurs, appliquer } = useFiltresUrl(FILTRES_DEFAUT);
   const page = Number(valeurs.page) || 1;
@@ -78,7 +76,7 @@ function BonsLivraisonPageInner() {
         <EmptyState title="Aucun bon de livraison" hint="Les bons de livraison se créent depuis un bon de commande." />
       ) : (
         <>
-          <DataTable columns={columns} data={rows} onRowClick={(b) => router.push(`/carburant/livraisons/${b.id}`)} />
+          <DataTable columns={columns} data={rows} rowHref={(b) => `/carburant/livraisons/${b.id}`} />
           <Pagination meta={meta} onChange={setPage} />
         </>
       )}
