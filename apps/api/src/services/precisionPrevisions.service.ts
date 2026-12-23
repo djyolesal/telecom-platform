@@ -10,8 +10,11 @@ import { PointStock } from './stockCourant.service';
  * consommation que la plateforme (estimerConsoJour, 120 jours de relevés), puis
  * on prévoit le niveau à T1 en rejouant les livraisons et mouvements réels de
  * l'intervalle. L'écart au niveau mesuré à T1 dit de combien la prévision se
- * trompe ; divisé par la consommation réelle, il donne l'erreur en JOURS sur la
- * date de rupture - la grandeur qui compte pour planifier un camion.
+ * trompe ; divisé par la consommation HABITUELLE du site (moyenne de ses
+ * intervalles mesurables), il donne l'erreur en JOURS sur la date de rupture -
+ * la grandeur qui compte pour planifier un camion. Diviser par la conso de
+ * l'intervalle jugé, et n'en garder que les plus gourmands, faussait le résumé :
+ * on ne retenait que les périodes où la prévision ne pouvait qu'être dépassée.
  *
  * Le stock prévu n'est PAS ramené à zéro : un niveau négatif dit « la cuve
  * devait être vide depuis ». Le brider à 0 effacerait une partie de l'erreur.
@@ -30,10 +33,12 @@ const TOLERANCE_REMONTEE_L = 100;
 /** Livraison trop près d'une visite : on ne sait pas de quel côté de la jauge elle tombe (heure de saisie). */
 const AMBIGU_MS = DAY;
 const LIVRAISON_MIN_L = 100;
-/** Sous cette conso réelle, une erreur en jours n'a pas de sens (site qui ne consomme presque rien). */
-const CONSO_MIN_JOURS = 5;
+/** Sous cette conso habituelle, une erreur en jours n'a pas de sens (site qui ne consomme presque rien). */
+export const CONSO_MIN_JOURS = 5;
+/** Bilan de cuve : nombre d'intervalles retenus, les plus récents. */
+const BILAN_NB_INTERVALLES = 3;
 
-export const METHODES_PREV = ['PLATEFORME', 'DERNIER_INTERVALLE', 'THEORIQUE'] as const;
+export const METHODES_PREV = ['PLATEFORME', 'BILAN_CUVE', 'DERNIER_INTERVALLE', 'THEORIQUE'] as const;
 export type MethodePrev = (typeof METHODES_PREV)[number];
 
 export type Categorie = 'MESURABLE' | 'VIDE_A_LA_MESURE' | 'LIVRAISON_AMBIGUE' | 'REMONTEE_SANS_LIVRAISON';
@@ -42,7 +47,7 @@ export interface PrevisionMethode {
   consoJour: number | null;
   stockPrevu: number | null;
   ecartL: number | null;     // prévu − mesuré
-  ecartJours: number | null; // ecartL ÷ conso réelle/j
+  ecartJours: number | null; // ecartL ÷ conso habituelle du site/j
 }
 
 export interface EssaiPrevision {
@@ -53,6 +58,8 @@ export interface EssaiPrevision {
   entrees: number;           // livraisons + mouvements de l'intervalle (signés)
   mesure: number;
   consoReelleJour: number;
+  /** Conso moyenne du site sur ses intervalles mesurables de la période (null si aucun). */
+  consoSiteJour: number | null;
   source: SiteForecast['source'];
   categorie: Categorie;
   prevu: Record<MethodePrev, PrevisionMethode>;
@@ -65,7 +72,7 @@ export interface DonneesSite {
   releves: ReleveConsoLite[];
   /** Dépotages et mouvements signés. */
   evenements: PointStock[];
-  theorique: { consoTheoriqueJour: number; litresParHeure: number; heuresJourTheorique: number };
+  theorique: { consoTheoriqueJour: number; litresParHeure: number; heuresJourTheorique: number; nbGroupes?: number };
   /** Médiane régionale des heures de marche à une date (null si le site n'est pas secouru CEET). */
   heuresRegionAu: (d: Date) => number | null;
 }
@@ -73,16 +80,44 @@ export interface DonneesSite {
 const entreesEntre = (ev: PointStock[], a: Date, b: Date) =>
   ev.filter((e) => e.date > a && e.date <= b).reduce((s, e) => s + e.litres, 0);
 
-function prevoir(depart: number, entrees: number, jours: number, consoJour: number | null, mesure: number, consoReelle: number): PrevisionMethode {
-  if (consoJour == null || !(consoJour > 0)) return { consoJour: null, stockPrevu: null, ecartL: null, ecartJours: null };
+function prevoir(depart: number, entrees: number, jours: number, consoJour: number | null, mesure: number): PrevisionMethode {
+  if (consoJour == null) return { consoJour: null, stockPrevu: null, ecartL: null, ecartJours: null };
   const stockPrevu = depart + entrees - consoJour * jours;
-  const ecartL = stockPrevu - mesure;
-  return {
-    consoJour,
-    stockPrevu,
-    ecartL,
-    ecartJours: consoReelle >= CONSO_MIN_JOURS ? ecartL / consoReelle : null,
-  };
+  return { consoJour, stockPrevu, ecartL: stockPrevu - mesure, ecartJours: null }; // jours : posés une fois la conso du site connue
+}
+
+/**
+ * Livraison ou mouvement trop près de la visite : on ne sait pas s'il est déjà
+ * dans la jauge (l'heure de saisie n'est pas l'heure de livraison).
+ */
+const visiteAmbigue = (ev: PointStock[], v: PointStock) =>
+  ev.some((e) => Math.abs(e.litres) >= LIVRAISON_MIN_L && Math.abs(e.date.getTime() - v.date.getTime()) < AMBIGU_MS);
+
+/**
+ * BILAN DE CUVE : gasoil réellement sorti de la cuve par jour, d'après les
+ * jauges et les livraisons des `BILAN_NB_INTERVALLES` derniers intervalles
+ * exploitables connus à `au` (120 jours au plus). Total des litres ÷ total des
+ * jours : un intervalle court, dominé par le bruit de jauge, pèse peu.
+ *
+ * Une visite ambiguë est sautée (l'intervalle s'étend jusqu'à la suivante). Sont
+ * écartés les intervalles finissant cuve vide (la vraie conso est inconnue) et
+ * les remontées sans livraison enregistrée. Null si rien d'exploitable ; 0 est
+ * une vraie réponse (groupe qui n'a pas tourné).
+ */
+export function consoBilanCuve(visites: PointStock[], evenements: PointStock[], au: Date): number | null {
+  const debut = au.getTime() - FENETRE_HISTORIQUE_JOURS * DAY;
+  const sures = visites.filter((v) => v.date.getTime() >= debut && v.date <= au && !visiteAmbigue(evenements.filter((e) => e.date <= au), v));
+  let litres = 0, jours = 0, nb = 0;
+  for (let i = sures.length - 1; i >= 1 && nb < BILAN_NB_INTERVALLES; i--) {
+    const [a, b] = [sures[i - 1], sures[i]];
+    const j = (b.date.getTime() - a.date.getTime()) / DAY;
+    const sorti = a.litres + entreesEntre(evenements, a.date, b.date) - b.litres;
+    if (j < 1 || b.litres <= SEUIL_VIDE_L || sorti < -TOLERANCE_REMONTEE_L) continue;
+    litres += sorti;
+    jours += j;
+    nb += 1;
+  }
+  return nb ? Math.max(0, litres / jours) : null;
 }
 
 /** Rejoue la prévision à chaque visite de la période [depuis, jusqua). */
@@ -97,8 +132,7 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
 
     const entrees = entreesEntre(d.evenements, t0.date, t1.date);
     const consoReelleJour = (t0.litres + entrees - t1.litres) / jours;
-    const pres = (e: PointStock, v: PointStock) => Math.abs(e.date.getTime() - v.date.getTime()) < AMBIGU_MS;
-    const ambigu = d.evenements.some((e) => Math.abs(e.litres) >= LIVRAISON_MIN_L && (pres(e, t0) || pres(e, t1)));
+    const ambigu = visiteAmbigue(d.evenements, t0) || visiteAmbigue(d.evenements, t1);
     const categorie: Categorie = ambigu ? 'LIVRAISON_AMBIGUE'
       : t1.litres <= SEUIL_VIDE_L ? 'VIDE_A_LA_MESURE'
       : consoReelleJour * jours < -TOLERANCE_REMONTEE_L ? 'REMONTEE_SANS_LIVRAISON' : 'MESURABLE';
@@ -111,6 +145,7 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
       litresParHeureTheorique: d.theorique.litresParHeure,
       heuresJourTheorique: d.theorique.heuresJourTheorique,
       heuresJourRegion: d.heuresRegionAu(t0.date),
+      nbGroupes: d.theorique.nbGroupes,
     });
     const consoPlateforme = est.consoJour > 0 ? est.consoJour : d.theorique.consoTheoriqueJour;
 
@@ -125,16 +160,34 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
       }
     }
 
-    const reel = Math.max(0, consoReelleJour);
+    const positive = (c: number) => (c > 0 ? c : null);
+    const essai = (c: number | null) => prevoir(t0.litres, entrees, jours, c, t1.litres);
     out.push({
       du: t0.date, au: t1.date, jours, depart: t0.litres, entrees, mesure: t1.litres,
-      consoReelleJour, source: est.source, categorie,
+      consoReelleJour, consoSiteJour: null, source: est.source, categorie,
       prevu: {
-        PLATEFORME: prevoir(t0.litres, entrees, jours, consoPlateforme, t1.litres, reel),
-        DERNIER_INTERVALLE: prevoir(t0.litres, entrees, jours, consoDernier, t1.litres, reel),
-        THEORIQUE: prevoir(t0.litres, entrees, jours, d.theorique.consoTheoriqueJour, t1.litres, reel),
+        PLATEFORME: essai(positive(consoPlateforme)),
+        BILAN_CUVE: essai(consoBilanCuve(d.visites, d.evenements, t0.date)),
+        DERNIER_INTERVALLE: essai(consoDernier),
+        THEORIQUE: essai(positive(d.theorique.consoTheoriqueJour)),
       },
     });
+  }
+
+  // Erreur en jours : rapportée à la conso habituelle du SITE, la même pour tous
+  // ses intervalles - aucun n'est retenu ou écarté selon ce qu'il a consommé.
+  const mesurables = out.filter((e) => e.categorie === 'MESURABLE');
+  const totalJours = mesurables.reduce((s, e) => s + e.jours, 0);
+  if (totalJours > 0) {
+    const conso = Math.max(0, mesurables.reduce((s, e) => s + e.consoReelleJour * e.jours, 0) / totalJours);
+    for (const e of out) {
+      e.consoSiteJour = conso;
+      if (conso < CONSO_MIN_JOURS) continue;
+      for (const m of METHODES_PREV) {
+        const p = e.prevu[m];
+        if (p.ecartL != null) p.ecartJours = p.ecartL / conso;
+      }
+    }
   }
   return out;
 }
@@ -144,10 +197,19 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
  * est inconnue (la cuve s'est vidée avant la visite), donc pas d'erreur en
  * jours, mais ce sont les cas les plus graves : ils se comptent à part.
  */
-export function cuvesVides(essais: EssaiPrevision[]) {
-  const vides = essais.filter((e) => e.categorie === 'VIDE_A_LA_MESURE' && e.depart > SEUIL_VIDE_L);
-  const manquees = vides.filter((e) => (e.prevu.PLATEFORME.stockPrevu ?? 0) > SEUIL_VIDE_L);
+export function cuvesVides<T extends EssaiPrevision>(essais: T[], methode: MethodePrev = 'PLATEFORME') {
+  const vides = essais.filter((e) => e.categorie === 'VIDE_A_LA_MESURE' && e.depart > SEUIL_VIDE_L && e.prevu[methode].stockPrevu != null);
+  const manquees = vides.filter((e) => e.prevu[methode].stockPrevu! > SEUIL_VIDE_L);
   return { total: vides.length, vues: vides.length - manquees.length, manquees };
+}
+
+/**
+ * Contrepartie des cuves vides annoncées : cuves annoncées vides et trouvées
+ * avec du gasoil. Une méthode qui voit tout vide n'a aucun mérite à ne rien manquer.
+ */
+export function faussesAlertes(essais: EssaiPrevision[], methode: MethodePrev): { n: number; sur: number } {
+  const p = essais.filter((e) => e.categorie === 'MESURABLE' && e.prevu[methode].stockPrevu != null);
+  return { n: p.filter((e) => e.prevu[methode].stockPrevu! <= SEUIL_VIDE_L).length, sur: p.length };
 }
 
 export interface ResumePrevision {
@@ -155,7 +217,8 @@ export interface ResumePrevision {
   medianeL: number;
   moyenneL: number;
   biaisL: number;           // moyenne signée : > 0 = optimiste
-  nJours: number;
+  a100L: number;            // % d'essais à 100 L près
+  nJours: number;           // essais où l'erreur en jours a un sens
   medianeJours: number;
   a2Jours: number;          // % d'essais à 2 jours près
   optimiste2Jours: number;  // % annonçant au moins 2 jours de trop (danger)
@@ -179,6 +242,7 @@ export function resumerPrevisions(essais: EssaiPrevision[], m: MethodePrev): Res
     medianeL: Math.round(median(l.map(Math.abs))),
     moyenneL: Math.round(l.reduce((s, x) => s + Math.abs(x), 0) / l.length),
     biaisL: Math.round(l.reduce((s, x) => s + x, 0) / l.length),
+    a100L: pct(l.filter((x) => Math.abs(x) <= 100).length, l.length),
     nJours: j.length,
     medianeJours: Math.round(median(j.map(Math.abs)) * 10) / 10,
     a2Jours: pct(j.filter((x) => Math.abs(x) <= 2).length, j.length),

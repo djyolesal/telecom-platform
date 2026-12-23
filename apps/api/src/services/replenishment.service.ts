@@ -296,28 +296,76 @@ export function heuresJourDeclarees(releves: ReleveConsoLite[]): number | null {
   return vu ? total : null;
 }
 
-/** Débit RÉEL du (des) GE : Σ litres ÷ Σ heures sur les relevés où les deux existent. */
+/**
+ * Débit RÉEL par HEURE DE GROUPE : Σ litres ÷ Σ heures de tous les groupes, sur
+ * les visites où les deux existent.
+ *
+ * Les litres sont ceux du SITE (une seule jauge, portée par le relevé d'un seul
+ * groupe) : les diviser par les heures de ce seul groupe, pour multiplier
+ * ensuite par les heures de TOUS les groupes, doublait la conso d'un site à deux
+ * GE. On raisonne donc par visite (relevés à moins de 24 h du premier), et une
+ * visite où il manque les heures d'un groupe en service est écartée. Un groupe
+ * est « en service » entre son premier et son dernier relevé d'heures : un GE
+ * remplacé ne disqualifie pas les visites suivantes.
+ */
 export function tauxHoraireReel(releves: ReleveConsoLite[]): number | null {
-  let litres = 0, heures = 0;
-  for (const r of releves) {
-    if (r.conso != null && r.conso >= 0 && r.heures != null && r.heures > 0) {
-      litres += Number(r.conso);
-      heures += Number(r.heures);
+  const tries = [...releves].sort((a, b) => a.date.getTime() - b.date.getTime());
+  const service = new Map<string, { debut: number; fin: number }>();
+  const visites: { debut: number; fin: number; litres: number | null; heures: Map<string, number> }[] = [];
+  for (const r of tries) {
+    const t = r.date.getTime();
+    let v = visites[visites.length - 1];
+    if (!v || t - v.debut >= DAY) { v = { debut: t, fin: t, litres: null, heures: new Map() }; visites.push(v); }
+    v.fin = t;
+    if (r.conso != null && r.conso >= 0) v.litres = (v.litres ?? 0) + Number(r.conso);
+    if (r.heures != null && r.heures >= 0) {
+      const g = r.groupeId ?? '_';
+      v.heures.set(g, (v.heures.get(g) ?? 0) + Number(r.heures));
+      const e = service.get(g);
+      if (e) e.fin = t; else service.set(g, { debut: t, fin: t });
     }
+  }
+  let litres = 0, heures = 0;
+  for (const v of visites) {
+    if (v.litres == null) continue;
+    const complet = [...service].every(([g, e]) => v.heures.has(g) || e.debut > v.fin || e.fin < v.debut);
+    const h = [...v.heures.values()].reduce((s, x) => s + x, 0);
+    if (!complet || h <= 0) continue;
+    litres += v.litres;
+    heures += h;
   }
   if (heures < 10) return null; // < 10 h cumulées : trop peu pour un débit fiable
   const taux = litres / heures;
   return taux >= 0.3 && taux <= 100 ? taux : null; // bornes de vraisemblance
 }
 
-/** EWMA des litres/jour entre relevés consécutifs (+ tendance par régression). */
+/**
+ * EWMA des litres/jour entre relevés (+ tendance par régression).
+ *
+ * Les litres sont cumulés jusqu'à couvrir AU MOINS UN JOUR avant d'être ramenés
+ * à la journée : deux relevés à quelques minutes d'écart (reprise de saisie,
+ * second passage) donnaient sinon des dizaines de milliers de litres par jour.
+ */
 function consoJourEwma(releves: ReleveConsoLite[]): { consoJour: number; tendance: EstimationConso['tendance'] } | null {
-  const avec = releves.filter((r) => r.conso != null).sort((a, b) => a.date.getTime() - b.date.getTime());
+  // Relevés simultanés (un par groupe) : une seule mesure, litres additionnés.
+  const parInstant = new Map<number, number>();
+  for (const r of releves) {
+    if (r.conso == null) continue;
+    const t = r.date.getTime();
+    parInstant.set(t, (parInstant.get(t) ?? 0) + Number(r.conso));
+  }
+  const avec = [...parInstant].map(([t, conso]) => ({ t, conso })).sort((a, b) => a.t - b.t);
   if (avec.length < 2) return null;
   const taux: { jour: number; debit: number }[] = [];
-  for (let i = 1; i < avec.length; i++) {
-    const dj = (avec[i].date.getTime() - avec[i - 1].date.getTime()) / DAY;
-    if (dj > 0) taux.push({ jour: (avec[i].date.getTime() - avec[0].date.getTime()) / DAY, debit: Number(avec[i].conso) / dj });
+  let ref = avec[0].t;
+  let cumul = 0;
+  for (const r of avec.slice(1)) {
+    cumul += r.conso;
+    const dj = (r.t - ref) / DAY;
+    if (dj < 1) continue;
+    taux.push({ jour: (r.t - avec[0].t) / DAY, debit: cumul / dj });
+    ref = r.t;
+    cumul = 0;
   }
   const positifs = taux.filter((t) => t.debit > 0);
   if (!positifs.length) return null;
@@ -344,6 +392,8 @@ export function estimerConsoJour(input: {
   litresParHeureTheorique: number;
   heuresJourTheorique: number;
   heuresJourRegion?: number | null;
+  /** Nombre de GE dont `litresParHeureTheorique` est la somme (1 par défaut). */
+  nbGroupes?: number;
 }): EstimationConso {
   const heuresMesurees = heuresJourDepuisIndex(input.releves) ?? heuresJourDeclarees(input.releves);
   const taux = tauxHoraireReel(input.releves);
@@ -357,7 +407,10 @@ export function estimerConsoJour(input: {
     return { consoJour: ewma.consoJour, source: 'historique', tendance, heuresJour: heuresMesurees, tauxHoraireLh: taux };
   }
   if (heuresMesurees != null && input.litresParHeureTheorique > 0) {
-    return { consoJour: input.litresParHeureTheorique * heuresMesurees, source: 'horametre', tendance, heuresJour: heuresMesurees, tauxHoraireLh: null };
+    // Heures cumulées de tous les groupes × débit MOYEN d'un groupe : la somme des
+    // débits compterait chaque heure comme si tous les groupes tournaient.
+    const debitGroupe = input.litresParHeureTheorique / Math.max(1, input.nbGroupes ?? 1);
+    return { consoJour: debitGroupe * heuresMesurees, source: 'horametre', tendance, heuresJour: heuresMesurees, tauxHoraireLh: null };
   }
   if (input.heuresJourRegion != null && input.heuresJourRegion > 0 && input.litresParHeureTheorique > 0) {
     const t = taux ?? input.litresParHeureTheorique;
@@ -441,7 +494,9 @@ export function theoriqueSite(site: SiteTheorique, gp: ReturnType<typeof geParam
     ? site.groupes.reduce((s, g) => s + litresParHeureGE(n(g.puissanceKva), g.statut, gp), 0)
     : litresParHeureGE(n(site.puissanceGEkva), site.statutGE, gp);
   const heuresJourTheorique = (site.statutGE === 'GE_PERMANENT' ? gp.heuresMoisPermanent : gp.heuresMoisSecours) / 30;
-  return { consoTheoriqueJour, litresParHeure, heuresJourTheorique };
+  // Seuls les GE qui comptent dans le débit (puissance connue) entrent dans la moyenne.
+  const nbGroupes = Math.max(1, site.groupes.filter((g) => litresParHeureGE(n(g.puissanceKva), g.statut, gp) > 0).length);
+  return { consoTheoriqueJour, litresParHeure, heuresJourTheorique, nbGroupes };
 }
 
 async function forecastSitesImpl(opts: { region?: string; horizonJours?: number; all?: boolean }): Promise<SiteForecast[]> {
@@ -557,7 +612,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     const releveCuve = dernier ? { date: dernier.dateReleve, litres: n(dernier.volumeGasoilLitres) } : null;
     const etat = stockDepuisMesure(releveCuve, depotsSite);
 
-    const { consoTheoriqueJour, litresParHeure, heuresJourTheorique } = theoriqueSite(site, gp);
+    const { consoTheoriqueJour, litresParHeure, heuresJourTheorique, nbGroupes } = theoriqueSite(site, gp);
 
     // Estimation découplée : débit réel × heures mesurées (compteur horaire),
     // avec replis successifs (EWMA litres → médiane régionale → théorique kVA).
@@ -565,6 +620,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       releves: toLite(hist),
       litresParHeureTheorique: litresParHeure,
       heuresJourTheorique,
+      nbGroupes,
       heuresJourRegion: secouruCEET(site) ? mediane(heuresParRegion.get(site.region) ?? []) : null,
     });
     let consoJour = est.consoJour;

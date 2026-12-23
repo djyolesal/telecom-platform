@@ -122,6 +122,31 @@ describe('tauxHoraireReel', () => {
   it('null si moins de 10 h cumulées (trop bruité)', () => {
     expect(tauxHoraireReel([rel(0, { conso: 20, heures: 5 })])).toBeNull();
   });
+
+  it('deux groupes : litres du site ÷ heures des DEUX groupes', () => {
+    // 200 L pour 25 h + 25 h ; la jauge n'est portée que par g1.
+    const t = tauxHoraireReel([
+      rel(5, { groupeId: 'g1', conso: 200, heures: 25 }), rel(5, { groupeId: 'g2', heures: 25 }),
+    ]);
+    expect(t).toBeCloseTo(4, 2);
+  });
+
+  it('visite où il manque les heures d\'un groupe en service : écartée', () => {
+    const t = tauxHoraireReel([
+      rel(0, { groupeId: 'g1', conso: 200, heures: 25 }), rel(0, { groupeId: 'g2', heures: 25 }),
+      rel(7, { groupeId: 'g1', conso: 200, heures: 25 }), // g2 non relevé : 200 L pour 25 h serait faux
+      rel(14, { groupeId: 'g1', conso: 200, heures: 25 }), rel(14, { groupeId: 'g2', heures: 25 }),
+    ]);
+    expect(t).toBeCloseTo(4, 2);
+  });
+
+  it('groupe remplacé : l\'ancien ne disqualifie pas les visites du nouveau', () => {
+    const t = tauxHoraireReel([
+      rel(0, { groupeId: 'ancien', conso: 60, heures: 20 }),
+      rel(7, { groupeId: 'neuf', conso: 100, heures: 20 }),
+    ]);
+    expect(t).toBeCloseTo(4, 2);
+  });
 });
 
 describe('estimerConsoJour', () => {
@@ -147,6 +172,41 @@ describe('estimerConsoJour', () => {
     const e = estimerConsoJour({ ...base, releves: [rel(0, { conso: 50 }), rel(5, { conso: 100 }), rel(10, { conso: 100 })] });
     expect(e.source).toBe('historique');
     expect(e.consoJour).toBeGreaterThan(0);
+  });
+
+  it('deux relevés à dix minutes d\'écart : pas de consommation démesurée', () => {
+    // 50 L/j réels ; la reprise de saisie du jour 10 annonçait 30 L en 10 min, soit 4 320 L/j.
+    const e = estimerConsoJour({ ...base, releves: [
+      rel(0, { conso: 250 }), rel(5, { conso: 250 }), rel(10, { conso: 220 }), rel(10 + 10 / 1440, { conso: 30 }), rel(15, { conso: 220 }),
+    ] });
+    expect(e.source).toBe('historique');
+    expect(e.consoJour).toBeGreaterThan(44);
+    expect(e.consoJour).toBeLessThan(51);
+  });
+
+  it('relevés tous pris le même jour : aucune conso journalière à en tirer', () => {
+    const e = estimerConsoJour({ ...base, releves: [rel(0, { conso: 50 }), rel(0.01, { conso: 40 })] });
+    expect(e.source).toBe('theorique');
+  });
+
+  it('deux groupes à 12 h/j chacun : conso du site, pas le double', () => {
+    // 72 L/j réels : 24 h de groupe par jour à 3 L/h.
+    const releves = [0, 10, 20, 30].flatMap((j) => [
+      rel(j, { groupeId: 'g1', index: 1000 + j * 12, heures: j ? 120 : null, conso: j ? 720 : null }),
+      rel(j, { groupeId: 'g2', index: 5000 + j * 12, heures: j ? 120 : null }),
+    ]);
+    const e = estimerConsoJour({ ...base, releves });
+    expect(e.source).toBe('horametre');
+    expect(e.heuresJour).toBeCloseTo(24, 1);
+    expect(e.consoJour).toBeCloseTo(72, 0);
+  });
+
+  it('deux groupes sans litres : débit théorique MOYEN d\'un groupe × heures cumulées', () => {
+    const releves = [0, 10].flatMap((j) => [
+      rel(j, { groupeId: 'g1', index: 1000 + j * 12 }), rel(j, { groupeId: 'g2', index: 5000 + j * 12 }),
+    ]);
+    const e = estimerConsoJour({ litresParHeureTheorique: 6, heuresJourTheorique: 24, nbGroupes: 2, releves });
+    expect(e.consoJour).toBeCloseTo(72, 0);
   });
 
   it('priorité 4 : médiane régionale × débit théorique quand le site n\'a rien', () => {

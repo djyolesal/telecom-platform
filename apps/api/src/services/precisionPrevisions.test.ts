@@ -1,4 +1,4 @@
-import { cuvesVides, essaisPrevisionSite, resumerPrevisions } from './precisionPrevisions.service';
+import { consoBilanCuve, cuvesVides, essaisPrevisionSite, faussesAlertes, resumerPrevisions } from './precisionPrevisions.service';
 import { ReleveConsoLite } from './replenishment.service';
 
 const DAY = 86_400_000;
@@ -84,5 +84,53 @@ describe('justesse des prévisions rejouées', () => {
 
   it('période bornée : seules les visites mesurées dans la période sont rejouées', () => {
     expect(essaisPrevisionSite(siteRegulier(), jour(20), jour(40))).toHaveLength(3);
+  });
+
+  it('erreur en jours : rapportée à la conso habituelle du site, un creux n\'écarte pas l\'intervalle', () => {
+    const s = siteRegulier();
+    // Semaine presque sans marche (7 L au lieu de 350), puis reprise normale.
+    for (let k = 6; k < s.visites.length; k++) s.visites[k] = { ...s.visites[k], litres: s.visites[k].litres + 343 };
+    const essais = essaisPrevisionSite(s, depuis, jusqua);
+    const creux = essais[5];
+    expect(creux.consoReelleJour).toBeCloseTo(1);
+    expect(creux.consoSiteJour).toBeCloseTo(45.1, 1);
+    expect(creux.prevu.PLATEFORME.ecartJours).toBeCloseTo(creux.prevu.PLATEFORME.ecartL! / creux.consoSiteJour!);
+    expect(resumerPrevisions(essais, 'PLATEFORME')!.nJours).toBe(essais.length);
+  });
+
+  it('fausses alertes : cuves annoncées vides et trouvées pleines', () => {
+    const s = siteRegulier();
+    s.theorique.consoTheoriqueJour = 1000;
+    const essais = essaisPrevisionSite(s, depuis, jusqua);
+    expect(faussesAlertes(essais, 'THEORIQUE')).toEqual({ n: 10, sur: 10 });
+    expect(faussesAlertes(essais, 'BILAN_CUVE')).toEqual({ n: 0, sur: 9 }); // rien à dire à la 1re visite
+  });
+});
+
+describe('bilan de cuve', () => {
+  const v = (k: number, litres: number) => ({ date: jour(k), litres });
+
+  it('total sorti ÷ total des jours sur les trois derniers intervalles', () => {
+    // 100 L/j au début (hors des trois derniers), puis 50 L/j.
+    expect(consoBilanCuve([v(0, 5000), v(10, 4000), v(20, 3500), v(30, 3000), v(40, 2500)], [], jour(40))).toBeCloseTo(50);
+  });
+
+  it('ne connaît rien d\'après la date demandée', () => {
+    expect(consoBilanCuve([v(0, 5000), v(10, 4500), v(20, 0)], [v(12, 3000)], jour(10))).toBeCloseTo(50);
+  });
+
+  it('livraison saisie le jour d\'une visite : la visite est sautée, le total reste juste', () => {
+    // Livraison de 2 000 L notée juste après la jauge, alors qu'elle y est déjà.
+    const visites = [v(0, 3000), v(10, 4500), v(20, 4000)];
+    expect(consoBilanCuve(visites, [v(10.1, 2000)], jour(20))).toBeCloseTo(50);
+  });
+
+  it('cuve finie vide ou remontée inexpliquée : intervalle écarté', () => {
+    expect(consoBilanCuve([v(0, 1000), v(10, 500), v(20, 0)], [], jour(20))).toBeCloseTo(50);
+    expect(consoBilanCuve([v(0, 1000), v(10, 3000)], [], jour(10))).toBeNull();
+  });
+
+  it('groupe à l\'arrêt : zéro est une réponse', () => {
+    expect(consoBilanCuve([v(0, 1000), v(10, 1000)], [], jour(10))).toBe(0);
   });
 });
