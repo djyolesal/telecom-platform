@@ -35,6 +35,78 @@ export interface SiteForecast {
   priorite: 'CRITIQUE' | 'URGENT' | 'A_PLANIFIER';
   /** 0 = 100 % gasoil … 3 = secouru CEET (voir rangEnergie). */
   rangEnergie: number;
+  /** Gasoil déjà en route ou planifié pour ce site, DÉDUIT de la quantité recommandée. */
+  livraisonPrevue: LivraisonPrevue | null;
+}
+
+/** Volume encore attendu des camions planifiés ou chargés (brouillons compris). */
+export interface LivraisonPrevue {
+  litres: number;
+  /** Date de chargement annoncée la plus proche ; null si seuls des brouillons (leur date est fabriquée). */
+  date: string | null;
+  bons: string[];
+  brouillon: boolean;
+  /** Le camion annoncé arrive après la rupture estimée : il ne suffit pas. */
+  apresRupture: boolean;
+}
+
+/** Ligne d'un plan de livraison non soldée, telle que lue en base. */
+export interface LignePrevueLite {
+  ligneId: string;
+  siteId: string;
+  prevu: number;
+  livre: number;
+  numeroBL: string;
+  dateChargement: Date;
+  creeLe: Date;
+  brouillon: boolean;
+}
+
+/**
+ * Au-delà, un bon planifié jamais livré est présumé abandonné : il ne masque
+ * plus le besoin. Mieux vaut reproposer un site que le laisser tomber à sec
+ * derrière un camion fantôme.
+ */
+export const AGE_MAX_LIVRAISON_PREVUE_JOURS = 15;
+
+/**
+ * Livraisons déjà prévues, par site (fonction pure).
+ *
+ * Sans elles, un site mis sur un camion restait « à livrer » jusqu'au
+ * dépotage et revenait dans les tournées suggérées : deux camions pour une
+ * cuve, ou une cuve qui déborde.
+ *
+ * Reste attendu d'une ligne = prévu − déjà livré. Une ligne n'est plus comptée :
+ *  - si son bon (sa création, pour un brouillon) date de plus de 15 jours ;
+ *  - si le site a reçu depuis un dépotage rattaché à AUCUN bon : le chauffeur a
+ *    sans doute livré sans rattacher, le gasoil est déjà dans le stock et le
+ *    compter deux fois masquerait un besoin réel. Un dépotage rattaché à un
+ *    autre bon ne dit rien de celui-ci.
+ */
+export function livraisonsPrevuesParSite(
+  lignes: LignePrevueLite[],
+  depotagesParSite: Map<string, { date: Date; ligneLivraisonId: string | null }[]>,
+  maintenant: Date,
+): Map<string, Omit<LivraisonPrevue, 'apresRupture'>> {
+  const limite = maintenant.getTime() - AGE_MAX_LIVRAISON_PREVUE_JOURS * DAY;
+  const out = new Map<string, Omit<LivraisonPrevue, 'apresRupture'>>();
+  for (const l of lignes) {
+    const reste = l.prevu - l.livre;
+    if (!(reste >= 1)) continue;
+    const ref = l.brouillon ? l.creeLe : l.dateChargement;
+    if (ref.getTime() < limite) continue;
+    const livreSansRattacher = (depotagesParSite.get(l.siteId) ?? [])
+      .some((d) => d.date >= ref && d.ligneLivraisonId == null);
+    if (livreSansRattacher) continue;
+    const cur = out.get(l.siteId) ?? { litres: 0, date: null, bons: [], brouillon: false };
+    cur.litres += reste;
+    if (!cur.bons.includes(l.numeroBL)) cur.bons.push(l.numeroBL);
+    if (l.brouillon) cur.brouillon = true;
+    else if (!cur.date || l.dateChargement.toISOString() < cur.date) cur.date = l.dateChargement.toISOString();
+    out.set(l.siteId, cur);
+  }
+  for (const v of out.values()) v.litres = Math.round(v.litres);
+  return out;
 }
 
 /**
@@ -75,7 +147,11 @@ export function auPas(litres: number, pas: number): number {
  * cuve renseignée (le plan de livraison le refuserait), ou besoin inférieur à
  * un pas de livraison. Null : il y entre, ou il n'a besoin de rien.
  */
-function motifHorsTournee(f: SiteForecast, pas: number): 'SANS_CUVE' | 'SOUS_PAS' | null {
+function motifHorsTournee(f: SiteForecast, pas: number): 'SANS_CUVE' | 'SOUS_PAS' | 'DEJA_PREVU' | null {
+  // Besoin couvert par une livraison déjà prévue, à un reliquat inférieur au pas
+  // près (les tournées arrondissent en dessous) : à montrer aussi, sinon un site
+  // critique « disparaît » des tournées sans explication.
+  if (f.livraisonPrevue && auPas(f.quantiteRecommandee, pas) <= 0) return 'DEJA_PREVU';
   if (f.quantiteRecommandee <= 0) return null;
   if (!(f.capaciteCuve != null && f.capaciteCuve > 0)) return 'SANS_CUVE';
   return auPas(f.quantiteRecommandee, pas) <= 0 ? 'SOUS_PAS' : null;
@@ -85,7 +161,10 @@ function motifHorsTournee(f: SiteForecast, pas: number): 'SANS_CUVE' | 'SOUS_PAS
 export function sitesHorsTournees(forecasts: SiteForecast[], pas = pasTournee()) {
   return forecasts.flatMap((f) => {
     const motif = motifHorsTournee(f, pas);
-    return motif ? [{ siteId: f.siteId, nom: f.nom, quantite: f.quantiteRecommandee, priorite: f.priorite, motif }] : [];
+    return motif ? [{
+      siteId: f.siteId, nom: f.nom, quantite: f.quantiteRecommandee, priorite: f.priorite, motif,
+      ...(motif === 'DEJA_PREVU' ? { prevu: f.livraisonPrevue!.litres, date: f.livraisonPrevue!.date } : {}),
+    }] : [];
   });
 }
 
@@ -336,6 +415,35 @@ export function prioriteAppro(autonomieJours: number, seuilCritique: number, mar
   return 'A_PLANIFIER';
 }
 
+/**
+ * Sites raccordés à la CEET seulement : sur un hybride solaire + GE, le groupe
+ * relaie le soleil, pas le secteur - ses heures ne disent rien des coupures.
+ */
+export const secouruCEET = (s: { powerConfig: string; statutGE: string | null }) =>
+  s.statutGE === 'GE_SECOURS' && (s.powerConfig === 'CEET_GE' || s.powerConfig === 'HYBRIDE_CEET_GE');
+
+type SiteTheorique = Parameters<typeof calculerStockSite>[0] & {
+  powerConfig: string; statutGE: string; puissanceGEkva: unknown;
+  groupes: { puissanceKva: unknown; statut: string }[];
+};
+
+/**
+ * Valeurs théoriques d'un site d'après sa configuration GE (partagées avec le
+ * script de mesure des prévisions, qui doit rejouer le même calcul).
+ */
+export function theoriqueSite(site: SiteTheorique, gp: ReturnType<typeof geParams>) {
+  // Conso théorique = somme des GE actifs (multi-GE) ; sinon repli sur la puissance agrégée.
+  const consoTheoriqueJour = (site.groupes.length
+    ? site.groupes.reduce((s, g) => s + litresMoisGE(n(g.puissanceKva), g.statut, gp), 0)
+    : calculerStockSite(site, null, gp).litresMois) / 30;
+  // Débit L/h théorique (somme des GE) et heures/jour théoriques selon le statut.
+  const litresParHeure = site.groupes.length
+    ? site.groupes.reduce((s, g) => s + litresParHeureGE(n(g.puissanceKva), g.statut, gp), 0)
+    : litresParHeureGE(n(site.puissanceGEkva), site.statutGE, gp);
+  const heuresJourTheorique = (site.statutGE === 'GE_PERMANENT' ? gp.heuresMoisPermanent : gp.heuresMoisSecours) / 30;
+  return { consoTheoriqueJour, litresParHeure, heuresJourTheorique };
+}
+
 async function forecastSitesImpl(opts: { region?: string; horizonJours?: number; all?: boolean }): Promise<SiteForecast[]> {
   const horizon = opts.horizonJours ?? getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const leadSec = getNum('appro.leadTimeJours', env.APPRO_LEAD_TIME_JOURS) + getNum('appro.securiteJours', env.APPRO_STOCK_SECURITE_JOURS);
@@ -380,10 +488,6 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   // les coupures CEET sont corrélées géographiquement — meilleure hypothèse que
   // les 8 h/j forfaitaires pour un site secours sans historique propre.
   const heuresParRegion = new Map<string, number[]>();
-  // Sites raccordés à la CEET seulement : sur un hybride solaire + GE, le groupe
-  // relaie le soleil, pas le secteur - ses heures ne disent rien des coupures.
-  const secouruCEET = (s: { powerConfig: string; statutGE: string }) =>
-    s.statutGE === 'GE_SECOURS' && (s.powerConfig === 'CEET_GE' || s.powerConfig === 'HYBRIDE_CEET_GE');
   for (const site of sites) {
     if (!secouruCEET(site)) continue;
     const lite = toLite(parSite.get(site.id) ?? []);
@@ -398,7 +502,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   // Dépotages récents, regroupés par site (rehausse le stock après le dernier relevé).
   const depots = await prisma.depotage.findMany({
     where: { siteId: { in: ids }, dateDepotage: { gte: fenetre } },
-    select: { siteId: true, dateDepotage: true, volumeLitres: true, stockAvantLitres: true, stockApresLitres: true },
+    select: { siteId: true, dateDepotage: true, volumeLitres: true, stockAvantLitres: true, stockApresLitres: true, ligneLivraisonId: true },
   });
   const depotsBySite = new Map<string, typeof depots>();
   for (const d of depots) {
@@ -408,6 +512,29 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   }
 
   const mouvements = await mouvementsSignesParSite(ids, fenetre);
+
+  // Camions planifiés ou en route (brouillons compris), non encore soldés.
+  const lignesOuvertes = await prisma.ligneLivraison.findMany({
+    where: {
+      siteId: { in: ids },
+      statut: { in: ['PREVU', 'PARTIEL'] },
+      // Un chargement clôturé est définitivement soldé : son reste ne viendra plus.
+      bonLivraison: { statut: { in: ['PLANIFIE', 'CHARGE'] }, dateCloture: null },
+    },
+    select: {
+      id: true, siteId: true, volumePrevuLitres: true, volumeLivreLitres: true,
+      bonLivraison: { select: { numeroBL: true, dateChargement: true, createdAt: true, isBrouillon: true } },
+    },
+  });
+  const prevues = livraisonsPrevuesParSite(
+    lignesOuvertes.map((l) => ({
+      ligneId: l.id, siteId: l.siteId, prevu: n(l.volumePrevuLitres), livre: n(l.volumeLivreLitres),
+      numeroBL: l.bonLivraison.numeroBL, dateChargement: l.bonLivraison.dateChargement,
+      creeLe: l.bonLivraison.createdAt, brouillon: l.bonLivraison.isBrouillon,
+    })),
+    new Map([...depotsBySite].map(([k, v]) => [k, v.map((d) => ({ date: d.dateDepotage, ligneLivraisonId: d.ligneLivraisonId }))])),
+    new Date(now),
+  );
 
   const gp = geParams();
   const out: SiteForecast[] = [];
@@ -430,16 +557,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     const releveCuve = dernier ? { date: dernier.dateReleve, litres: n(dernier.volumeGasoilLitres) } : null;
     const etat = stockDepuisMesure(releveCuve, depotsSite);
 
-    // Conso théorique = somme des GE actifs (multi-GE) ; sinon repli sur la puissance agrégée.
-    const consoTheoriqueJour = (site.groupes.length
-      ? site.groupes.reduce((s, g) => s + litresMoisGE(n(g.puissanceKva), g.statut, gp), 0)
-      : calculerStockSite(site, null, gp).litresMois) / 30;
-
-    // Débit L/h théorique (somme des GE) et heures/jour théoriques selon le statut.
-    const litresParHeure = site.groupes.length
-      ? site.groupes.reduce((s, g) => s + litresParHeureGE(n(g.puissanceKva), g.statut, gp), 0)
-      : litresParHeureGE(n(site.puissanceGEkva), site.statutGE, gp);
-    const heuresJourTheorique = (site.statutGE === 'GE_PERMANENT' ? gp.heuresMoisPermanent : gp.heuresMoisSecours) / 30;
+    const { consoTheoriqueJour, litresParHeure, heuresJourTheorique } = theoriqueSite(site, gp);
 
     // Estimation découplée : débit réel × heures mesurées (compteur horaire),
     // avec replis successifs (EWMA litres → médiane régionale → théorique kVA).
@@ -487,7 +605,13 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     const joursJusquaLivraison = Math.max(0, joursAvantLivraison);
     const stockALivraison = Math.max(0, stockActuel - consoJour * joursJusquaLivraison);
     const cible = capacite ?? consoJour * (horizon + leadSec); // remplir la cuve, ou viser l'horizon
-    const quantiteRecommandee = Math.max(0, Math.round(cible - stockALivraison));
+    // Le gasoil déjà en route ou planifié est déduit : sans cela le site
+    // revenait dans les tournées tant que le camion n'avait pas dépoté.
+    const prevue = prevues.get(site.id) ?? null;
+    const quantiteRecommandee = Math.max(0, Math.round(cible - stockALivraison - (prevue?.litres ?? 0)));
+    const livraisonPrevue: LivraisonPrevue | null = prevue
+      ? { ...prevue, apresRupture: prevue.date != null && new Date(prevue.date).getTime() > dateRupture }
+      : null;
 
     // Seuil DURCI pour un site 100 % gasoil : sans secteur pour encaisser un
     // retard de livraison, sa marge d'erreur est nulle — il passe Critique
@@ -516,6 +640,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       quantiteRecommandee,
       priorite,
       rangEnergie: rang,
+      livraisonPrevue,
     });
   }
 

@@ -1,4 +1,4 @@
-import { prioriteAppro, sitesHorsTournees, suggestTournees, SiteForecast } from './replenishment.service';
+import { livraisonsPrevuesParSite, LignePrevueLite, prioriteAppro, sitesHorsTournees, suggestTournees, SiteForecast } from './replenishment.service';
 
 let seq = 0;
 function site(p: Partial<SiteForecast>): SiteForecast {
@@ -13,6 +13,7 @@ function site(p: Partial<SiteForecast>): SiteForecast {
     autonomieJours: 5, dateRupture: null, dateLivraisonCible: null, joursAvantLivraison: 5,
     quantiteRecommandee: p.quantiteRecommandee ?? 1000, priorite: 'URGENT',
     rangEnergie: p.rangEnergie ?? 0,
+    livraisonPrevue: p.livraisonPrevue ?? null,
   };
 }
 
@@ -206,5 +207,61 @@ describe('tournées par pas de 1 000 L', () => {
     ];
     expect(suggestTournees(sites, 10000, 1000)).toHaveLength(0);
     expect(sitesHorsTournees(sites, 1000).map((h) => [h.nom, h.motif])).toEqual([['Petit', 'SOUS_PAS'], ['Sans cuve', 'SANS_CUVE']]);
+  });
+});
+
+describe('livraisons déjà prévues', () => {
+  const maintenant = new Date('2026-12-20T10:00:00Z');
+  const j = (iso: string) => new Date(iso);
+  const ligne = (p: Partial<LignePrevueLite>): LignePrevueLite => ({
+    ligneId: p.ligneId ?? 'l1', siteId: p.siteId ?? 'A', prevu: p.prevu ?? 3000, livre: p.livre ?? 0,
+    numeroBL: p.numeroBL ?? 'BL-1', dateChargement: p.dateChargement ?? j('2026-12-21T00:00:00Z'),
+    creeLe: p.creeLe ?? j('2026-12-19T08:00:00Z'), brouillon: p.brouillon ?? false,
+  });
+
+  it('additionne le reste attendu par site et garde la date de chargement la plus proche', () => {
+    const m = livraisonsPrevuesParSite([
+      ligne({ ligneId: 'l1', prevu: 3000, livre: 1000, numeroBL: 'BL-1', dateChargement: j('2026-12-22T00:00:00Z') }),
+      ligne({ ligneId: 'l2', prevu: 2000, numeroBL: 'BL-2', dateChargement: j('2026-12-21T00:00:00Z') }),
+    ], new Map(), maintenant);
+    expect(m.get('A')).toEqual({ litres: 4000, date: '2026-12-21T00:00:00.000Z', bons: ['BL-1', 'BL-2'], brouillon: false });
+  });
+
+  it('un brouillon compte, sans date (la sienne est fabriquée)', () => {
+    const m = livraisonsPrevuesParSite([ligne({ brouillon: true, numeroBL: 'BR-1' })], new Map(), maintenant);
+    expect(m.get('A')).toMatchObject({ litres: 3000, date: null, brouillon: true });
+  });
+
+  it('bon de plus de 15 jours jamais livré : présumé abandonné, ne masque plus le besoin', () => {
+    const m = livraisonsPrevuesParSite([ligne({ dateChargement: j('2026-12-01T00:00:00Z') })], new Map(), maintenant);
+    expect(m.size).toBe(0);
+  });
+
+  it('dépotage non rattaché depuis le chargement : déjà dans le stock, pas compté deux fois', () => {
+    const depots = new Map([['A', [{ date: j('2026-12-21T09:00:00Z'), ligneLivraisonId: null }]]]);
+    expect(livraisonsPrevuesParSite([ligne({})], depots, maintenant).size).toBe(0);
+    // Rattaché à la ligne : déjà déduit par le livré, le reste compte.
+    const rattache = new Map([['A', [{ date: j('2026-12-21T09:00:00Z'), ligneLivraisonId: 'l1' }]]]);
+    expect(livraisonsPrevuesParSite([ligne({ livre: 1000 })], rattache, maintenant).get('A')?.litres).toBe(2000);
+    // Rattaché à un AUTRE bon : ce camion-ci reste attendu.
+    const autre = new Map([['A', [{ date: j('2026-12-21T09:00:00Z'), ligneLivraisonId: 'l9' }]]]);
+    expect(livraisonsPrevuesParSite([ligne({})], autre, maintenant).get('A')?.litres).toBe(3000);
+    // Antérieur au chargement : sans rapport.
+    const avant = new Map([['A', [{ date: j('2026-12-18T09:00:00Z'), ligneLivraisonId: null }]]]);
+    expect(livraisonsPrevuesParSite([ligne({})], avant, maintenant).size).toBe(1);
+  });
+
+  it('ligne soldée : rien', () => {
+    expect(livraisonsPrevuesParSite([ligne({ livre: 3000 })], new Map(), maintenant).size).toBe(0);
+  });
+
+  it('besoin couvert par un camion prévu : hors tournée, signalé à part', () => {
+    const prevue = { litres: 4000, date: '2026-12-21T00:00:00.000Z', bons: ['BL-1'], brouillon: false, apresRupture: false };
+    const sites = [site({ nom: 'Couvert', quantiteRecommandee: 0, livraisonPrevue: prevue }), site({ nom: 'Reste', quantiteRecommandee: 2000, livraisonPrevue: prevue })];
+    expect(suggestTournees(sites, 10000, 1000).flatMap((t) => t.sites.map((s) => [s.nom, s.quantite]))).toEqual([['Reste', 2000]]);
+    expect(sitesHorsTournees(sites, 1000)).toEqual([expect.objectContaining({ nom: 'Couvert', motif: 'DEJA_PREVU', prevu: 4000 })]);
+    // Reliquat d'arrondi (sous 1 000 L) : couvert, et non « besoin trop petit ».
+    const reliquat = [site({ quantiteRecommandee: 740, livraisonPrevue: prevue })];
+    expect(sitesHorsTournees(reliquat, 1000)[0].motif).toBe('DEJA_PREVU');
   });
 });

@@ -1524,6 +1524,9 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
           { header: 'Mesuré le', key: 'mesure', width: 13 },
           { header: 'Conso/j (L)', key: 'conso', width: 12 },
           { header: 'Quantité recommandée (L)', key: 'quantite', width: 22 },
+          { header: 'Déjà prévu (L)', key: 'prevu', width: 14 },
+          { header: 'Bon(s) prévu(s)', key: 'bons', width: 20 },
+          { header: 'Chargement prévu', key: 'datePrevue', width: 16 },
           { header: 'Rupture estimée', key: 'rupture', width: 16 },
           { header: 'Livraison cible', key: 'cible', width: 16 },
           { header: 'Tendance', key: 'tendance', width: 11 },
@@ -1539,12 +1542,15 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
           mesure: fmtJ(s.derniereMesure),
           conso: Math.round(s.consoJour),
           quantite: Math.round(s.quantiteRecommandee),
+          prevu: s.livraisonPrevue?.litres ?? '',
+          bons: s.livraisonPrevue?.bons.join(', ') ?? '',
+          datePrevue: s.livraisonPrevue ? (s.livraisonPrevue.date ? fmtJ(s.livraisonPrevue.date) : 'brouillon') : '',
           rupture: fmtJ(s.dateRupture),
           cible: fmtJ(s.dateLivraisonCible),
           tendance: L_TENDANCE[s.tendance] ?? s.tendance,
         })),
       }],
-      `Horizon ${horizonJours} j${region ? ` · ${region}` : ''} · ${sites.length} site(s)`
+      `Horizon ${horizonJours} j${region ? ` · ${region}` : ''} · ${sites.length} site(s) · quantités nettes du gasoil déjà prévu sur des camions planifiés ou en route`
     );
   } catch (err) { next(err); }
 }
@@ -1573,6 +1579,9 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
         totaux: {
           nbSites: sites.length,
           nbCritiques: sites.filter((s) => s.priorite === 'CRITIQUE').length,
+          // Critiques sans camion utile : aucun prévu, simple brouillon (ni camion
+          // ni date), ou chargement annoncé après la rupture.
+          nbCritiquesSansCamion: sites.filter((s) => s.priorite === 'CRITIQUE' && (!s.livraisonPrevue?.date || s.livraisonPrevue.apresRupture)).length,
           volumeRecommande: sites.reduce((s, x) => s + x.quantiteRecommandee, 0),
           nbTournees: tournees.length,
           totalKm: Math.round(tournees.reduce((s, x) => s + x.distanceKm, 0) * 10) / 10,

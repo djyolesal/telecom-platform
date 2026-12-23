@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Droplet, Truck, MapPin, Check, Sparkles, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
+import { defilable } from '@/lib/defilable';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { MenuExport } from '@/components/shared/MenuExport';
@@ -11,7 +12,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
-import { Button, ButtonLink } from '@/components/shared/Button';
+import { Button } from '@/components/shared/Button';
 import { Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
 import { regionOptions } from '@/lib/constants';
@@ -29,7 +30,8 @@ const SOURCES_CONSO: Record<string, { label: string; classe: string; aide: strin
   theorique:  { label: 'Théorique',  classe: 'bg-gray-200 text-gray-600',   aide: 'Formule kVA × facteur de charge - aucune mesure terrain disponible' },
 };
 
-interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number }
+interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number; livraisonPrevue?: LivraisonPrevue | null }
+interface LivraisonPrevue { litres: number; date: string | null; bons: string[]; brouillon: boolean; apresRupture: boolean }
 
 // Dépendance au gasoil (ordre exploitant) : plus le rang est bas, plus la
 // panne sèche est grave — départage l'ordre à urgence temporelle égale.
@@ -41,8 +43,8 @@ const DEPENDANCE: Record<number, { label: string; classe: string; aide: string }
 };
 interface Anomalie { siteId: string; code: string; nom: string; region: string; consoReelleJour: number; consoTheoriqueJour: number; ecartPct: number; type: string; tendance: string; manquantAssocie: boolean; severite: string }
 interface Tournee { region: string; sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number }>; total: number; capacite: number; distanceKm: number; tauxRemplissage: number }
-interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' }
-interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbCritiques: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
+interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' | 'DEJA_PREVU'; prevu?: number; date?: string | null }
+interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
 interface BCOption { id: string; numero: string }
 
 export default function ReapprovisionnementPage() {
@@ -51,14 +53,16 @@ export default function ReapprovisionnementPage() {
   const [horizon, setHorizon] = useState('14');
   const [bcId, setBcId] = useState('');
   const [mois, setMois] = useState(String(new Date().getMonth() + 1));
-  const [done, setDone] = useState<Record<number, string>>({}); // index tournée → blId créé
+  // Brouillons créés ici. La tournée d'origine disparaît au recalcul (son gasoil
+  // est désormais prévu) : un repère par numéro d'ordre désignerait la suivante.
+  const [crees, setCrees] = useState<{ id: string; libelle: string }[]>([]);
 
   const { data: bcs = [] } = useQuery({
     queryKey: ['bcs-options'],
     queryFn: () => api.get('/bons-commande', { params: { limit: 100 } }).then((r) => r.data.data as BCOption[]),
   });
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['reappro', region, horizon],
     queryFn: () => api.get('/rapports/reapprovisionnement', { params: { region: region || undefined, horizon } }).then((r) => r.data.data as ReapproData),
   });
@@ -116,7 +120,22 @@ export default function ReapprovisionnementPage() {
       return <span className={passee ? 'font-medium text-red-600' : ''} title={passee ? 'D\'après la consommation, la cuve a déjà dû se vider : à vérifier sur place' : undefined}>{fmtDate(s.dateRupture)}</span>;
     } },
     { key: 'livraison', exportKey: 'cible', header: 'À livrer le', render: (s) => s.dateLivraisonCible ? <span className={(s.joursAvantLivraison ?? 1) <= 0 ? 'text-red-600 font-medium' : ''}>{fmtDate(s.dateLivraisonCible)}</span> : '-' },
-    { key: 'quantite', exportKey: 'quantite', header: 'Quantité reco (L)', align: 'right', render: (s) => <span className="font-semibold text-gray-800">{fmtNumber(s.quantiteRecommandee)}</span> },
+    { key: 'quantite', exportKey: 'quantite', header: 'Quantité reco (L)', align: 'right', render: (s) => {
+      const p = s.livraisonPrevue;
+      return (
+        <span className="inline-flex flex-col items-end">
+          <span className="font-semibold text-gray-800">{fmtNumber(s.quantiteRecommandee)}</span>
+          {/* Le gasoil déjà sur un camion est déduit : on dit lequel, et s'il arrive trop tard. */}
+          {p && (
+            <span className={`whitespace-nowrap text-xs ${p.apresRupture ? 'font-medium text-red-600' : 'text-gray-500'}`}
+              title={`Déjà prévu et déduit : ${p.bons.join(', ')}${p.date ? ' (date de chargement)' : ''}${p.apresRupture ? '. Le chargement annoncé est postérieur à la rupture estimée.' : ''}`}>
+              + {fmtNumber(p.litres)} L prévus<br />
+              {p.date ? `le ${fmtDate(p.date)}` : 'brouillon'}{p.apresRupture ? ', trop tard' : ''}
+            </span>
+          )}
+        </span>
+      );
+    } },
     { key: 'priorite', header: 'Priorité', align: 'center', render: (s) => <Badge className={PRIO_COLORS[s.priorite] || ''}>{PRIO_LABEL[s.priorite] || s.priorite}</Badge> },
   ];
 
@@ -151,7 +170,8 @@ export default function ReapprovisionnementPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
         <StatCard title="Sites à livrer" value={String(t?.nbSites ?? 0)} icon={MapPin} color="bg-[rgb(var(--brand))]" />
-        <StatCard title="Critiques" value={String(t?.nbCritiques ?? 0)} icon={AlertTriangle} color="bg-[#C0392B]" />
+        <StatCard title="Critiques" value={String(t?.nbCritiques ?? 0)} icon={AlertTriangle} color="bg-[#C0392B]"
+          subtitle={t?.nbCritiquesSansCamion != null && t.nbCritiquesSansCamion !== t.nbCritiques ? `dont ${t.nbCritiquesSansCamion} sans camion à temps` : undefined} />
         <StatCard title="Volume recommandé" value={`${fmtNumber(t?.volumeRecommande ?? 0)} L`} icon={Droplet} color="bg-[rgb(var(--brand-light))]" />
         <StatCard title="Tournées suggérées" value={String(t?.nbTournees ?? 0)} icon={Truck} color="bg-[rgb(var(--accent))]" />
       </div>
@@ -169,7 +189,7 @@ export default function ReapprovisionnementPage() {
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
-            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail.</p></>
+            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail. La quantité recommandée déduit le gasoil déjà prévu sur des camions planifiés ou en route, brouillons compris ; un bon planifié depuis plus de 15 jours sans livraison n&apos;est plus déduit.</p></>
         : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi." />)}
 
       {tab === 'tournees' && (
@@ -185,6 +205,16 @@ export default function ReapprovisionnementPage() {
           </div>
 
           {/* Un site à livrer absent des tournées doit se voir, surtout s'il est critique. */}
+          {(() => {
+            const couverts = (data?.horsTournees ?? []).filter((h) => h.motif === 'DEJA_PREVU');
+            if (!couverts.length) return null;
+            return (
+              <p className="mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                <b>{couverts.length} site(s) déjà couverts</b> par une livraison déjà prévue (brouillon, camion planifié ou en route), retirés des tournées : {couverts.map((h) =>
+                  `${h.nom} (${fmtNumber(h.prevu ?? 0)} L${h.date ? ` le ${fmtDate(h.date)}` : ', brouillon'})`).join(', ')}
+              </p>
+            );
+          })()}
           {(['SOUS_PAS', 'SANS_CUVE'] as const).map((motif) => {
             const hors = (data?.horsTournees ?? []).filter((h) => h.motif === motif);
             if (!hors.length) return null;
@@ -204,13 +234,23 @@ export default function ReapprovisionnementPage() {
             <div className="w-36"><Select aria-label="Mois" value={mois} onChange={(e) => setMois(e.target.value)} options={MOIS.slice(1).map((m, i) => ({ value: String(i + 1), label: m }))} /></div>
           </div>
 
+          {crees.length > 0 && (
+            <div role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+              <p className="flex items-center gap-1.5 font-medium"><Check size={15} /> {crees.length} brouillon(s) créé(s), retiré(s) des tournées suggérées</p>
+              <ul className="mt-1 space-y-0.5">
+                {crees.map((c) => (
+                  <li key={c.id}><Link href={`/carburant/livraisons/${c.id}`} className="inline-block py-0.5 underline">{c.libelle}</Link></li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {!data?.tournees.length ? (
             <EmptyState title="Aucune tournée suggérée" />
           ) : (
             <div className="grid md:grid-cols-2 gap-4">
               {data.tournees.map((tr, i) => {
                 const pct = Math.min(100, Math.round((tr.total / tr.capacite) * 100));
-                const created = done[i];
                 return (
                   <div key={i} className="bg-white rounded-xl border border-gray-100 p-4">
                     <div className="flex items-center justify-between mb-2">
@@ -219,7 +259,8 @@ export default function ReapprovisionnementPage() {
                     </div>
                     <div className="h-1.5 w-full rounded bg-gray-100 mb-1"><div className="h-1.5 rounded bg-[rgb(var(--accent))]" style={{ width: `${pct}%` }} /></div>
                     <p className="text-xs text-gray-500 mb-3">≈ {fmtNumber(tr.distanceKm)} km de tournée</p>
-                    <ul className="text-sm space-y-1 mb-3 max-h-40 overflow-y-auto">
+                    <div ref={defilable} aria-label="Sites de la tournée" className="mb-3 max-h-40 overflow-y-auto">
+                    <ul className="text-sm space-y-1">
                       {tr.sites.map((s, si) => (
                         <li key={`${s.siteId}-${si}`} className="flex justify-between">
                           <span className="text-gray-700">
@@ -232,17 +273,15 @@ export default function ReapprovisionnementPage() {
                         </li>
                       ))}
                     </ul>
-                    {created ? (
-                      <ButtonLink href={`/carburant/livraisons/${created}`} variant="secondary" icon={Check} className="w-full border-green-200 bg-green-50 text-green-700 hover:bg-green-100">Brouillon créé - ouvrir</ButtonLink>
-                    ) : (
-                      <Button className="w-full" disabled={!bcId || createBrouillon.isPending} onClick={async () => {
-                          const r = await createBrouillon.mutateAsync({ tournee: tr });
-                          setDone((d) => ({ ...d, [i]: r.id }));
-                          refetch();
-                        }}>
-                        {bcId ? 'Créer le brouillon de livraison' : 'Choisir un bon de commande'}
-                      </Button>
-                    )}
+                    </div>
+                    {/* Bloqué pendant le recalcul : la liste va changer sous le curseur. */}
+                    <Button className="w-full" disabled={!bcId || createBrouillon.isPending || isFetching} onClick={async () => {
+                        const r = await createBrouillon.mutateAsync({ tournee: tr });
+                        setCrees((l) => [...l, { id: r.id, libelle: `${tr.region}, ${tr.sites.length} site(s), ${fmtNumber(tr.total)} L` }]);
+                        refetch();
+                      }}>
+                      {bcId ? 'Créer le brouillon de livraison' : 'Choisir un bon de commande'}
+                    </Button>
                   </div>
                 );
               })}
