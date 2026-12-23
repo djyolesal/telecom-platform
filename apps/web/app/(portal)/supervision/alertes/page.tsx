@@ -56,7 +56,7 @@ export default function AlertesPage() {
                     <NiveauStockBadge value={s.niveauAlerte} />
                   </div>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    {s.region} · {fmtNumber(Math.round(s.stockLitres))} L{s.estime ? ' estimés' : ''} {s.autonomieJours != null && `· autonomie ${s.autonomieJours} j`}
+                    {s.region} · {fmtNumber(Math.round(s.stockLitres))} L{s.estime ? ' estimés' : ''}{s.niveauAlerte === 'VIDE' && s.stockLitres > 0 ? ', sous le robinet' : ''} {s.autonomieJours != null && `· autonomie ${s.autonomieJours} j`}
                   </p>
                 </button>
               ))}

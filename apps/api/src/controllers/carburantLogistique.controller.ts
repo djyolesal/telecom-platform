@@ -1,5 +1,5 @@
 import { publicFileUrl, uploadBuffer, cleMinioValide } from '../services/storage.service';
-import { L_STATUT_BC, L_STATUT_BON_LIVRAISON, L_STATUT_LIGNE_LIVRAISON, libelle } from '../utils/libelles';
+import { L_NIVEAU_CUVE, L_STATUT_BC, L_STATUT_BON_LIVRAISON, L_STATUT_LIGNE_LIVRAISON, libelle } from '../utils/libelles';
 import { analyserBonCommandePdf as analyserBcPdf } from '../services/bcPdf.service';
 import { analyserBonLivraisonDocument as analyserBlDoc } from '../services/blPdf.service';
 import { syncStatutBonLivraison, syncLigneLivraison, statutLigneAttendu } from './depotages.controller';
@@ -22,7 +22,7 @@ import { rapprochementBc } from '../services/rapprochement.service';
 import { resoudreVehicule, resoudreChauffeur, depassementCiterne } from '../services/referentielTransport.service';
 import { nomUtilisable, statutJaugeage } from '../utils/referentielTransport';
 import { verrouSiteCarburant } from '../services/verrou.service';
-import { forecastSites, sitesHorsTournees, suggestTournees } from '../services/replenishment.service';
+import { estALivrer, forecastSites, sitesHorsTournees, suggestTournees } from '../services/replenishment.service';
 import { detectAnomalies, generateSynthese } from '../services/intelligence.service';
 import { getNum } from '../services/settings.service';
 import { clearMemo } from '../utils/memo';
@@ -1504,7 +1504,7 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
     const { region, horizon } = req.query as Record<string, string>;
     const horizonJours = horizon ? parseInt(horizon) : getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
     const sitesAll = await forecastSites({ region: region || undefined, all: true });
-    const sites = sitesAll.filter((s) => s.autonomieJours != null && s.autonomieJours <= horizonJours);
+    const sites = sitesAll.filter((s) => estALivrer(s, horizonJours));
     const L_PRIORITE: Record<string, string> = { CRITIQUE: 'Critique', URGENT: 'Urgent', A_PLANIFIER: 'À planifier' };
     const L_TENDANCE: Record<string, string> = { HAUSSE: 'Hausse', STABLE: 'Stable', BAISSE: 'Baisse' };
     const L_DEPENDANCE: Record<number, string> = { 0: '100 % gasoil', 1: 'Hybride GE', 2: 'Solaire', 3: 'Secouru CEET' };
@@ -1519,7 +1519,9 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
           { header: 'Priorité', key: 'priorite', width: 12 },
           { header: 'Dépendance gasoil', key: 'dependance', width: 16 },
           { header: 'Autonomie (j)', key: 'autonomie', width: 13 },
+          { header: 'Niveau de cuve', key: 'niveauCuve', width: 18 },
           { header: 'Stock estimé (L)', key: 'stock', width: 14 },
+          { header: 'dont sous le robinet (L)', key: 'fond', width: 20 },
           { header: 'Dernier stock connu (L)', key: 'stockMesure', width: 18 },
           { header: 'Mesuré le', key: 'mesure', width: 13 },
           { header: 'Conso/j (L)', key: 'conso', width: 12 },
@@ -1537,7 +1539,9 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
           priorite: L_PRIORITE[s.priorite] ?? s.priorite,
           dependance: L_DEPENDANCE[s.rangEnergie] ?? '',
           autonomie: s.autonomieJours,
+          niveauCuve: s.niveauCuve ? L_NIVEAU_CUVE[s.niveauCuve] : '',
           stock: Math.round(s.stockActuel),
+          fond: Math.min(s.fondCuve, Math.round(s.stockActuel)),
           stockMesure: s.stockMesure,
           mesure: fmtJ(s.derniereMesure),
           conso: Math.round(s.consoJour),
@@ -1550,7 +1554,7 @@ export async function exportReapprovisionnement(req: Request, res: Response, nex
           tendance: L_TENDANCE[s.tendance] ?? s.tendance,
         })),
       }],
-      `Horizon ${horizonJours} j${region ? ` · ${region}` : ''} · ${sites.length} site(s) · quantités nettes du gasoil déjà prévu sur des camions planifiés ou en route`
+      `Horizon ${horizonJours} j${region ? ` · ${region}` : ''} · ${sites.length} site(s) · autonomie sur le gasoil au-dessus du robinet, sites sous la réserve compris · quantités nettes du gasoil déjà prévu sur des camions planifiés ou en route`
     );
   } catch (err) { next(err); }
 }
@@ -1561,7 +1565,7 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
     const horizonJours = horizon ? parseInt(horizon) : getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
     // forecast complet (mémoïsé) partagé avec la détection d'anomalies du même écran.
     const sitesAll = await forecastSites({ region: region || undefined, all: true });
-    const sites = sitesAll.filter((s) => s.autonomieJours != null && s.autonomieJours <= horizonJours);
+    const sites = sitesAll.filter((s) => estALivrer(s, horizonJours));
     const tournees = suggestTournees(sites);
     res.json({
       success: true,
@@ -1574,6 +1578,8 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
           securiteJours: getNum('appro.securiteJours', env.APPRO_STOCK_SECURITE_JOURS),
           horizonJours: horizon ? parseInt(horizon) : getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS),
           pasTourneeLitres: getNum('appro.pasTourneeLitres', 1000),
+          hauteurRobinetCm: getNum('carburant.hauteurRobinetCm', 7),
+          hauteurReserveCm: getNum('appro.hauteurReserveCm', 10),
           capaciteCamion: getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES),
         },
         totaux: {
@@ -1582,6 +1588,8 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
           // Critiques sans camion utile : aucun prévu, simple brouillon (ni camion
           // ni date), ou chargement annoncé après la rupture.
           nbCritiquesSansCamion: sites.filter((s) => s.priorite === 'CRITIQUE' && (!s.livraisonPrevue?.date || s.livraisonPrevue.apresRupture)).length,
+          // Proposés par la seule réserve : leur autonomie dépasse l'horizon.
+          nbReserveSeule: sites.filter((s) => !(s.autonomieJours != null && s.autonomieJours <= horizonJours)).length,
           volumeRecommande: sites.reduce((s, x) => s + x.quantiteRecommandee, 0),
           nbTournees: tournees.length,
           totalKm: Math.round(tournees.reduce((s, x) => s + x.distanceKm, 0) * 10) / 10,

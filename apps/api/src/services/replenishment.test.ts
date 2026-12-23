@@ -7,7 +7,7 @@ function site(p: Partial<SiteForecast>): SiteForecast {
     siteId: p.siteId ?? `s${seq}`, code: p.code ?? `S${seq}`, nom: p.nom ?? `Site ${seq}`,
     region: p.region ?? 'Maritime',
     latitude: p.latitude ?? null, longitude: p.longitude ?? null,
-    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0, stockMesure: 0,
+    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0, fondCuve: 0, niveauCuve: null, stockMesure: 0,
     consoJour: 100, consoTheoriqueJour: 100, tendance: 'STABLE', source: 'historique',
     derniereMesure: null, heuresGEJour: null,
     autonomieJours: 5, dateRupture: null, dateLivraisonCible: null, joursAvantLivraison: 5,
@@ -82,7 +82,8 @@ describe('suggestTournees', () => {
 });
 
 // ── Estimation découplée de la consommation (GE secours réaliste) ──
-import { autonomieDe, consoRetenue, estimerConsoJour, heuresJourDeclarees, heuresJourDepuisIndex, tauxHoraireReel, mediane, ReleveConsoLite } from './replenishment.service';
+import { autonomieDe, consoRetenue, estALivrer, estimerConsoJour, heuresJourDeclarees, heuresJourDepuisIndex, niveauCuveDe, tauxHoraireReel, ReleveConsoLite } from './replenishment.service';
+import { mediane } from '../utils/mediane';
 
 const J = 86_400_000;
 const T0 = new Date('2026-06-01T08:00:00Z').getTime();
@@ -304,6 +305,25 @@ describe('bilan de cuve, source première', () => {
     expect(autonomieDe(800, 0)).toBeNull();
     expect(autonomieDe(30, 0)).toBe(0);
     expect(autonomieDe(800, 40)).toBe(20);
+  });
+
+  it('l\'autonomie ne compte que le gasoil au-dessus du robinet', () => {
+    expect(autonomieDe(169, 10, 69)).toBe(10);
+    expect(autonomieDe(60, 10, 69)).toBe(0);  // 60 L dans la cuve, aucun pour le groupe
+    expect(autonomieDe(200, 0, 280)).toBe(0); // groupe à l'arrêt, cuve sous le robinet
+    expect(autonomieDe(300, 0, 280)).toBeNull();
+  });
+
+  it('à livrer : rupture dans l\'horizon, ou cuve sous la réserve même avec une longue autonomie', () => {
+    expect(niveauCuveDe(280, 280, 400)).toBe('SOUS_ROBINET');
+    expect(niveauCuveDe(390, 280, 400)).toBe('SOUS_RESERVE');
+    expect(niveauCuveDe(410, 280, 400)).toBeNull();
+    expect(niveauCuveDe(300, 280, 0)).toBeNull(); // réserve désactivée
+    expect(estALivrer({ autonomieJours: 60, niveauCuve: 'SOUS_RESERVE' }, 14)).toBe(true);
+    expect(estALivrer({ autonomieJours: null, niveauCuve: 'SOUS_RESERVE' }, 14)).toBe(true);
+    expect(estALivrer({ autonomieJours: 14, niveauCuve: null }, 14)).toBe(true);
+    expect(estALivrer({ autonomieJours: 15, niveauCuve: null }, 14)).toBe(false);
+    expect(estALivrer({ autonomieJours: null, niveauCuve: null }, 14)).toBe(false);
   });
 });
 

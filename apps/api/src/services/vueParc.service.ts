@@ -4,7 +4,7 @@ import { stockEtDates } from './stockCourant.service';
 import { calculerDuParSite } from './conformiteTaches.service';
 import { getNum } from './settings.service';
 import { libellePowerConfig, libelleStatutGE } from '../utils/energy';
-import { L_TYPE_MAINTENANCE } from '../utils/libelles';
+import { L_NIVEAU_CUVE, L_TYPE_MAINTENANCE } from '../utils/libelles';
 import { colonnesSelonRole } from '../utils/exporter';
 import { Intervalle, minutesUnion, pousser } from '../utils/intervals';
 
@@ -59,6 +59,8 @@ export const COLONNES_PARC: ColonneParc[] = [
   { key: 'telephone', header: 'Téléphone du site', rubrique: SITE, type: 'texte', width: 18 },
 
   { key: 'stockEstime', header: 'Stock estimé (L)', rubrique: CARBURANT, type: 'nombre', width: 14, aide: 'Dernier stock connu moins la consommation écoulée depuis' },
+  { key: 'stockUtile', header: 'Gasoil utilisable (L)', rubrique: CARBURANT, type: 'nombre', width: 17, aide: 'Stock estimé moins le gasoil sous le robinet de sortie, que le groupe ne peut pas utiliser' },
+  { key: 'niveauCuve', header: 'Niveau de cuve', rubrique: CARBURANT, type: 'texte', width: 16, aide: 'Sous le robinet : cuve vide pour le groupe. Sous la réserve : à livrer même si l\'autonomie est longue' },
   { key: 'stockConnu', header: 'Dernier stock connu (L)', rubrique: CARBURANT, type: 'nombre', width: 18, aide: 'Dernière mesure, plus les livraisons et mouvements depuis' },
   { key: 'dateMesure', header: 'Mesuré le', rubrique: CARBURANT, type: 'date', width: 13 },
   { key: 'capaciteCuve', header: 'Capacité cuve (L)', rubrique: CARBURANT, type: 'nombre', width: 15 },
@@ -67,7 +69,7 @@ export const COLONNES_PARC: ColonneParc[] = [
   { key: 'volumeDepotage', header: 'Volume dépoté (L)', rubrique: CARBURANT, type: 'nombre', width: 15, aide: 'Volume du dernier dépotage' },
   { key: 'consoJour', header: 'Conso/jour (L)', rubrique: CARBURANT, type: 'nombre', width: 13 },
   { key: 'sourceConso', header: 'Origine de la conso', rubrique: CARBURANT, type: 'texte', width: 17, aide: 'Bilan de cuve (jauges et livraisons), mesurée au compteur, déduite des relevés, régionale ou théorique' },
-  { key: 'autonomie', header: 'Autonomie (j)', rubrique: CARBURANT, type: 'nombre', width: 13 },
+  { key: 'autonomie', header: 'Autonomie (j)', rubrique: CARBURANT, type: 'nombre', width: 13, aide: 'Sur le gasoil utilisable, au-dessus du robinet' },
   { key: 'dateRupture', header: 'Rupture probable', rubrique: CARBURANT, type: 'date', width: 15 },
   { key: 'quantiteALivrer', header: 'Quantité à livrer (L)', rubrique: CARBURANT, type: 'nombre', width: 17, interne: true },
   { key: 'priorite', header: 'Priorité de livraison', rubrique: CARBURANT, type: 'texte', width: 17, interne: true },
@@ -250,7 +252,7 @@ export function alertesDe(
 ): Record<string, Niveau> {
   const a: Record<string, Niveau> = {};
   const niveau = priorite === 'CRITIQUE' ? 'rouge' : priorite === 'URGENT' ? 'orange' : null;
-  if (niveau) for (const k of ['stockEstime', 'remplissage', 'autonomie', 'dateRupture', 'priorite']) a[k] = niveau;
+  if (niveau) for (const k of ['stockEstime', 'stockUtile', 'remplissage', 'autonomie', 'dateRupture', 'priorite']) a[k] = niveau;
   if (v.dateMesure && (maintenant.getTime() - new Date(String(v.dateMesure)).getTime()) / JOUR > s.fraicheurJours) a.dateMesure = 'orange';
   const h = v.heuresAvantVidange;
   if (typeof h === 'number') {
@@ -463,6 +465,8 @@ export async function construireVueParc(opts: {
       gardien: s.hasGardien, accesPickup: s.accesPickup, telephone: s.telephoneSite,
 
       stockEstime: f?.stockActuel ?? null,
+      stockUtile: f ? Math.max(0, f.stockActuel - f.fondCuve) : null,
+      niveauCuve: f?.niveauCuve ? L_NIVEAU_CUVE[f.niveauCuve] : null,
       stockConnu: connu != null ? Math.round(connu) : null,
       dateMesure: iso(stocks.mesures.get(s.id)) ?? f?.derniereMesure ?? null,
       capaciteCuve: capacite,

@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../config/env';
 import { logger } from '../utils/logger';
-import { forecastSites, suggestTournees, SiteForecast } from './replenishment.service';
+import { estALivrer, forecastSites, suggestTournees, SiteForecast } from './replenishment.service';
 import { computeManquants } from './manquants.service';
 import { getNum } from './settings.service';
 
@@ -72,7 +72,7 @@ function buildBriefing(sites: SiteForecast[], tournees: ReturnType<typeof sugges
     // NOM du site, jamais le code : la synthèse est lue par le manager (règle
     // transverse de la plateforme) — et elle sert aussi de contexte à Claude,
     // qui doit citer les sites comme l'exploitant les appelle.
-    topSites: sites.slice(0, 8).map((s) => ({ nom: s.nom, region: s.region, autonomieJours: s.autonomieJours, quantite: s.quantiteRecommandee, priorite: s.priorite, tendance: s.tendance })),
+    topSites: sites.slice(0, 8).map((s) => ({ nom: s.nom, region: s.region, autonomieJours: s.autonomieJours, niveauCuve: s.niveauCuve, quantite: s.quantiteRecommandee, priorite: s.priorite, tendance: s.tendance })),
     anomalies: anomalies.slice(0, 8).map((a) => ({ nom: a.nom, type: a.type, ecartPct: a.ecartPct, severite: a.severite, manquantAssocie: a.manquantAssocie })),
     manquants: manquantsTotaux,
   };
@@ -107,7 +107,7 @@ export async function generateSynthese(opts: { region?: string } = {}): Promise<
     forecastSites({ region: opts.region, all: true }),
     computeManquants({ region: opts.region }),
   ]);
-  const due = sitesAll.filter((s) => s.autonomieJours != null && s.autonomieJours <= horizon);
+  const due = sitesAll.filter((s) => estALivrer(s, horizon));
   const anomalies = await detectAnomalies({ region: opts.region, sitesAll, manquants });
   const tournees = suggestTournees(due);
   const briefing = buildBriefing(due, tournees, anomalies, manquants.totaux);

@@ -95,23 +95,29 @@ export function stockDepuisMesure(
  * descendre sous zéro : une cuve vide ne consomme plus, la livraison suivante
  * repart de 0 et non d'un niveau négatif.
  *
- * `videDepuis` : date à laquelle la cuve a dû se vider, null s'il reste du stock.
+ * `fond` : litres sous le robinet de sortie. Le groupe n'y a pas accès : la
+ * consommation s'arrête à ce niveau, et la cuve est tenue pour vide. Ce gasoil
+ * reste dans la cuve - le compter à zéro ferait livrer plus qu'elle ne contient.
+ *
+ * `videDepuis` : date à laquelle la cuve a dû atteindre le robinet, null s'il
+ * reste du gasoil utilisable.
  */
 export function estimerStockAu(
   depart: PointStock,
   evenements: PointStock[],
   consoJour: number,
   maintenant: Date,
+  fond = 0,
 ): { litres: number; videDepuis: Date | null } {
   let litres = Math.max(0, depart.litres);
   let date = depart.date.getTime();
-  let videDepuis: Date | null = litres > 0 ? null : depart.date;
+  let videDepuis: Date | null = litres > fond ? null : depart.date;
   const avancer = (jusqua: number) => {
     const jours = Math.max(0, jusqua - date) / 86_400_000;
-    if (litres > 0 && consoJour > 0) {
-      const tenue = litres / consoJour;
+    if (litres > fond && consoJour > 0) {
+      const tenue = (litres - fond) / consoJour;
       if (tenue <= jours) videDepuis = new Date(date + tenue * 86_400_000);
-      litres = Math.max(0, litres - consoJour * jours);
+      litres = Math.max(fond, litres - consoJour * jours);
     }
     date = Math.max(date, jusqua);
   };
@@ -121,11 +127,11 @@ export function estimerStockAu(
   for (const e of suite) {
     avancer(e.date.getTime());
     litres = Math.max(0, litres + e.litres);
-    if (litres > 0) videDepuis = null;
+    if (litres > fond) videDepuis = null;
     else if (!videDepuis) videDepuis = e.date;
   }
   avancer(maintenant.getTime());
-  return { litres, videDepuis: litres > 0 ? null : videDepuis };
+  return { litres, videDepuis: litres > fond ? null : videDepuis };
 }
 
 /** Dépotage tel que lu en base, converti pour stockDepuisMesure. */

@@ -24,6 +24,7 @@ export interface SiteFeature {
     derniereMesure?: string | null;
     stockEstime?: number | null;
     autonomieJours?: number | null;
+    fondCuve?: number | null;
     dateRupture?: string | null;
     tendance?: string | null;
     heuresGEJour?: number | null;
@@ -306,7 +307,7 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
                       </p>
                       {hasEstime && (
                         <p>
-                          Estimé aujourd’hui : <b>{Math.round(f.properties.stockEstime!)} L</b> · {badge}
+                          Estimé aujourd’hui : <b>{Math.round(f.properties.stockEstime!)} L</b>{f.properties.fondCuve != null && f.properties.stockEstime! > 0 && f.properties.stockEstime! <= f.properties.fondCuve ? ' (sous le robinet)' : ''} · {badge}
                           {f.properties.tendance && <span className="text-gray-500"> {TENDANCE_ICON[f.properties.tendance] ?? ''}</span>}
                           {f.properties.autonomieJours != null && <span> · autonomie {f.properties.autonomieJours} j</span>}
                         </p>

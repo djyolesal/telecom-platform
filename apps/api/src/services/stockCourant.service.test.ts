@@ -87,4 +87,13 @@ describe('estimerStockAu', () => {
     const r = estimerStockAu(releve(5, 1000), [{ date: j(2), litres: 999 }, { date: j(20), litres: 999 }], 100, j(7));
     expect(r.litres).toBe(800);
   });
+
+  it('la conso s\'arrête au robinet : le fond reste dans la cuve, et s\'ajoute à la livraison suivante', () => {
+    // 380 L dont 280 sous le robinet, 50 L/j : vide pour le groupe au bout de 2 jours.
+    expect(estimerStockAu(releve(1, 380), [], 50, j(11), 280)).toEqual({ litres: 280, videDepuis: j(3) });
+    expect(estimerStockAu(releve(1, 380), [{ date: j(10), litres: 1000 }], 50, j(12), 280)).toEqual({ litres: 1180, videDepuis: null });
+    // Mesurée sous le robinet : elle n'y remonte pas toute seule. Une purge, elle, peut vider le fond.
+    expect(estimerStockAu(releve(1, 100), [], 50, j(11), 280)).toEqual({ litres: 100, videDepuis: j(1) });
+    expect(estimerStockAu(releve(1, 380), [{ date: j(5), litres: -250 }], 50, j(11), 280).litres).toBe(30);
+  });
 });

@@ -36,6 +36,8 @@ interface SiteStock {
   litresMois: number;
   coutMoisFCFA: number | null;
   autonomieJours: number | null;
+  /** Litres sous le robinet de sortie, inutilisables ; null si le stock n'est pas estimé. */
+  fondCuve: number | null;
   niveauAlerte: string;
   /** Saisies encore à vérifier sur ce site (contrôle de vraisemblance). */
   saisiesSignalees: { nb: number; codes: string[] } | null;
@@ -88,8 +90,9 @@ function StockCarburantPageInner() {
       key: 'stockLitres', header: 'Stock estimé (L)', align: 'right',
       render: (s) => s.mesure
         ? (
-          <span title={s.estime ? 'Dernier stock connu, moins la consommation écoulée depuis' : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
+          <span title={s.estime ? `Dernier stock connu, moins la consommation écoulée depuis. Gasoil sous le robinet, inutilisable : ${fmtNumber(s.fondCuve)} L` : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
             {fmtNumber(Math.round(s.stockLitres))}
+            {s.fondCuve != null && s.stockLitres > 0 && s.stockLitres <= s.fondCuve && <span className="block whitespace-nowrap text-xs text-red-600">sous le robinet</span>}
             {!s.estime && <span className="block whitespace-nowrap text-xs text-gray-500">non estimé</span>}
           </span>
         )
@@ -168,7 +171,7 @@ function StockCarburantPageInner() {
       )}
 
       <p className="mb-3 text-xs text-gray-500">
-        L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Même calcul que « Réapprovisionnement ».
+        L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Le gasoil sous le robinet de sortie n&apos;est pas compté dans l&apos;autonomie : une cuve descendue à ce niveau est classée vide. Même calcul que « Réapprovisionnement ».
       </p>
 
       <div className="flex flex-wrap items-start justify-between gap-x-4">

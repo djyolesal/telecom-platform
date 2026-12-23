@@ -1,4 +1,4 @@
-import { autonomieUtile, litresSousHauteur } from './fondCuve.service';
+import { litresSousHauteur } from './fondCuve.service';
 
 describe('fond de cuve', () => {
   const bareme = (...p: [number, number][]) => ({ baremage: p.map(([hauteurCm, litres]) => ({ hauteurCm, litres })) });
@@ -20,12 +20,5 @@ describe('fond de cuve', () => {
 
   it('aucune cuve calculable : rien n\'est inventé', () => {
     expect(litresSousHauteur([{ id: 'a', capacite: 2000, config: {} }], 7).size).toBe(0);
-  });
-
-  it('l\'autonomie ne compte que ce qui dépasse le robinet', () => {
-    expect(autonomieUtile(169, 69, 10)).toBe(10);
-    expect(autonomieUtile(60, 69, 10)).toBe(0);  // il reste 60 L, mais le groupe n'y a pas accès
-    expect(autonomieUtile(60, 69, 0)).toBe(0);
-    expect(autonomieUtile(500, 69, 0)).toBeNull();
   });
 });

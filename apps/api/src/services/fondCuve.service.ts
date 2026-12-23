@@ -1,17 +1,15 @@
 import { prisma } from '../config/database';
 import { ConfigCuve, litresPourHauteur } from '../utils/cuve';
+import { mediane } from '../utils/mediane';
 import { cuveEffective, SELECT_CUVE_SITE } from './cuve.service';
-import { mediane } from './replenishment.service';
 
 /**
- * FOND DE CUVE : le robinet de sortie est à environ 7 cm du fond (exploitant,
- * 23/12/2026). En dessous, le gasoil ne coule presque plus et vient avec des
+ * FOND DE CUVE : le robinet de sortie est à 5 à 7 cm du fond, sans standard par
+ * modèle (exploitant, 23/12/2026 ; paramètre `carburant.hauteurRobinetCm`). En dessous, le gasoil ne coule presque plus et vient avec des
  * dépôts : il est dans la cuve, mais pas pour le groupe. Le même nombre de
  * centimètres ne fait pas les mêmes litres d'une cuve à l'autre : on part donc
  * toujours d'une HAUTEUR, convertie avec le barème de chaque cuve.
  */
-export const HAUTEUR_ROBINET_CM = 7;
-
 export interface CuveSite { id: string; capacite: number | null; config: ConfigCuve }
 export interface NiveauCuve { litres: number; estime: boolean }
 
@@ -37,13 +35,6 @@ export function litresSousHauteur(cuves: CuveSite[], hauteurCm: number): Map<str
     out.set(c.id, { litres: Math.round(part * c.capacite * 10) / 10, estime: true });
   }
   return out;
-}
-
-/** Autonomie sur le gasoil UTILISABLE : ce qui dépasse le robinet. Null si le groupe est à l'arrêt. */
-export function autonomieUtile(stock: number, fond: number, consoJour: number): number | null {
-  const utile = Math.max(0, stock - fond);
-  if (utile <= 0) return 0;
-  return consoJour > 0 ? utile / consoJour : null;
 }
 
 export async function chargerCuves(): Promise<CuveSite[]> {

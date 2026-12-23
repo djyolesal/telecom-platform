@@ -69,7 +69,9 @@ export function litresParHeureGE(kva: number, statut: string, params = GE_PARAMS
 export function calculerStockSite(
   site: SiteGE,
   dernierReleve: ReleveGE | null,
-  params = GE_PARAMS
+  params = GE_PARAMS,
+  /** Litres sous le robinet de sortie : à ce niveau, la cuve est vide pour le groupe. */
+  fondCuve = 0,
 ): StockSite {
   const kva = toNum(site.puissanceGEkva);
   const mesure = dernierReleve != null;
@@ -111,7 +113,7 @@ export function calculerStockSite(
   let niveauAlerte: StockSite['niveauAlerte'] = 'OK';
   // JAMAIS RELEVÉ ≠ VIDE : sans mesure, on ne déclare pas une cuve vide.
   if (!mesure) niveauAlerte = 'NA';
-  else if (stockLitres === 0) niveauAlerte = 'VIDE';
+  else if (stockLitres <= fondCuve) niveauAlerte = 'VIDE';
   else if (stockLitres <= params.seuilCritiqueLitres) niveauAlerte = 'CRITIQUE';
   else if (stockLitres <= params.seuilFaibleLitres) niveauAlerte = 'FAIBLE';
 

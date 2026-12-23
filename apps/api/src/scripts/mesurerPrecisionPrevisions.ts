@@ -1,7 +1,7 @@
 import { prisma } from '../config/database';
 import { loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
-import { mediane } from '../services/replenishment.service';
+import { mediane } from '../utils/mediane';
 import { chargerEssais, EssaiSite } from '../services/precisionPrevisionsDonnees.service';
 import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, faussesAlertes, METHODES_PREV, MethodePrev, resumerPrevisions } from '../services/precisionPrevisions.service';
 

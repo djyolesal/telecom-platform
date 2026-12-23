@@ -149,6 +149,9 @@ export function settingsCatalog(): SettingMeta[] {
     // Carburant — stock
     { key: 'ge.seuilCritiqueLitres', label: 'Stock critique', groupe: 'Carburant - stock', unite: 'L', defaut: GE_PARAMS.seuilCritiqueLitres },
     { key: 'ge.seuilFaibleLitres', label: 'Stock faible', groupe: 'Carburant - stock', unite: 'L', defaut: GE_PARAMS.seuilFaibleLitres },
+    // Le fond de cuve ne nourrit pas le groupe : hauteur moyenne constatée entre
+    // 5 et 7 cm, sans standard par modèle - on retient le haut, côté prudent.
+    { key: 'carburant.hauteurRobinetCm', label: 'Hauteur du robinet de sortie des cuves : le gasoil en dessous n\'est pas compté dans l\'autonomie', groupe: 'Carburant - stock', unite: 'cm', defaut: 7 },
     { key: 'ge.prixLitreFCFA', label: 'Prix du litre gasoil', groupe: 'Carburant - stock', unite: 'FCFA', defaut: GE_PARAMS.prixLitreFCFA },
     { key: 'carburant.seuilEcartLivraisonPct', label: 'Tolérance écart livraison', groupe: 'Carburant - stock', unite: '%', defaut: 5 },
     { key: 'carburant.seuilLivraisonMinPct', label: 'Livraison minimale (→ LIVRE)', groupe: 'Carburant - stock', unite: '%', defaut: 5 },
@@ -165,6 +168,7 @@ export function settingsCatalog(): SettingMeta[] {
     { key: 'appro.securiteJours', label: 'Stock de sécurité', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_STOCK_SECURITE_JOURS },
     { key: 'appro.margeUrgentJours', label: 'Durée de la priorité « Urgent » après le seuil critique', groupe: 'Carburant - réappro', unite: 'j', defaut: 5 },
     { key: 'appro.horizonJours', label: 'Horizon de planification', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_HORIZON_JOURS },
+    { key: 'appro.hauteurReserveCm', label: 'Réserve minimale : un site dont la cuve passe sous cette hauteur est à livrer, quelle que soit son autonomie (0 = désactivée)', groupe: 'Carburant - réappro', unite: 'cm', defaut: 10 },
     { key: 'appro.pasTourneeLitres', label: 'Pas des quantités par site dans les tournées suggérées (arrondi inférieur)', groupe: 'Carburant - réappro', unite: 'L', defaut: 1000 },
     { key: 'appro.camionCapaciteLitres', label: 'Capacité camion', groupe: 'Carburant - réappro', unite: 'L', defaut: env.CAMION_CAPACITE_LITRES },
     // SLA prestataires (engagements contractuels + pénalités)

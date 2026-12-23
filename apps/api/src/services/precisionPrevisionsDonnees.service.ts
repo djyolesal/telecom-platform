@@ -1,6 +1,7 @@
 import { prisma } from '../config/database';
+import { mediane } from '../utils/mediane';
 import { geParams } from './settings.service';
-import { heuresJourMesurees, idsGroupes, mediane, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from './replenishment.service';
+import { heuresJourMesurees, idsGroupes, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from './replenishment.service';
 import { mouvementsSignesParSite } from './mouvementsCarburant.service';
 import { visitesCuve } from './bilanCuve.service';
 import { PointStock } from './stockCourant.service';

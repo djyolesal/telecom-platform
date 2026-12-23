@@ -31,8 +31,14 @@ const SOURCES_CONSO: Record<string, { label: string; classe: string; aide: strin
   theorique:  { label: 'Théorique',  classe: 'bg-gray-200 text-gray-600',   aide: 'Formule kVA × facteur de charge - aucune mesure terrain disponible' },
 };
 
-interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number; livraisonPrevue?: LivraisonPrevue | null }
+interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; fondCuve: number; niveauCuve: 'SOUS_ROBINET' | 'SOUS_RESERVE' | null; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number; livraisonPrevue?: LivraisonPrevue | null }
 interface LivraisonPrevue { litres: number; date: string | null; bons: string[]; brouillon: boolean; apresRupture: boolean }
+
+// Position du stock dans la cuve : ce qui est sous le robinet ne sert pas au groupe.
+const NIVEAUX_CUVE: Record<string, { label: string; classe: string; aide: string }> = {
+  SOUS_ROBINET: { label: 'Sous le robinet', classe: 'bg-red-100 text-red-700', aide: 'Le gasoil est descendu au robinet de sortie ou en dessous : la cuve est vide pour le groupe.' },
+  SOUS_RESERVE: { label: 'Sous la réserve', classe: 'bg-amber-100 text-amber-700', aide: 'Juste au-dessus du robinet : à livrer même si l\'autonomie est longue, une coupure CEET suffirait à vider la cuve.' },
+};
 
 // Dépendance au gasoil (ordre exploitant) : plus le rang est bas, plus la
 // panne sèche est grave — départage l'ordre à urgence temporelle égale.
@@ -45,7 +51,7 @@ const DEPENDANCE: Record<number, { label: string; classe: string; aide: string }
 interface Anomalie { siteId: string; code: string; nom: string; region: string; consoReelleJour: number; consoTheoriqueJour: number; ecartPct: number; type: string; tendance: string; manquantAssocie: boolean; severite: string }
 interface Tournee { region: string; sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number }>; total: number; capacite: number; distanceKm: number; tauxRemplissage: number }
 interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' | 'DEJA_PREVU'; prevu?: number; date?: string | null }
-interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
+interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; hauteurRobinetCm: number; hauteurReserveCm: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbReserveSeule: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
 interface BCOption { id: string; numero: string }
 
 export default function ReapprovisionnementPage() {
@@ -94,8 +100,9 @@ export default function ReapprovisionnementPage() {
     // Stock ESTIMÉ aujourd'hui ; dessous, le dernier niveau connu et sa date,
     // pour juger de ce que vaut l'estimation (une mesure ancienne pèse moins).
     { key: 'stockActuel', header: 'Stock estimé (L)', align: 'right', render: (s) => (
-      <span title="Dernier stock connu, moins la consommation écoulée depuis">
+      <span title={`Dernier stock connu, moins la consommation écoulée depuis. Gasoil sous le robinet, inutilisable : ${fmtNumber(s.fondCuve)} L`}>
         {fmtNumber(s.stockActuel)}
+        {s.niveauCuve && <span className="block"><Badge className={NIVEAUX_CUVE[s.niveauCuve].classe}><span title={NIVEAUX_CUVE[s.niveauCuve].aide}>{NIVEAUX_CUVE[s.niveauCuve].label}</span></Badge></span>}
         <span className="block whitespace-nowrap text-xs text-gray-500">
           {s.derniereMesure ? `${fmtNumber(s.stockMesure)} L le ${fmtDate(s.derniereMesure)}` : `${fmtNumber(s.stockMesure)} L livrés, jamais mesuré`}
         </span>
@@ -170,7 +177,8 @@ export default function ReapprovisionnementPage() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
-        <StatCard title="Sites à livrer" value={String(t?.nbSites ?? 0)} icon={MapPin} color="bg-[rgb(var(--brand))]" />
+        <StatCard title="Sites à livrer" value={String(t?.nbSites ?? 0)} icon={MapPin} color="bg-[rgb(var(--brand))]"
+          subtitle={t?.nbReserveSeule ? `dont ${t.nbReserveSeule} pour la seule réserve` : undefined} />
         <StatCard title="Critiques" value={String(t?.nbCritiques ?? 0)} icon={AlertTriangle} color="bg-[#C0392B]"
           subtitle={t?.nbCritiquesSansCamion != null && t.nbCritiquesSansCamion !== t.nbCritiques ? `dont ${t.nbCritiquesSansCamion} sans camion à temps` : undefined} />
         <StatCard title="Volume recommandé" value={`${fmtNumber(t?.volumeRecommande ?? 0)} L`} icon={Droplet} color="bg-[rgb(var(--brand-light))]" />
@@ -190,8 +198,8 @@ export default function ReapprovisionnementPage() {
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
-            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : bilan de cuve (gasoil sorti entre les dernières visites) ou, si les jauges manquent, mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail. La quantité recommandée déduit le gasoil déjà prévu sur des camions planifiés ou en route, brouillons compris ; un bon planifié depuis plus de 15 jours sans livraison n&apos;est plus déduit.</p></>
-        : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi." />)}
+            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. L&apos;autonomie et la rupture ne comptent que le gasoil au-dessus du robinet de sortie ({fmtNumber(data.params.hauteurRobinetCm)} cm du fond), converti avec le barème de chaque cuve ou, à défaut, estimé d&apos;après sa capacité.{data.params.hauteurReserveCm > 0 ? ` Un site sous la réserve (${fmtNumber(data.params.hauteurReserveCm)} cm) est à livrer quelle que soit son autonomie.` : ''} Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : bilan de cuve (gasoil sorti entre les dernières visites) ou, si les jauges manquent, mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail. La quantité recommandée déduit le gasoil déjà prévu sur des camions planifiés ou en route, brouillons compris ; un bon planifié depuis plus de 15 jours sans livraison n&apos;est plus déduit.</p></>
+        : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi et une cuve au-dessus de la réserve." />)}
 
       {tab === 'tournees' && (
         <div>

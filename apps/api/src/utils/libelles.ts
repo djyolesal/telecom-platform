@@ -75,6 +75,11 @@ export const L_NIVEAU_STOCK: Record<string, string> = {
   NA: 'Non évalué',
 };
 
+export const L_NIVEAU_CUVE: Record<'SOUS_ROBINET' | 'SOUS_RESERVE', string> = {
+  SOUS_ROBINET: 'Sous le robinet',
+  SOUS_RESERVE: 'Sous la réserve',
+};
+
 /** Libellé d'un code, avec le code lui-même en repli lisible. */
 export const libelle = (table: Record<string, string>, code?: string | null): string =>
   (code && table[code]) || code || '-';

@@ -3,7 +3,7 @@ import { env } from '../config/env';
 import { getNum, loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
 import { auPas, autonomieDe, forecastSites, SiteForecast } from '../services/replenishment.service';
-import { autonomieUtile, chargerCuves, HAUTEUR_ROBINET_CM, litresSousHauteur } from '../services/fondCuve.service';
+import { chargerCuves, litresSousHauteur } from '../services/fondCuve.service';
 import { rejouerRegle } from '../services/precisionPrevisions.service';
 import { SEUIL_VIDE_L } from '../services/bilanCuve.service';
 import { chargerEssais, EssaiSite } from '../services/precisionPrevisionsDonnees.service';
@@ -43,13 +43,14 @@ async function main() {
   const horizon = getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const pas = getNum('appro.pasTourneeLitres', 1000);
   const camion = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES);
-  const robinet = process.argv[2] ? Number(process.argv[2].replace(',', '.')) : HAUTEUR_ROBINET_CM;
+  const robinet = process.argv[2] ? Number(process.argv[2].replace(',', '.')) : getNum('carburant.hauteurRobinetCm', 7);
   if (!(robinet >= 0 && robinet <= 50)) throw new Error('Hauteur du robinet attendue en cm, entre 0 et 50.');
   const hauteurs = [3, 5, 8, 13].map((plus) => robinet + plus);
 
   const maintenant = new Date();
   const depuis = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() - MOIS_REJOUES + 1, 1));
-  const [sites, essais, cuves] = await Promise.all([forecastSites({ all: true }), chargerEssais(depuis, maintenant), chargerCuves()]);
+  // Prévisions SANS fond ni réserve : le point de comparaison.
+  const [sites, essais, cuves] = await Promise.all([forecastSites({ all: true, robinetCm: 0, reserveCm: 0 }), chargerEssais(depuis, maintenant), chargerCuves()]);
 
   // Cuve ni calculable ni de capacité connue : le seuil de cuve vide de la plateforme.
   const niveaux = new Map([robinet, ...hauteurs].map((h) => [h, litresSousHauteur(cuves, h)]));
@@ -69,7 +70,7 @@ async function main() {
   }
   console.error(`  sites sous le robinet aujourd'hui, d'après l'estimation : ${sites.filter((s) => s.stockActuel <= fond(s.siteId)).length}`);
 
-  const utile = (s: SiteForecast) => autonomieUtile(s.stockActuel, fond(s.siteId), s.consoJour);
+  const utile = (s: SiteForecast) => autonomieDe(s.stockActuel, s.consoJour, fond(s.siteId));
   const court = (a: number | null) => a != null && a <= horizon;
   const dus = sites.filter((s) => court(s.autonomieJours));
   const dusUtile = sites.filter((s) => !court(s.autonomieJours) && court(utile(s)));
@@ -83,7 +84,7 @@ async function main() {
     console.error(`  ${nom.padEnd(32)} | ${String(a.length).padStart(13)} | ${String(a.filter((x) => x.livraisonPrevue).length).padStart(18)} | ${String(v.length).padStart(10)} | ${L(volume).padStart(9)} | ${String(Math.ceil(volume / camion)).padStart(7)}`);
   };
 
-  console.error(`\nAUJOURD'HUI : ${dus.length} sites déjà proposés (autonomie de ${horizon} jours ou moins). Ce que chaque règle ajouterait :`);
+  console.error(`\nAUJOURD'HUI : ${dus.length} sites à livrer si l'on compte tout le stock (autonomie de ${horizon} jours ou moins). Ce que chaque règle ajoute :`);
   console.error(`  ${'règle'.padEnd(32)} | sites ajoutés | déjà sur un camion | livrables |    volume | camions (au moins)`);
   ligne('A. autonomie sur gasoil utile', dusUtile);
   for (const h of hauteurs) ligne(`A + réserve sous ${h} cm`, [...dusUtile, ...sousHauteur(h)]);
@@ -93,10 +94,10 @@ async function main() {
 
   const fondE = (e: EssaiSite) => fond(e.site.id);
   const actuelle = (stock: number, conso: number) => court(autonomieDe(stock, conso));
-  const surUtile = (stock: number, conso: number, e: EssaiSite) => actuelle(stock, conso) || court(autonomieUtile(stock, fondE(e), conso));
+  const surUtile = (stock: number, conso: number, e: EssaiSite) => actuelle(stock, conso) || court(autonomieDe(stock, conso, fondE(e)));
   const base = rejouerRegle(essais, fondE, actuelle);
   console.error(`\nSUR LE PASSÉ, depuis le ${depuis.toISOString().slice(0, 10).split('-').reverse().join('/')} : ${base.sur} intervalles sans livraison entre deux visites, ${base.vides} finis au robinet ou en dessous.`);
-  console.error(`  règle actuelle : ${base.signalements} signalements, ${base.signalementsVides} cuves vides vues sur ${base.vides}. Ce que chaque règle ajoute :`);
+  console.error(`  autonomie sur tout le stock : ${base.signalements} signalements, ${base.signalementsVides} cuves vides vues sur ${base.vides}. Ce que chaque règle ajoute :`);
   console.error(`  ${'règle'.padEnd(32)} | signalements en plus | dont cuve trouvée vide | cuves vides vues au total`);
   const effet = (nom: string, proposer: Parameters<typeof rejouerRegle<EssaiSite>>[2]) => {
     const r = rejouerRegle(essais, fondE, proposer);
