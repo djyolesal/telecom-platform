@@ -1,7 +1,7 @@
 import { prisma } from '../config/database';
 import { geParams, loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
-import { heuresJourDeclarees, heuresJourDepuisIndex, mediane, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from '../services/replenishment.service';
+import { heuresJourMesurees, idsGroupes, mediane, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from '../services/replenishment.service';
 import { mouvementsSignesParSite } from '../services/mouvementsCarburant.service';
 import { PointStock } from '../services/stockCourant.service';
 import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, essaisPrevisionSite, faussesAlertes, METHODES_PREV, MethodePrev, resumerPrevisions } from '../services/precisionPrevisions.service';
@@ -62,7 +62,7 @@ async function main() {
     where: { isActive: true },
     select: {
       id: true, nom: true, region: true, cuveVolumeLitres: true, powerConfig: true, statutGE: true, puissanceGEkva: true,
-      groupes: { where: { isActive: true }, select: { puissanceKva: true, statut: true } },
+      groupes: { where: { isActive: true }, select: { id: true, puissanceKva: true, statut: true } },
     },
     orderBy: { nom: 'asc' },
   });
@@ -108,7 +108,7 @@ async function main() {
       for (const s of secourus) {
         if (s.region !== region) continue;
         const lite = parSite.get(s.id)!.lite.filter((r) => r.date.getTime() >= debut && r.date <= dt);
-        const h = heuresJourDepuisIndex(lite) ?? heuresJourDeclarees(lite);
+        const h = heuresJourMesurees(lite, idsGroupes(s));
         if (h != null) hs.push(h);
       }
       cache.set(cle, mediane(hs));
@@ -140,7 +140,7 @@ async function main() {
       .sort((a, b) => a.date.getTime() - b.date.getTime());
     const rang = rangEnergie(s.powerConfig, s.statutGE);
     const essais = essaisPrevisionSite({
-      visites, releves: e.lite, evenements: evenements.get(s.id) ?? [], theorique: theo,
+      visites, releves: e.lite, evenements: evenements.get(s.id) ?? [], theorique: theo, groupesActifs: idsGroupes(s),
       heuresRegionAu: (dt) => (secouruCEET(s) ? heuresRegionAu(s.region, dt) : null),
     }, depuis, jusqua);
     for (const x of essais) {

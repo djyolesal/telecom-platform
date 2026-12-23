@@ -82,7 +82,7 @@ describe('suggestTournees', () => {
 });
 
 // ── Estimation découplée de la consommation (GE secours réaliste) ──
-import { estimerConsoJour, heuresJourDepuisIndex, tauxHoraireReel, mediane, ReleveConsoLite } from './replenishment.service';
+import { estimerConsoJour, heuresJourDeclarees, heuresJourDepuisIndex, tauxHoraireReel, mediane, ReleveConsoLite } from './replenishment.service';
 
 const J = 86_400_000;
 const T0 = new Date('2026-06-01T08:00:00Z').getTime();
@@ -105,6 +105,57 @@ describe('heuresJourDepuisIndex', () => {
       rel(11, { groupeId: 'g2', index: 100 }), // compteur remplacé (recul) → ignoré
     ]);
     expect(h).toBeCloseTo(5, 1);
+  });
+
+  describe('groupe remplacé ou parti', () => {
+    const ancien = [0, 10, 20].map((j) => rel(j, { groupeId: 'ancien', index: 9000 + j * 5 })); // 5 h/j
+    const neuf = (js: number[]) => js.map((j) => rel(j, { groupeId: 'neuf', index: j * 4 }));    // 4 h/j
+
+    it('successeur mesuré : les heures de l\'ancien ne s\'ajoutent plus', () => {
+      const rs = [...ancien, ...neuf([30, 40])];
+      expect(heuresJourDepuisIndex(rs, new Set(['neuf']))).toBeCloseTo(4, 1);
+      expect(heuresJourDepuisIndex(rs)).toBeCloseTo(9, 1); // sans la liste des actifs : ancien comportement
+    });
+
+    it('successeur relevé une seule fois, ou jamais : l\'ancien reste la meilleure estimation', () => {
+      expect(heuresJourDepuisIndex([...ancien, ...neuf([30])], new Set(['neuf']))).toBeCloseTo(5, 1);
+      expect(heuresJourDepuisIndex(ancien, new Set(['neuf']))).toBeCloseTo(5, 1);
+    });
+
+    it('un des deux groupes remplacé : rien n\'est retiré avant que le nouveau soit mesuré', () => {
+      const reste = (js: number[]) => js.map((j) => rel(j, { groupeId: 'reste', index: j * 3 })); // 3 h/j
+      const actifs = new Set(['reste', 'neuf']);
+      expect(heuresJourDepuisIndex([...ancien, ...reste([0, 10, 20, 30]), ...neuf([30])], actifs)).toBeCloseTo(8, 1);
+      expect(heuresJourDepuisIndex([...ancien, ...reste([0, 10, 20, 30, 40]), ...neuf([30, 40])], actifs)).toBeCloseTo(7, 1);
+    });
+
+    it('groupe retiré après la dernière visite : compté jusqu\'au prochain relevé sans lui', () => {
+      const reste = [0, 10, 20].map((j) => rel(j, { groupeId: 'reste', index: j * 3 }));
+      expect(heuresJourDepuisIndex([...ancien, ...reste], new Set(['reste']))).toBeCloseTo(8, 1);
+      expect(heuresJourDepuisIndex([...ancien, ...reste, rel(30, { groupeId: 'reste', index: 90 })], new Set(['reste']))).toBeCloseTo(3, 1);
+    });
+
+    it('groupe actif non relevé à la dernière visite : toujours compté', () => {
+      const g2 = [0, 10, 20, 30].map((j) => rel(j, { groupeId: 'g2', index: j * 3 }));
+      expect(heuresJourDepuisIndex([...ancien, ...g2], new Set(['ancien', 'g2']))).toBeCloseTo(8, 1);
+    });
+
+    it('même règle sur les heures déclarées', () => {
+      const h = (g: string, js: number[], heures: number) => js.map((j) => rel(j, { groupeId: g, heures }));
+      const rs = [...h('ancien', [0, 10, 20], 50), ...h('neuf', [30, 40], 40)];
+      expect(heuresJourDeclarees(rs, new Set(['neuf']))).toBeCloseTo(4, 1);
+      expect(heuresJourDeclarees(rs)).toBeCloseTo(9, 1);
+    });
+
+    it('conso du site : plus de doublon après remplacement', () => {
+      const releves = [
+        ...[0, 10, 20].map((j) => rel(j, { groupeId: 'ancien', index: 9000 + j * 5, heures: j ? 50 : null, conso: j ? 200 : null })),
+        rel(30, { groupeId: 'neuf', index: 100 }),
+        ...[40, 50].map((j) => rel(j, { groupeId: 'neuf', index: 100 + (j - 30) * 5, heures: 50, conso: 200 })),
+      ];
+      const e = estimerConsoJour({ litresParHeureTheorique: 10, heuresJourTheorique: 8, releves, groupesActifs: new Set(['neuf']) });
+      expect(e.consoJour).toBeCloseTo(20, 1); // 5 h/j × 4 L/h, et non 40
+    });
   });
 
   it('null sans aucun index', () => {

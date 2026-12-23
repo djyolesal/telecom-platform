@@ -73,6 +73,8 @@ export interface DonneesSite {
   /** Dépotages et mouvements signés. */
   evenements: PointStock[];
   theorique: { consoTheoriqueJour: number; litresParHeure: number; heuresJourTheorique: number; nbGroupes?: number };
+  /** Groupes aujourd'hui en service sur le site. */
+  groupesActifs?: ReadonlySet<string>;
   /** Médiane régionale des heures de marche à une date (null si le site n'est pas secouru CEET). */
   heuresRegionAu: (d: Date) => number | null;
 }
@@ -146,6 +148,7 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
       heuresJourTheorique: d.theorique.heuresJourTheorique,
       heuresJourRegion: d.heuresRegionAu(t0.date),
       nbGroupes: d.theorique.nbGroupes,
+      groupesActifs: d.groupesActifs,
     });
     const consoPlateforme = est.consoJour > 0 ? est.consoJour : d.theorique.consoTheoriqueJour;
 

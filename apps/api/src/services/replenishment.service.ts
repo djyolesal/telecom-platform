@@ -240,11 +240,46 @@ export function mediane(vals: number[]): number | null {
 }
 
 /**
+ * Somme des heures/jour des groupes, SANS les groupes partis.
+ *
+ * Un GE remplacé ou déplacé garde ses relevés sur le site : ses heures
+ * s'ajoutaient à celles de son successeur pendant toute la fenêtre (120 jours).
+ * Il est écarté si, à la fois :
+ *  - il ne fait plus partie des groupes actifs du site ;
+ *  - un groupe actif a été relevé depuis, sans lui (au moins un jour après) ;
+ *  - TOUS les groupes actifs ont un rythme mesuré. Tant que le successeur n'a
+ *    qu'un relevé, les heures de l'ancien restent la meilleure estimation : les
+ *    retirer sous-estimerait la conso, donc annoncerait la rupture trop tard.
+ */
+function sommeHeuresGroupes(
+  groupes: Map<string, { hj: number | null; dernier: number }>,
+  actifs?: ReadonlySet<string>,
+): number | null {
+  const enPlace = [...(actifs ?? [])].map((g) => groupes.get(g));
+  const relevePlusTard = Math.max(-Infinity, ...enPlace.map((g) => g?.dernier ?? -Infinity));
+  const relaisMesure = enPlace.length > 0 && enPlace.every((g) => g?.hj != null);
+  let total = 0;
+  let vu = false;
+  for (const [id, g] of groupes) {
+    if (g.hj == null) continue;
+    if (relaisMesure && !actifs!.has(id) && relevePlusTard - g.dernier >= DAY) continue;
+    total += g.hj;
+    vu = true;
+  }
+  return vu ? total : null;
+}
+
+/** Heures de marche par jour du site : compteur horaire, sinon heures déclarées. */
+export function heuresJourMesurees(releves: ReleveConsoLite[], groupesActifs?: ReadonlySet<string>): number | null {
+  return heuresJourDepuisIndex(releves, groupesActifs) ?? heuresJourDeclarees(releves, groupesActifs);
+}
+
+/**
  * Heures de marche par jour d'après le COMPTEUR HORAIRE : Δindex/Δjours entre
  * relevés consécutifs, EWMA par groupe, sommé sur les groupes du site (le
  * compteur ne ment pas, même quand les litres déclarés sont approximatifs).
  */
-export function heuresJourDepuisIndex(releves: ReleveConsoLite[]): number | null {
+export function heuresJourDepuisIndex(releves: ReleveConsoLite[], groupesActifs?: ReadonlySet<string>): number | null {
   const parGroupe = new Map<string, { t: number; index: number }[]>();
   for (const r of releves) {
     if (r.index == null) continue;
@@ -253,9 +288,8 @@ export function heuresJourDepuisIndex(releves: ReleveConsoLite[]): number | null
     arr.push({ t: r.date.getTime(), index: Number(r.index) });
     parGroupe.set(k, arr);
   }
-  let total = 0;
-  let vu = false;
-  for (const pts of parGroupe.values()) {
+  const parRythme = new Map<string, { hj: number | null; dernier: number }>();
+  for (const [id, pts] of parGroupe) {
     pts.sort((a, b) => a.t - b.t);
     const debits: number[] = [];
     for (let i = 1; i < pts.length; i++) {
@@ -265,13 +299,13 @@ export function heuresJourDepuisIndex(releves: ReleveConsoLite[]): number | null
       // > 25 h/j (saisie aberrante).
       if (dj >= 0.25 && dh >= 0 && dh / dj <= 25) debits.push(dh / dj);
     }
-    if (debits.length) { total += ewmaOf(debits); vu = true; }
+    parRythme.set(id, { hj: debits.length ? ewmaOf(debits) : null, dernier: pts[pts.length - 1].t });
   }
-  return vu ? total : null;
+  return sommeHeuresGroupes(parRythme, groupesActifs);
 }
 
 /** Repli : heures déclarées à la clôture (Σ heures ÷ jours couverts, par groupe). */
-export function heuresJourDeclarees(releves: ReleveConsoLite[]): number | null {
+export function heuresJourDeclarees(releves: ReleveConsoLite[], groupesActifs?: ReadonlySet<string>): number | null {
   const parGroupe = new Map<string, { t: number; heures: number }[]>();
   for (const r of releves) {
     if (r.heures == null || r.heures < 0) continue;
@@ -280,20 +314,20 @@ export function heuresJourDeclarees(releves: ReleveConsoLite[]): number | null {
     arr.push({ t: r.date.getTime(), heures: Number(r.heures) });
     parGroupe.set(k, arr);
   }
-  let total = 0;
-  let vu = false;
-  for (const pts of parGroupe.values()) {
-    if (pts.length < 2) continue;
+  const parRythme = new Map<string, { hj: number | null; dernier: number }>();
+  for (const [id, pts] of parGroupe) {
     pts.sort((a, b) => a.t - b.t);
-    const span = (pts[pts.length - 1].t - pts[0].t) / DAY;
+    const dernier = pts[pts.length - 1].t;
+    parRythme.set(id, { hj: null, dernier });
+    const span = (dernier - pts[0].t) / DAY;
     if (span < 3) continue; // fenêtre trop courte pour extrapoler
     // Les heures d'un relevé couvrent l'intervalle depuis le précédent → on
     // exclut le premier point (son intervalle est hors fenêtre).
     const somme = pts.slice(1).reduce((s, p) => s + p.heures, 0);
     const hj = somme / span;
-    if (hj >= 0 && hj <= 25) { total += hj; vu = true; }
+    if (hj >= 0 && hj <= 25) parRythme.set(id, { hj, dernier });
   }
-  return vu ? total : null;
+  return sommeHeuresGroupes(parRythme, groupesActifs);
 }
 
 /**
@@ -394,8 +428,10 @@ export function estimerConsoJour(input: {
   heuresJourRegion?: number | null;
   /** Nombre de GE dont `litresParHeureTheorique` est la somme (1 par défaut). */
   nbGroupes?: number;
+  /** Groupes actuellement en service sur le site : les heures des autres s'effacent (voir sommeHeuresGroupes). */
+  groupesActifs?: ReadonlySet<string>;
 }): EstimationConso {
-  const heuresMesurees = heuresJourDepuisIndex(input.releves) ?? heuresJourDeclarees(input.releves);
+  const heuresMesurees = heuresJourMesurees(input.releves, input.groupesActifs);
   const taux = tauxHoraireReel(input.releves);
   const ewma = consoJourEwma(input.releves);
   const tendance = ewma?.tendance ?? 'STABLE';
@@ -475,6 +511,9 @@ export function prioriteAppro(autonomieJours: number, seuilCritique: number, mar
 export const secouruCEET = (s: { powerConfig: string; statutGE: string | null }) =>
   s.statutGE === 'GE_SECOURS' && (s.powerConfig === 'CEET_GE' || s.powerConfig === 'HYBRIDE_CEET_GE');
 
+/** Identifiants des groupes en service du site (à charger avec `isActive: true`). */
+export const idsGroupes = (s: { groupes: { id: string }[] }): ReadonlySet<string> => new Set(s.groupes.map((g) => g.id));
+
 type SiteTheorique = Parameters<typeof calculerStockSite>[0] & {
   powerConfig: string; statutGE: string; puissanceGEkva: unknown;
   groupes: { puissanceKva: unknown; statut: string }[];
@@ -510,7 +549,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     select: {
       id: true, code: true, nom: true, region: true, latitude: true, longitude: true,
       cuveVolumeLitres: true, powerConfig: true, statutGE: true, puissanceGEkva: true,
-      groupes: { where: { isActive: true }, select: { puissanceKva: true, statut: true } },
+      groupes: { where: { isActive: true }, select: { id: true, puissanceKva: true, statut: true } },
     },
   });
   if (!sites.length) return [];
@@ -546,7 +585,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   for (const site of sites) {
     if (!secouruCEET(site)) continue;
     const lite = toLite(parSite.get(site.id) ?? []);
-    const hj = heuresJourDepuisIndex(lite) ?? heuresJourDeclarees(lite);
+    const hj = heuresJourMesurees(lite, idsGroupes(site));
     if (hj != null) {
       const arr = heuresParRegion.get(site.region) ?? [];
       arr.push(hj);
@@ -621,6 +660,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       litresParHeureTheorique: litresParHeure,
       heuresJourTheorique,
       nbGroupes,
+      groupesActifs: idsGroupes(site),
       heuresJourRegion: secouruCEET(site) ? mediane(heuresParRegion.get(site.region) ?? []) : null,
     });
     let consoJour = est.consoJour;
