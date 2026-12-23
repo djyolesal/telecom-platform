@@ -173,6 +173,41 @@ export function faussesAlertes(essais: EssaiPrevision[], methode: MethodePrev): 
   return { n: p.filter((e) => e.prevu[methode].stockPrevu! <= SEUIL_VIDE_L).length, sur: p.length };
 }
 
+export interface EffetReserve {
+  /** Intervalles jugeables : cuve non vide au départ, aucune livraison entre-temps. */
+  sur: number;
+  vides: number;           // dont cuves trouvées vides à la visite suivante
+  videsDejaProposees: number; // que l'autonomie seule faisait déjà proposer
+  ajouts: number;          // intervalles que SEULE la réserve aurait signalés
+  ajoutsVides: number;     // dont cuves effectivement trouvées vides
+}
+
+/**
+ * Une RÉSERVE MINIMALE (proposer tout site passé sous `seuil` litres, quelle que
+ * soit son autonomie) aurait-elle aidé ? Rejouée sur le passé : chaque règle est
+ * évaluée au plus tard à la visite suivante, sur le stock ESTIMÉ par la
+ * plateforme, avec les seules données connues au départ. Un intervalle avec
+ * livraison ne dit rien (le site a été servi), il est écarté.
+ */
+export function rejouerReserve(essais: EssaiPrevision[], seuil: number, horizonJours: number): EffetReserve {
+  const r: EffetReserve = { sur: 0, vides: 0, videsDejaProposees: 0, ajouts: 0, ajoutsVides: 0 };
+  for (const e of essais) {
+    const conso = e.prevu.PLATEFORME.consoJour;
+    if (conso == null || e.depart <= SEUIL_VIDE_L || Math.abs(e.entrees) >= 1) continue;
+    if (e.categorie !== 'MESURABLE' && e.categorie !== 'VIDE_A_LA_MESURE') continue;
+    const vide = e.categorie === 'VIDE_A_LA_MESURE';
+    const estime = Math.max(0, e.depart - conso * e.jours);
+    const dejaPropose = conso > 0 && estime / conso <= horizonJours;
+    r.sur += 1;
+    if (vide) r.vides += 1;
+    if (dejaPropose) { if (vide) r.videsDejaProposees += 1; continue; }
+    if (estime > seuil) continue;
+    r.ajouts += 1;
+    if (vide) r.ajoutsVides += 1;
+  }
+  return r;
+}
+
 export interface ResumePrevision {
   n: number;
   medianeL: number;

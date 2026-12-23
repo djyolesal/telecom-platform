@@ -1,5 +1,5 @@
 import { consoBilanCuve, visitesCuve } from './bilanCuve.service';
-import { cuvesVides, essaisPrevisionSite, faussesAlertes, resumerPrevisions } from './precisionPrevisions.service';
+import { cuvesVides, essaisPrevisionSite, faussesAlertes, rejouerReserve, resumerPrevisions } from './precisionPrevisions.service';
 import { ReleveConsoLite } from './replenishment.service';
 
 const DAY = 86_400_000;
@@ -105,6 +105,26 @@ describe('justesse des prévisions rejouées', () => {
     const essais = essaisPrevisionSite(s, depuis, jusqua);
     expect(faussesAlertes(essais, 'THEORIQUE')).toEqual({ n: 10, sur: 10 });
     expect(faussesAlertes(essais.slice(1), 'PLATEFORME')).toEqual({ n: 0, sur: 9 });
+  });
+});
+
+describe('réserve minimale rejouée', () => {
+  const essai = (depart: number, conso: number, p: { vide?: boolean; entrees?: number } = {}) => ({
+    depart, entrees: p.entrees ?? 0, jours: 30, categorie: p.vide ? 'VIDE_A_LA_MESURE' : 'MESURABLE',
+    prevu: { PLATEFORME: { consoJour: conso } },
+  }) as unknown as Parameters<typeof rejouerReserve>[0][number];
+
+  it('ne compte comme ajout que ce que l\'autonomie ne proposait pas déjà', () => {
+    const r = rejouerReserve([
+      essai(250, 1, { vide: true }), // 220 L estimés, 220 j : seule la réserve le voit
+      essai(250, 1),                 // idem, mais la cuve a tenu
+      essai(900, 1, { vide: true }), // 870 L : aucune des deux règles
+      essai(400, 10, { vide: true }), // 100 L pour 10 j : déjà proposé
+      essai(250, 0),                 // groupe à l'arrêt sous le seuil
+      essai(30, 1, { vide: true }),  // déjà vide au départ : hors sujet
+      essai(250, 1, { entrees: 1000 }), // livré entre-temps : hors sujet
+    ], 300, 14);
+    expect(r).toEqual({ sur: 5, vides: 3, videsDejaProposees: 1, ajouts: 3, ajoutsVides: 1 });
   });
 });
 

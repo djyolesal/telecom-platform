@@ -1,11 +1,9 @@
 import { prisma } from '../config/database';
-import { geParams, loadSettings } from '../services/settings.service';
+import { loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
-import { heuresJourMesurees, idsGroupes, mediane, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from '../services/replenishment.service';
-import { mouvementsSignesParSite } from '../services/mouvementsCarburant.service';
-import { visitesCuve } from '../services/bilanCuve.service';
-import { PointStock } from '../services/stockCourant.service';
-import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, essaisPrevisionSite, faussesAlertes, METHODES_PREV, MethodePrev, resumerPrevisions } from '../services/precisionPrevisions.service';
+import { mediane } from '../services/replenishment.service';
+import { chargerEssais, EssaiSite } from '../services/precisionPrevisionsDonnees.service';
+import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, faussesAlertes, METHODES_PREV, MethodePrev, resumerPrevisions } from '../services/precisionPrevisions.service';
 
 /**
  * JUSTESSE des prévisions de rupture du réapprovisionnement, sur les données
@@ -17,7 +15,6 @@ import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, essaisPrevisionSite, fauss
  * résumé sur stderr. Méthode : voir services/precisionPrevisions.service.ts.
  */
 const MOIS_ARG = /^(\d{4})-(0[1-9]|1[0-2])$/;
-const DAY = 86_400_000;
 const LIBELLE: Record<MethodePrev, string> = {
   PLATEFORME: 'Plateforme (bilan de cuve, puis replis)',
   ANCIEN_CALCUL: 'Ancien calcul (débit × heures)',
@@ -56,102 +53,30 @@ async function main() {
   const depuis = new Date(Date.UTC(Number(d[1]), Number(d[2]) - 1, 1));
   const jusqua = new Date(Date.UTC(Number(f[1]), Number(f[2]), 1));
   if (jusqua <= depuis) throw new Error('Le mois de fin précède le mois de début.');
-  // 120 j d'historique pour l'estimation + 45 j pour la visite précédente.
-  const lecture = new Date(depuis.getTime() - 170 * DAY);
-
-  const sites = await prisma.site.findMany({
-    where: { isActive: true },
-    select: {
-      id: true, nom: true, region: true, cuveVolumeLitres: true, powerConfig: true, statutGE: true, puissanceGEkva: true,
-      groupes: { where: { isActive: true }, select: { id: true, puissanceKva: true, statut: true } },
-    },
-    orderBy: { nom: 'asc' },
-  });
-  const ids = sites.map((s) => s.id);
-  const [releves, depots, mouvements] = await Promise.all([
-    prisma.releveEnergie.findMany({
-      where: { siteId: { in: ids }, source: 'GE', dateReleve: { gte: lecture, lt: jusqua } },
-      select: { siteId: true, groupeId: true, dateReleve: true, gasoilConsommeLitres: true, volumeGasoilLitres: true, heuresFonctGE: true, indexHeuresGE: true },
-      orderBy: { dateReleve: 'asc' },
-    }),
-    prisma.depotage.findMany({
-      where: { siteId: { in: ids }, dateDepotage: { gte: lecture, lt: jusqua } },
-      select: { siteId: true, dateDepotage: true, volumeLitres: true },
-    }),
-    mouvementsSignesParSite(ids, lecture),
-  ]);
-
-  const num = (v: unknown) => (v == null ? null : Number(v));
-  const parSite = new Map<string, { lite: ReleveConsoLite[]; jauges: { date: Date; litres: number }[] }>();
-  for (const s of sites) parSite.set(s.id, { lite: [], jauges: [] });
-  for (const r of releves) {
-    const e = parSite.get(r.siteId)!;
-    e.lite.push({ date: r.dateReleve, groupeId: r.groupeId, conso: num(r.gasoilConsommeLitres), heures: num(r.heuresFonctGE), index: num(r.indexHeuresGE) });
-    if (r.volumeGasoilLitres != null) e.jauges.push({ date: r.dateReleve, litres: Number(r.volumeGasoilLitres) });
-  }
-  const evenements = new Map<string, PointStock[]>();
-  for (const x of depots) {
-    const arr = evenements.get(x.siteId) ?? [];
-    arr.push({ date: x.dateDepotage, litres: Number(x.volumeLitres) });
-    evenements.set(x.siteId, arr);
-  }
-  for (const [k, v] of mouvements) evenements.set(k, [...(evenements.get(k) ?? []), ...v]);
-
-  // Médiane régionale des heures de marche, à la date demandée (mise en cache par jour).
-  const secourus = sites.filter(secouruCEET);
-  const cache = new Map<string, number | null>();
-  const heuresRegionAu = (region: string, dt: Date) => {
-    const cle = `${region}|${jour(dt)}`;
-    if (!cache.has(cle)) {
-      const debut = dt.getTime() - 120 * DAY;
-      const hs: number[] = [];
-      for (const s of secourus) {
-        if (s.region !== region) continue;
-        const lite = parSite.get(s.id)!.lite.filter((r) => r.date.getTime() >= debut && r.date <= dt);
-        const h = heuresJourMesurees(lite, idsGroupes(s));
-        if (h != null) hs.push(h);
-      }
-      cache.set(cle, mediane(hs));
-    }
-    return cache.get(cle)!;
-  };
-
   // Paramètres réglés par l'administration (débits, heures de secours) : sans
   // eux, on mesurerait le calcul par défaut et non celui de la plateforme.
   // Journal limité aux alertes : une ligne d'information se glisserait dans le CSV.
   logger.level = 'warn';
   await loadSettings();
-  const gp = geParams();
-  const tous: Array<EssaiPrevision & { site: (typeof sites)[number]; rang: number }> = [];
+  const tous: EssaiSite[] = [];
   const lignes = [[
     'Site', 'Région', 'Dépendance gasoil', 'Visite de départ', 'Visite mesurée', 'Jours', 'Stock au départ (L)', 'Livraisons et mouvements (L)',
     'Stock mesuré (L)', 'Conso réelle (L/j)', 'Conso habituelle du site (L/j)', 'Source de la conso', 'Conso prévue (L/j)', 'Stock prévu (L)', 'Écart (L)', 'Écart (jours)',
     'Conso ancien calcul (L/j)', 'Stock prévu ancien calcul (L)', 'Écart ancien calcul (L)', 'Écart ancien calcul (jours)',
     'Écart dernier intervalle (jours)', 'Écart théorique (jours)', 'Catégorie',
   ].join(';')];
-  for (const s of sites) {
-    const e = parSite.get(s.id)!;
-    const theo = theoriqueSite(s, gp);
-    if (!(theo.consoTheoriqueJour > 0) && !e.lite.some((r) => r.conso)) continue; // pas de GE : hors réappro
-    const capacite = s.cuveVolumeLitres != null ? Number(s.cuveVolumeLitres) : null;
-    const visites = visitesCuve(e.jauges, capacite);
-    const rang = rangEnergie(s.powerConfig, s.statutGE);
-    const essais = essaisPrevisionSite({
-      visites, releves: e.lite, evenements: evenements.get(s.id) ?? [], theorique: theo, groupesActifs: idsGroupes(s),
-      heuresRegionAu: (dt) => (secouruCEET(s) ? heuresRegionAu(s.region, dt) : null),
-    }, depuis, jusqua);
-    for (const x of essais) {
-      tous.push({ ...x, site: s, rang });
-      const p = x.prevu.PLATEFORME;
-      const b = x.prevu.ANCIEN_CALCUL;
-      lignes.push([
-        s.nom, s.region, DEPENDANCE[rang] ?? '', jour(x.du), jour(x.au), x.jours, x.depart, x.entrees, x.mesure, x.consoReelleJour, x.consoSiteJour,
-        SOURCES[x.source] ?? x.source, p.consoJour, p.stockPrevu, p.ecartL, p.ecartJours,
-        b.consoJour, b.stockPrevu, b.ecartL, b.ecartJours,
-        x.prevu.DERNIER_INTERVALLE.ecartJours, x.prevu.THEORIQUE.ecartJours,
-        x.categorie === 'MESURABLE' ? 'mesurable' : x.categorie === 'VIDE_A_LA_MESURE' ? 'cuve vide à la mesure' : x.categorie === 'LIVRAISON_AMBIGUE' ? 'livraison à moins de 24 h d\'une visite' : 'remontée sans livraison enregistrée',
-      ].map(cellule).join(';'));
-    }
+  for (const x of await chargerEssais(depuis, jusqua)) {
+    tous.push(x);
+    const s = x.site;
+    const p = x.prevu.PLATEFORME;
+    const b = x.prevu.ANCIEN_CALCUL;
+    lignes.push([
+      s.nom, s.region, DEPENDANCE[x.rang] ?? '', jour(x.du), jour(x.au), x.jours, x.depart, x.entrees, x.mesure, x.consoReelleJour, x.consoSiteJour,
+      SOURCES[x.source] ?? x.source, p.consoJour, p.stockPrevu, p.ecartL, p.ecartJours,
+      b.consoJour, b.stockPrevu, b.ecartL, b.ecartJours,
+      x.prevu.DERNIER_INTERVALLE.ecartJours, x.prevu.THEORIQUE.ecartJours,
+      x.categorie === 'MESURABLE' ? 'mesurable' : x.categorie === 'VIDE_A_LA_MESURE' ? 'cuve vide à la mesure' : x.categorie === 'LIVRAISON_AMBIGUE' ? 'livraison à moins de 24 h d\'une visite' : 'remontée sans livraison enregistrée',
+    ].map(cellule).join(';'));
   }
   console.log(lignes.join('\n'));
 
