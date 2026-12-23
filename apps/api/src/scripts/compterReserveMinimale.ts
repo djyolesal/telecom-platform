@@ -1,23 +1,27 @@
 import { prisma } from '../config/database';
 import { env } from '../config/env';
-import { geParams, getNum, loadSettings } from '../services/settings.service';
+import { getNum, loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
-import { auPas, forecastSites, SiteForecast } from '../services/replenishment.service';
-import { rejouerReserve } from '../services/precisionPrevisions.service';
-import { chargerEssais } from '../services/precisionPrevisionsDonnees.service';
+import { auPas, autonomieDe, forecastSites, SiteForecast } from '../services/replenishment.service';
+import { autonomieUtile, chargerCuves, HAUTEUR_ROBINET_CM, litresSousHauteur } from '../services/fondCuve.service';
+import { rejouerRegle } from '../services/precisionPrevisions.service';
+import { SEUIL_VIDE_L } from '../services/bilanCuve.service';
+import { chargerEssais, EssaiSite } from '../services/precisionPrevisionsDonnees.service';
 
 /**
  * RÉSERVE MINIMALE : combien de sites entreraient dans les sites à livrer si l'on
- * proposait tout site sous un stock plancher, quelle que soit son autonomie ?
- * Et la règle aurait-elle évité des cuves vides ? LECTURE SEULE.
+ * ne comptait que le gasoil UTILISABLE (au-dessus du robinet), puis si l'on
+ * proposait tout site descendu sous une hauteur plancher, quelle que soit son
+ * autonomie ? Et ces règles auraient-elles évité des cuves vides ? LECTURE SEULE.
  *
- *   node dist/scripts/compterReserveMinimale.js > reserve-minimale.csv
+ *   node dist/scripts/compterReserveMinimale.js [hauteur du robinet en cm] > reserve-minimale.csv
  *
+ * Les seuils sont des HAUTEURS, converties en litres avec le barème de chaque
+ * cuve : 100 L n'ont pas le même sens dans une 2 000 L et dans une 5 000 L.
  * La liste des sites ajoutés (CSV « ; ») sort sur stdout, le résumé sur stderr.
  */
 const DEPENDANCE: Record<number, string> = { 0: '100 % gasoil', 1: 'Hybride GE', 2: 'Solaire', 3: 'Secouru CEET' };
 const SOURCES: Record<string, string> = { bilan: 'Bilan de cuve', horametre: 'Compteur horaire', historique: 'Historique', regional: 'Régionale', theorique: 'Théorique' };
-const DAY = 86_400_000;
 const MOIS_REJOUES = 5;
 
 const cellule = (v: string | number | null) => {
@@ -39,49 +43,79 @@ async function main() {
   const horizon = getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const pas = getNum('appro.pasTourneeLitres', 1000);
   const camion = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES);
-  const regle = geParams().seuilCritiqueLitres;
-  const seuils = [...new Set([100, 200, regle, 500])].sort((a, b) => a - b);
+  const robinet = process.argv[2] ? Number(process.argv[2].replace(',', '.')) : HAUTEUR_ROBINET_CM;
+  if (!(robinet >= 0 && robinet <= 50)) throw new Error('Hauteur du robinet attendue en cm, entre 0 et 50.');
+  const hauteurs = [3, 5, 8, 13].map((plus) => robinet + plus);
 
   const maintenant = new Date();
   const depuis = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth() - MOIS_REJOUES + 1, 1));
-  const [sites, essais] = await Promise.all([forecastSites({ all: true }), chargerEssais(depuis, maintenant)]);
+  const [sites, essais, cuves] = await Promise.all([forecastSites({ all: true }), chargerEssais(depuis, maintenant), chargerCuves()]);
 
-  const dus = sites.filter((s) => s.autonomieJours != null && s.autonomieJours <= horizon);
-  const hors = sites.filter((s) => !dus.includes(s));
-  const ajoutes = (seuil: number) => hors.filter((s) => s.stockActuel <= seuil).sort((a, b) => a.stockActuel - b.stockActuel);
+  // Cuve ni calculable ni de capacité connue : le seuil de cuve vide de la plateforme.
+  const niveaux = new Map([robinet, ...hauteurs].map((h) => [h, litresSousHauteur(cuves, h)]));
+  const litresA = (h: number, id: string) => niveaux.get(h)!.get(id)?.litres ?? SEUIL_VIDE_L;
+  const fond = (id: string) => litresA(robinet, id);
+
+  const suivis = new Set(sites.map((s) => s.siteId));
+  const connus = [...niveaux.get(robinet)!].filter(([id]) => suivis.has(id));
+  const calcules = connus.filter(([, v]) => !v.estime);
+  const parLitres = new Map<number, number>();
+  for (const [, v] of calcules) parLitres.set(Math.round(v.litres), (parLitres.get(Math.round(v.litres)) ?? 0) + 1);
+  console.error(`FOND DE CUVE : robinet à ${robinet} cm. ${sites.length} sites suivis : ${calcules.length} cuves calculées (barème ou dimensions), ${connus.length - calcules.length} estimées d'après leur capacité, ${sites.length - connus.length} sans rien (${SEUIL_VIDE_L} L supposés).`);
+  if (connus.length) {
+    const tries = connus.map(([, v]) => v.litres).sort((a, b) => a - b);
+    console.error(`  litres inutilisables par cuve : de ${L(tries[0])} à ${L(tries[tries.length - 1])}, médiane ${L(tries[Math.floor(tries.length / 2)])}`);
+    console.error(`  valeurs les plus fréquentes (cuves calculées) : ${[...parLitres].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([l, n]) => `${l} L x ${n}`).join(', ') || 'aucune'}`);
+  }
+  console.error(`  sites sous le robinet aujourd'hui, d'après l'estimation : ${sites.filter((s) => s.stockActuel <= fond(s.siteId)).length}`);
+
+  const utile = (s: SiteForecast) => autonomieUtile(s.stockActuel, fond(s.siteId), s.consoJour);
+  const court = (a: number | null) => a != null && a <= horizon;
+  const dus = sites.filter((s) => court(s.autonomieJours));
+  const dusUtile = sites.filter((s) => !court(s.autonomieJours) && court(utile(s)));
+  const sousHauteur = (h: number) => sites
+    .filter((s) => !court(s.autonomieJours) && !court(utile(s)) && s.stockActuel <= litresA(h, s.siteId))
+    .sort((a, b) => a.stockActuel - b.stockActuel);
   const livrables = (l: SiteForecast[]) => l.filter((s) => s.capaciteCuve != null && s.capaciteCuve > 0 && auPas(s.quantiteRecommandee, pas) > 0);
-
-  console.error(`AUJOURD'HUI : ${sites.length} sites suivis, ${dus.length} déjà proposés (autonomie de ${horizon} jours ou moins).`);
-  console.error(`Sites que la réserve AJOUTERAIT (stock estimé sous le seuil, autonomie au-delà de ${horizon} jours) :`);
-  console.error('   seuil | sites ajoutés | déjà sur un camion | livrables (au moins un pas) |   volume | camions (au moins)');
-  for (const s of seuils) {
-    const a = ajoutes(s);
+  const ligne = (nom: string, a: SiteForecast[]) => {
     const v = livrables(a);
     const volume = v.reduce((t, x) => t + auPas(x.quantiteRecommandee, pas), 0);
-    console.error(`  ${`${s} L`.padStart(6)} | ${String(a.length).padStart(13)} | ${String(a.filter((x) => x.livraisonPrevue).length).padStart(18)} | ${String(v.length).padStart(27)} | ${L(volume).padStart(8)} | ${String(Math.ceil(volume / camion)).padStart(7)}${s === regle ? '   <- stock critique réglé' : ''}`);
-  }
-  const retenus = ajoutes(regle);
-  console.error(`\nAu seuil de ${regle} L : ${retenus.length} sites`);
-  console.error(`  par dépendance : ${parCle(retenus, (s) => DEPENDANCE[s.rangEnergie] ?? '?')}`);
-  console.error(`  par région : ${parCle(retenus, (s) => s.region)}`);
-  console.error(`  cuve mesurée il y a plus de 30 jours, ou jamais : ${retenus.filter((s) => !s.derniereMesure || maintenant.getTime() - new Date(s.derniereMesure).getTime() > 30 * DAY).length}`);
-  console.error(`  cuve sans capacité renseignée (aucune livraison possible) : ${retenus.filter((s) => !(s.capaciteCuve != null && s.capaciteCuve > 0)).length}`);
-  console.error(`  petite cuve ou besoin sous ${pas} L : ${retenus.filter((s) => s.capaciteCuve != null && s.capaciteCuve > 0 && auPas(s.quantiteRecommandee, pas) <= 0 && !s.livraisonPrevue).length}`);
+    console.error(`  ${nom.padEnd(32)} | ${String(a.length).padStart(13)} | ${String(a.filter((x) => x.livraisonPrevue).length).padStart(18)} | ${String(v.length).padStart(10)} | ${L(volume).padStart(9)} | ${String(Math.ceil(volume / camion)).padStart(7)}`);
+  };
 
-  const base = rejouerReserve(essais, 0, horizon);
-  console.error(`\nSUR LE PASSÉ, depuis le ${depuis.toISOString().slice(0, 10).split('-').reverse().join('/')} : ${base.sur} intervalles sans livraison entre deux visites, ${base.vides} finis cuve vide, dont ${base.videsDejaProposees} que l'autonomie seule faisait déjà proposer.`);
-  console.error('Ce que la réserve aurait ajouté :');
-  console.error('   seuil | signalements en plus | dont cuve trouvée vide | cuves vides vues au total');
-  for (const s of seuils) {
-    const r = rejouerReserve(essais, s, horizon);
-    console.error(`  ${`${s} L`.padStart(6)} | ${String(r.ajouts).padStart(20)} | ${`${r.ajoutsVides} (${r.ajouts ? Math.round((100 * r.ajoutsVides) / r.ajouts) : 0} %)`.padStart(22)} | ${r.videsDejaProposees + r.ajoutsVides} sur ${r.vides}`);
-  }
+  console.error(`\nAUJOURD'HUI : ${dus.length} sites déjà proposés (autonomie de ${horizon} jours ou moins). Ce que chaque règle ajouterait :`);
+  console.error(`  ${'règle'.padEnd(32)} | sites ajoutés | déjà sur un camion | livrables |    volume | camions (au moins)`);
+  ligne('A. autonomie sur gasoil utile', dusUtile);
+  for (const h of hauteurs) ligne(`A + réserve sous ${h} cm`, [...dusUtile, ...sousHauteur(h)]);
+  const tous = [...dusUtile, ...sousHauteur(Math.max(...hauteurs))];
+  console.error(`  par dépendance (jusqu'à ${Math.max(...hauteurs)} cm) : ${parCle(tous, (s) => DEPENDANCE[s.rangEnergie] ?? '?')}`);
+  console.error(`  par région (jusqu'à ${Math.max(...hauteurs)} cm) : ${parCle(tous, (s) => s.region)}`);
 
-  console.log(['Site', 'Région', 'Dépendance gasoil', 'Stock estimé (L)', 'Dernier stock connu (L)', 'Mesuré le', 'Conso (L/j)', 'Source de la conso', 'Autonomie (j)', 'Capacité (L)', 'Quantité à livrer (L)', 'Déjà prévu (L)'].join(';'));
-  for (const s of ajoutes(Math.max(...seuils))) {
+  const fondE = (e: EssaiSite) => fond(e.site.id);
+  const actuelle = (stock: number, conso: number) => court(autonomieDe(stock, conso));
+  const surUtile = (stock: number, conso: number, e: EssaiSite) => actuelle(stock, conso) || court(autonomieUtile(stock, fondE(e), conso));
+  const base = rejouerRegle(essais, fondE, actuelle);
+  console.error(`\nSUR LE PASSÉ, depuis le ${depuis.toISOString().slice(0, 10).split('-').reverse().join('/')} : ${base.sur} intervalles sans livraison entre deux visites, ${base.vides} finis au robinet ou en dessous.`);
+  console.error(`  règle actuelle : ${base.signalements} signalements, ${base.signalementsVides} cuves vides vues sur ${base.vides}. Ce que chaque règle ajoute :`);
+  console.error(`  ${'règle'.padEnd(32)} | signalements en plus | dont cuve trouvée vide | cuves vides vues au total`);
+  const effet = (nom: string, proposer: Parameters<typeof rejouerRegle<EssaiSite>>[2]) => {
+    const r = rejouerRegle(essais, fondE, proposer);
+    const [plus, vides] = [r.signalements - base.signalements, r.signalementsVides - base.signalementsVides];
+    console.error(`  ${nom.padEnd(32)} | ${String(plus).padStart(20)} | ${`${vides} (${plus ? Math.round((100 * vides) / plus) : 0} %)`.padStart(22)} | ${r.signalementsVides} sur ${r.vides}`);
+  };
+  effet('A. autonomie sur gasoil utile', surUtile);
+  for (const h of hauteurs) effet(`A + réserve sous ${h} cm`, (stock, conso, e) => surUtile(stock, conso, e) || stock <= litresA(h, e.site.id));
+
+  console.log(['Site', 'Région', 'Dépendance gasoil', 'Stock estimé (L)', 'Sous le robinet (L)', 'Fond de cuve', 'Gasoil utilisable (L)', 'Dernier stock connu (L)', 'Mesuré le', 'Conso (L/j)', 'Source de la conso', 'Autonomie affichée (j)', 'Autonomie utile (j)', 'Capacité (L)', 'Quantité à livrer (L)', 'Déjà prévu (L)', 'Ajouté par'].join(';'));
+  for (const s of tous) {
+    const f = niveaux.get(robinet)!.get(s.siteId);
+    const u = utile(s);
+    const h = hauteurs.find((x) => s.stockActuel <= litresA(x, s.siteId));
     console.log([
-      s.nom, s.region, DEPENDANCE[s.rangEnergie] ?? '', s.stockActuel, s.stockMesure, s.derniereMesure?.slice(0, 10) ?? 'jamais', s.consoJour, SOURCES[s.source] ?? s.source,
-      s.autonomieJours ?? 'groupe à l\'arrêt', s.capaciteCuve, s.quantiteRecommandee, s.livraisonPrevue?.litres ?? null,
+      s.nom, s.region, DEPENDANCE[s.rangEnergie] ?? '', s.stockActuel, fond(s.siteId), f ? (f.estime ? 'estimé' : 'calculé') : 'supposé',
+      Math.max(0, s.stockActuel - fond(s.siteId)), s.stockMesure, s.derniereMesure?.slice(0, 10) ?? 'jamais', s.consoJour, SOURCES[s.source] ?? s.source,
+      s.autonomieJours ?? 'groupe à l\'arrêt', u ?? 'groupe à l\'arrêt', s.capaciteCuve, s.quantiteRecommandee, s.livraisonPrevue?.litres ?? null,
+      court(u) ? 'autonomie utile' : `réserve sous ${h} cm`,
     ].map(cellule).join(';'));
   }
 }
