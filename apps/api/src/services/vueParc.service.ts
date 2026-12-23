@@ -66,7 +66,7 @@ export const COLONNES_PARC: ColonneParc[] = [
   { key: 'dernierDepotage', header: 'Dernier dépotage', rubrique: CARBURANT, type: 'date', width: 15 },
   { key: 'volumeDepotage', header: 'Volume dépoté (L)', rubrique: CARBURANT, type: 'nombre', width: 15, aide: 'Volume du dernier dépotage' },
   { key: 'consoJour', header: 'Conso/jour (L)', rubrique: CARBURANT, type: 'nombre', width: 13 },
-  { key: 'sourceConso', header: 'Origine de la conso', rubrique: CARBURANT, type: 'texte', width: 17, aide: 'Mesurée au compteur, déduite des relevés, régionale ou théorique' },
+  { key: 'sourceConso', header: 'Origine de la conso', rubrique: CARBURANT, type: 'texte', width: 17, aide: 'Bilan de cuve (jauges et livraisons), mesurée au compteur, déduite des relevés, régionale ou théorique' },
   { key: 'autonomie', header: 'Autonomie (j)', rubrique: CARBURANT, type: 'nombre', width: 13 },
   { key: 'dateRupture', header: 'Rupture probable', rubrique: CARBURANT, type: 'date', width: 15 },
   { key: 'quantiteALivrer', header: 'Quantité à livrer (L)', rubrique: CARBURANT, type: 'nombre', width: 17, interne: true },
@@ -275,7 +275,7 @@ const plusRecente = (...ds: (Date | null | undefined)[]): Date | null =>
   ds.reduce<Date | null>((m, d) => (d && (!m || d > m) ? d : m), null);
 
 const L_SOURCE: Record<string, string> = {
-  horametre: 'Mesurée', historique: 'Historique', regional: 'Régionale', theorique: 'Théorique',
+  bilan: 'Bilan de cuve', horametre: 'Mesurée', historique: 'Historique', regional: 'Régionale', theorique: 'Théorique',
 };
 const L_PRIORITE: Record<string, string> = { CRITIQUE: 'Critique', URGENT: 'Urgent', A_PLANIFIER: 'À planifier' };
 

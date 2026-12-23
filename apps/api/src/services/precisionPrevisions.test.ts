@@ -1,4 +1,5 @@
-import { consoBilanCuve, cuvesVides, essaisPrevisionSite, faussesAlertes, resumerPrevisions } from './precisionPrevisions.service';
+import { consoBilanCuve, visitesCuve } from './bilanCuve.service';
+import { cuvesVides, essaisPrevisionSite, faussesAlertes, resumerPrevisions } from './precisionPrevisions.service';
 import { ReleveConsoLite } from './replenishment.service';
 
 const DAY = 86_400_000;
@@ -36,7 +37,7 @@ describe('justesse des prévisions rejouées', () => {
     const suivis = essais.slice(2); // dès qu'il y a de l'historique
     for (const e of suivis) {
       expect(e.categorie).toBe('MESURABLE');
-      expect(e.source).toBe('horametre');
+      expect(e.source).toBe('bilan');
       expect(Math.abs(e.prevu.PLATEFORME.ecartL!)).toBeLessThan(5);
       expect(e.consoReelleJour).toBeCloseTo(50);
     }
@@ -103,7 +104,7 @@ describe('justesse des prévisions rejouées', () => {
     s.theorique.consoTheoriqueJour = 1000;
     const essais = essaisPrevisionSite(s, depuis, jusqua);
     expect(faussesAlertes(essais, 'THEORIQUE')).toEqual({ n: 10, sur: 10 });
-    expect(faussesAlertes(essais, 'BILAN_CUVE')).toEqual({ n: 0, sur: 9 }); // rien à dire à la 1re visite
+    expect(faussesAlertes(essais.slice(1), 'PLATEFORME')).toEqual({ n: 0, sur: 9 });
   });
 });
 
@@ -128,6 +129,12 @@ describe('bilan de cuve', () => {
   it('cuve finie vide ou remontée inexpliquée : intervalle écarté', () => {
     expect(consoBilanCuve([v(0, 1000), v(10, 500), v(20, 0)], [], jour(20))).toBeCloseTo(50);
     expect(consoBilanCuve([v(0, 1000), v(10, 3000)], [], jour(10))).toBeNull();
+  });
+
+  it('un niveau par jour, le dernier, sans les jauges au-delà de la cuve', () => {
+    const j = [v(0, 900), v(0.1, 800), v(10, 5000), { date: jour(20), litres: null }, v(30, 600)];
+    expect(visitesCuve(j, 1000).map((x) => x.litres)).toEqual([800, 600]);
+    expect(visitesCuve(j, null).map((x) => x.litres)).toEqual([800, 5000, 600]);
   });
 
   it('groupe à l\'arrêt : zéro est une réponse', () => {

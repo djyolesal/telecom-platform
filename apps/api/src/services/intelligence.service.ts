@@ -7,6 +7,8 @@ import { getNum } from './settings.service';
 
 type ManquantsResult = Awaited<ReturnType<typeof computeManquants>>;
 
+const CONSO_MESUREE: ReadonlySet<SiteForecast['source']> = new Set(['bilan', 'historique', 'horametre']);
+
 export interface AnomalieConso {
   siteId: string; code: string; nom: string; region: string;
   consoReelleJour: number; consoTheoriqueJour: number; ecartPct: number;
@@ -32,9 +34,10 @@ export async function detectAnomalies(opts: { region?: string; sitesAll?: SiteFo
 
   const out: AnomalieConso[] = [];
   for (const s of sites) {
-    // Seules les consos mesurées (litres déclarés ou compteur horaire) sont
-    // comparables au théorique — pas les estimations régionales/théoriques.
-    if ((s.source !== 'historique' && s.source !== 'horametre') || s.consoTheoriqueJour <= 0) continue;
+    // Seules les consos mesurées (bilan de cuve, litres déclarés ou compteur
+    // horaire) sont comparables au théorique — pas les estimations
+    // régionales/théoriques. Un groupe à l'arrêt n'est pas une anomalie.
+    if (!CONSO_MESUREE.has(s.source) || s.consoTheoriqueJour <= 0 || s.consoJour <= 0) continue;
     const ratio = s.consoJour / s.consoTheoriqueJour;
     const type: AnomalieConso['type'] | null =
       ratio > 1 + seuil ? 'SURCONSOMMATION' : ratio < 1 - seuil ? 'SOUSCONSOMMATION' : null;

@@ -64,7 +64,7 @@ export interface LigneSiteConservation {
   projectionLitres: number | null;   // conso estimée des jours restants
   consoProjetee: number | null;      // consommé mesuré + projection
   stockFinEstime: number | null;     // stock projeté à la fin de la période
-  sourceProjection: string | null;   // horametre / historique / regional / theorique
+  sourceProjection: string | null;   // bilan / horametre / historique / regional / theorique
 }
 
 export function rapprochementBc(bonCommandeId: string) {
@@ -195,7 +195,7 @@ async function rapprochementBcImpl(bonCommandeId: string) {
     const parSiteFc = new Map(forecasts.map((f) => [f.siteId, f]));
     for (const c of conservation) {
       const fc = parSiteFc.get(c.siteId);
-      if (!fc || !(fc.consoJour > 0)) continue;
+      if (!fc) continue; // conso nulle : groupe à l'arrêt, projection de 0 L
       const projection = Math.round(fc.consoJour * joursProjetes);
       c.projectionLitres = projection;
       c.sourceProjection = fc.source;

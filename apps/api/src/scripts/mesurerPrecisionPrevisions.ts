@@ -3,6 +3,7 @@ import { geParams, loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
 import { heuresJourMesurees, idsGroupes, mediane, rangEnergie, ReleveConsoLite, secouruCEET, theoriqueSite } from '../services/replenishment.service';
 import { mouvementsSignesParSite } from '../services/mouvementsCarburant.service';
+import { visitesCuve } from '../services/bilanCuve.service';
 import { PointStock } from '../services/stockCourant.service';
 import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, essaisPrevisionSite, faussesAlertes, METHODES_PREV, MethodePrev, resumerPrevisions } from '../services/precisionPrevisions.service';
 
@@ -18,12 +19,12 @@ import { CONSO_MIN_JOURS, cuvesVides, EssaiPrevision, essaisPrevisionSite, fauss
 const MOIS_ARG = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const DAY = 86_400_000;
 const LIBELLE: Record<MethodePrev, string> = {
-  PLATEFORME: 'Plateforme (calcul corrigé)',
-  BILAN_CUVE: 'Candidat : bilan de cuve, 3 intervalles',
+  PLATEFORME: 'Plateforme (bilan de cuve, puis replis)',
+  ANCIEN_CALCUL: 'Ancien calcul (débit × heures)',
   DERNIER_INTERVALLE: 'Repère : conso du dernier intervalle',
   THEORIQUE: 'Repère : formule théorique kVA',
 };
-const SOURCES: Record<string, string> = { horametre: 'Compteur horaire', historique: 'Historique', regional: 'Régionale', theorique: 'Théorique' };
+const SOURCES: Record<string, string> = { bilan: 'Bilan de cuve', horametre: 'Compteur horaire', historique: 'Historique', regional: 'Régionale', theorique: 'Théorique' };
 const DEPENDANCE: Record<number, string> = { 0: '100 % gasoil', 1: 'Hybride GE', 2: 'Solaire', 3: 'Secouru CEET' };
 const TRANCHES: Array<[string, number, number]> = [['7 j ou moins', 0, 7], ['7 à 15 j', 7, 15], ['15 à 30 j', 15, 30], ['30 à 45 j', 30, 46]];
 
@@ -81,13 +82,12 @@ async function main() {
   ]);
 
   const num = (v: unknown) => (v == null ? null : Number(v));
-  const parSite = new Map<string, { lite: ReleveConsoLite[]; visites: Map<string, PointStock> }>();
-  for (const s of sites) parSite.set(s.id, { lite: [], visites: new Map() });
+  const parSite = new Map<string, { lite: ReleveConsoLite[]; jauges: { date: Date; litres: number }[] }>();
+  for (const s of sites) parSite.set(s.id, { lite: [], jauges: [] });
   for (const r of releves) {
     const e = parSite.get(r.siteId)!;
     e.lite.push({ date: r.dateReleve, groupeId: r.groupeId, conso: num(r.gasoilConsommeLitres), heures: num(r.heuresFonctGE), index: num(r.indexHeuresGE) });
-    // Un niveau par jour : le dernier relevé du jour qui porte un volume (multi-GE : un seul le porte).
-    if (r.volumeGasoilLitres != null) e.visites.set(jour(r.dateReleve), { date: r.dateReleve, litres: Number(r.volumeGasoilLitres) });
+    if (r.volumeGasoilLitres != null) e.jauges.push({ date: r.dateReleve, litres: Number(r.volumeGasoilLitres) });
   }
   const evenements = new Map<string, PointStock[]>();
   for (const x of depots) {
@@ -126,7 +126,7 @@ async function main() {
   const lignes = [[
     'Site', 'Région', 'Dépendance gasoil', 'Visite de départ', 'Visite mesurée', 'Jours', 'Stock au départ (L)', 'Livraisons et mouvements (L)',
     'Stock mesuré (L)', 'Conso réelle (L/j)', 'Conso habituelle du site (L/j)', 'Source de la conso', 'Conso prévue (L/j)', 'Stock prévu (L)', 'Écart (L)', 'Écart (jours)',
-    'Conso bilan de cuve (L/j)', 'Stock prévu bilan de cuve (L)', 'Écart bilan de cuve (L)', 'Écart bilan de cuve (jours)',
+    'Conso ancien calcul (L/j)', 'Stock prévu ancien calcul (L)', 'Écart ancien calcul (L)', 'Écart ancien calcul (jours)',
     'Écart dernier intervalle (jours)', 'Écart théorique (jours)', 'Catégorie',
   ].join(';')];
   for (const s of sites) {
@@ -134,10 +134,7 @@ async function main() {
     const theo = theoriqueSite(s, gp);
     if (!(theo.consoTheoriqueJour > 0) && !e.lite.some((r) => r.conso)) continue; // pas de GE : hors réappro
     const capacite = s.cuveVolumeLitres != null ? Number(s.cuveVolumeLitres) : null;
-    // Jauge impossible (au-delà de la cuve) : écartée, comme dans les stocks mensuels.
-    const visites = [...e.visites.values()]
-      .filter((v) => v.litres >= 0 && (capacite == null || capacite <= 0 || v.litres <= capacite * 1.1))
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    const visites = visitesCuve(e.jauges, capacite);
     const rang = rangEnergie(s.powerConfig, s.statutGE);
     const essais = essaisPrevisionSite({
       visites, releves: e.lite, evenements: evenements.get(s.id) ?? [], theorique: theo, groupesActifs: idsGroupes(s),
@@ -146,7 +143,7 @@ async function main() {
     for (const x of essais) {
       tous.push({ ...x, site: s, rang });
       const p = x.prevu.PLATEFORME;
-      const b = x.prevu.BILAN_CUVE;
+      const b = x.prevu.ANCIEN_CALCUL;
       lignes.push([
         s.nom, s.region, DEPENDANCE[rang] ?? '', jour(x.du), jour(x.au), x.jours, x.depart, x.entrees, x.mesure, x.consoReelleJour, x.consoSiteJour,
         SOURCES[x.source] ?? x.source, p.consoJour, p.stockPrevu, p.ecartL, p.ecartJours,
@@ -171,17 +168,17 @@ async function main() {
   tableau('Comparaison à cas égaux', mesurables.filter((x) => METHODES_PREV.every((m) => x.prevu[m].ecartL != null)));
 
   // Le but premier : voir venir les cuves vides, sans crier au loup.
-  const egaux = tous.filter((x) => x.prevu.PLATEFORME.ecartL != null && x.prevu.BILAN_CUVE.ecartL != null);
+  const egaux = tous.filter((x) => x.prevu.PLATEFORME.ecartL != null && x.prevu.ANCIEN_CALCUL.ecartL != null);
   console.error(`\nCuves trouvées vides (50 L ou moins) : ${vides.length}, dont ${vides.filter((x) => x.depart > 50).length} qui ne l'étaient pas à la visite précédente.`);
   console.error('  À cas égaux (les deux méthodes savent prévoir) :');
-  for (const m of ['PLATEFORME', 'BILAN_CUVE'] as const) {
+  for (const m of ['PLATEFORME', 'ANCIEN_CALCUL'] as const) {
     const v = cuvesVides(egaux, m);
     const f = faussesAlertes(egaux, m);
     console.error(`  ${LIBELLE[m].padEnd(39)} ${v.vues} annoncées sur ${v.total} ; ${f.n} fausses alertes sur ${f.sur} cuves non vides`);
   }
 
   // Comparaison par type de site : le meilleur calcul peut différer.
-  const deux = ['PLATEFORME', 'BILAN_CUVE'] as const;
+  const deux = ['PLATEFORME', 'ANCIEN_CALCUL'] as const;
   const comparables = mesurables.filter((x) => deux.every((m) => x.prevu[m].ecartL != null));
   for (const [k, l] of Object.entries(DEPENDANCE)) tableau(`Sites « ${l} », à cas égaux`, comparables.filter((x) => x.rang === Number(k)), deux);
   tableau('Sites à plusieurs groupes, à cas égaux', comparables.filter((x) => x.site.groupes.length > 1), deux);
@@ -210,10 +207,10 @@ async function main() {
   if (manquees.length) {
     const fr = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/');
     console.error(`\nCuves trouvées vides sans que la plateforme l'annonce (${manquees.length}), des plus récentes aux plus anciennes :`);
-    console.error(`  ${'site'.padEnd(30)} trouvée vide | visite d'avant | stock alors | livré entre | prévu à la visite | bilan de cuve`);
+    console.error(`  ${'site'.padEnd(30)} trouvée vide | visite d'avant | stock alors | livré entre | prévu à la visite | ancien calcul`);
     for (const x of [...manquees].sort((a, b) => b.au.getTime() - a.au.getTime())) {
       const L = (v: number | null, k: number) => (v == null ? '?' : `${Math.round(v)} L`).padStart(k);
-      console.error(`  ${x.site.nom.padEnd(30)} ${fr(x.au).padStart(12)} | ${fr(x.du).padStart(14)} | ${L(x.depart, 11)} | ${L(x.entrees, 11)} | ${L(x.prevu.PLATEFORME.stockPrevu, 17)} | ${L(x.prevu.BILAN_CUVE.stockPrevu, 13)}`);
+      console.error(`  ${x.site.nom.padEnd(30)} ${fr(x.au).padStart(12)} | ${fr(x.du).padStart(14)} | ${L(x.depart, 11)} | ${L(x.entrees, 11)} | ${L(x.prevu.PLATEFORME.stockPrevu, 17)} | ${L(x.prevu.ANCIEN_CALCUL.stockPrevu, 13)}`);
     }
   }
 }

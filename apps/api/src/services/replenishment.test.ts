@@ -82,7 +82,7 @@ describe('suggestTournees', () => {
 });
 
 // ── Estimation découplée de la consommation (GE secours réaliste) ──
-import { estimerConsoJour, heuresJourDeclarees, heuresJourDepuisIndex, tauxHoraireReel, mediane, ReleveConsoLite } from './replenishment.service';
+import { autonomieDe, consoRetenue, estimerConsoJour, heuresJourDeclarees, heuresJourDepuisIndex, tauxHoraireReel, mediane, ReleveConsoLite } from './replenishment.service';
 
 const J = 86_400_000;
 const T0 = new Date('2026-06-01T08:00:00Z').getTime();
@@ -270,6 +270,40 @@ describe('estimerConsoJour', () => {
     const e = estimerConsoJour({ ...base, releves: [] });
     expect(e.source).toBe('theorique');
     expect(e.consoJour).toBeCloseTo(80, 1);
+  });
+});
+
+describe('bilan de cuve, source première', () => {
+  const releves = [rel(0, { index: 1000, conso: 80, heures: 20 }), rel(5, { index: 1020, conso: 40, heures: 10 }), rel(10, { index: 1040 })];
+  const base = { litresParHeureTheorique: 10, heuresJourTheorique: 8, releves };
+
+  it('passe avant débit × heures, dont les heures restent affichées', () => {
+    const e = estimerConsoJour({ ...base, bilanCuveJour: 12 });
+    expect(e).toMatchObject({ source: 'bilan', consoJour: 12 });
+    expect(e.heuresJour).toBeCloseTo(4, 1);
+  });
+
+  it('jauges insuffisantes : repli sur l\'ancien calcul', () => {
+    expect(estimerConsoJour({ ...base, bilanCuveJour: null }).source).toBe('horametre');
+  });
+
+  it('zéro du bilan : une mesure ; zéro d\'une autre source : donnée absente, formule théorique', () => {
+    const arret = [0, 10, 20].map((j) => rel(j, { index: 1000 + j * 0.1 }));
+    const e = estimerConsoJour({ ...base, releves: arret, bilanCuveJour: 0 });
+    expect(e.source).toBe('bilan');
+    expect(consoRetenue(e, 80)).toBe(0);
+    expect(consoRetenue({ ...e, source: 'horametre' }, 80)).toBe(80);
+  });
+
+  it('bilan nul démenti par le compteur, ou sans compteur : pas cru, on se replie', () => {
+    expect(estimerConsoJour({ ...base, bilanCuveJour: 0 }).source).toBe('horametre'); // 4 h/j au compteur
+    expect(estimerConsoJour({ ...base, releves: [], bilanCuveJour: 0 }).source).toBe('theorique');
+  });
+
+  it('groupe à l\'arrêt : pas de rupture, sauf si la cuve est déjà vide', () => {
+    expect(autonomieDe(800, 0)).toBeNull();
+    expect(autonomieDe(30, 0)).toBe(0);
+    expect(autonomieDe(800, 40)).toBe(20);
   });
 });
 

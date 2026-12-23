@@ -316,7 +316,7 @@ export function SitesMap({ features, couleurParCamion, etatReseauParSite, liaiso
                       )}
                       {f.properties.sourceConso && (
                         <p className="text-gray-500">
-                          Conso {({ horametre: 'mesurée (compteur)', historique: 'd’après relevés', regional: 'estimée (région)', theorique: 'théorique' } as Record<string, string>)[f.properties.sourceConso] ?? f.properties.sourceConso}
+                          Conso {({ bilan: 'd’après la cuve', horametre: 'mesurée (compteur)', historique: 'd’après relevés', regional: 'estimée (région)', theorique: 'théorique' } as Record<string, string>)[f.properties.sourceConso] ?? f.properties.sourceConso}
                         </p>
                       )}
                       {fmtDateCourt(f.properties.dateRupture) && (

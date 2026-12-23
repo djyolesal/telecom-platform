@@ -148,7 +148,7 @@ export default function SiteDetailPage() {
         <StatCard title="Statut GE" value={STATUTS_GE.find((p) => p.value === site.statutGE)?.label ?? site.statutGE} icon={Gauge} color="bg-[rgb(var(--brand))]" />
         <StatCard title="Stock gasoil" value={stock && !stock.mesure ? 'Non mesuré' : `${fmtNumber(stock ? Math.round(stock.stockLitres) : null)} L`}
           subtitle={!stock?.mesure ? undefined : stock.estime
-            ? `Estimé · autonomie ${stock.autonomieJours} j · connu ${fmtNumber(stock.stockConnu)} L le ${fmtDate(stock.dateStock)}`
+            ? `Estimé · ${stock.autonomieJours != null ? `autonomie ${stock.autonomieJours} j` : 'groupe à l’arrêt'} · connu ${fmtNumber(stock.stockConnu)} L le ${fmtDate(stock.dateStock)}`
             : `Dernier stock connu le ${fmtDate(stock.dateStock)}`} icon={Fuel} color="bg-[rgb(var(--accent))]" />
         <StatCard title="Puissance GE" value={`${Number(site.puissanceGEkva).toFixed(0)} kVA`} icon={MapPin} color="bg-[rgb(var(--brand))]" />
       </div>

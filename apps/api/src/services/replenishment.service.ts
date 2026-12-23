@@ -3,6 +3,7 @@ import { env } from '../config/env';
 import { calculerStockSite, litresMoisGE, litresParHeureGE } from '../utils/calculator';
 import { getNum, geParams } from './settings.service';
 import { memo } from '../utils/memo';
+import { consoBilanCuve, FENETRE_HISTORIQUE_JOURS, SEUIL_VIDE_L, visitesCuve } from './bilanCuve.service';
 import { depotageLite, estimerStockAu, stockDepuisMesure } from './stockCourant.service';
 import { mouvementsSignesParSite } from './mouvementsCarburant.service';
 
@@ -20,12 +21,14 @@ export interface SiteForecast {
   consoJour: number;
   consoTheoriqueJour: number;       // attendu selon la config GE
   tendance: 'HAUSSE' | 'STABLE' | 'BAISSE';
-  // horametre : débit L/h réel × heures de marche mesurées (compteur horaire) —
-  // le plus fiable pour un GE secours. historique : EWMA des litres consommés.
+  // bilan : litres réellement sortis de la cuve (jauges + livraisons), la source
+  // première. Replis : horametre : débit L/h réel × heures de marche mesurées
+  // (compteur horaire). historique : EWMA des litres consommés.
   // regional : heures de coupure médianes de la région. theorique : formule kVA.
-  source: 'horametre' | 'historique' | 'regional' | 'theorique';
+  source: 'bilan' | 'horametre' | 'historique' | 'regional' | 'theorique';
   derniereMesure: string | null;    // date de la dernière mesure de cuve, relevé ou jauge après livraison (ISO), ou null
   heuresGEJour: number | null;       // temps de marche estimé du GE (h/jour)
+  /** Null : le groupe n'a pas consommé (conso nulle), aucune rupture à prévoir. */
   autonomieJours: number | null;
   /** Passée si la cuve a déjà dû se vider depuis la dernière mesure. */
   dateRupture: string | null;
@@ -223,6 +226,8 @@ export interface EstimationConso {
 }
 
 const EWMA_ALPHA = 0.4;
+/** Sous ce temps de marche (h/jour), le groupe est tenu pour à l'arrêt. */
+const HEURES_ARRET_JOUR = 0.5;
 
 /** Moyenne pondérée exponentielle, du plus ancien au plus récent. */
 function ewmaOf(vals: number[]): number {
@@ -415,11 +420,13 @@ function consoJourEwma(releves: ReleveConsoLite[]): { consoJour: number; tendanc
 
 /**
  * Estimation journalière d'un site, du plus fiable au moins fiable :
+ *  0. BILAN DE CUVE : litres sortis entre les jauges (voir bilanCuve.service) ;
  *  1. débit réel × heures mesurées (compteur horaire, sinon heures déclarées) ;
  *  2. EWMA des litres consommés (quand les heures manquent) ;
  *  3. heures mesurées × débit théorique (litres déclarés inexploitables) ;
  *  4. médiane régionale des heures de coupure × débit (réel ou théorique) ;
  *  5. formule théorique kVA (aucune donnée).
+ * Seul le bilan peut valoir 0 (le groupe n'a pas tourné) : voir `consoRetenue`.
  */
 export function estimerConsoJour(input: {
   releves: ReleveConsoLite[];
@@ -430,12 +437,21 @@ export function estimerConsoJour(input: {
   nbGroupes?: number;
   /** Groupes actuellement en service sur le site : les heures des autres s'effacent (voir sommeHeuresGroupes). */
   groupesActifs?: ReadonlySet<string>;
+  /** Conso du bilan de cuve (consoBilanCuve) ; null : jauges insuffisantes, on se replie. */
+  bilanCuveJour?: number | null;
 }): EstimationConso {
   const heuresMesurees = heuresJourMesurees(input.releves, input.groupesActifs);
   const taux = tauxHoraireReel(input.releves);
   const ewma = consoJourEwma(input.releves);
   const tendance = ewma?.tendance ?? 'STABLE';
 
+  // Un bilan nul n'est cru que si le compteur horaire le CONFIRME. Sinon (compteur
+  // qui avance, ou jamais relevé), c'est plutôt une livraison non saisie qui masque
+  // la conso : conclure à l'arrêt sortirait un site actif de la liste à livrer.
+  const arretConfirme = heuresMesurees != null && heuresMesurees < HEURES_ARRET_JOUR;
+  if (input.bilanCuveJour != null && (input.bilanCuveJour > 0 || arretConfirme)) {
+    return { consoJour: input.bilanCuveJour, source: 'bilan', tendance, heuresJour: heuresMesurees, tauxHoraireLh: taux };
+  }
   if (heuresMesurees != null && taux != null) {
     return { consoJour: taux * heuresMesurees, source: 'horametre', tendance, heuresJour: heuresMesurees, tauxHoraireLh: taux };
   }
@@ -456,6 +472,25 @@ export function estimerConsoJour(input: {
     consoJour: input.litresParHeureTheorique * input.heuresJourTheorique,
     source: 'theorique', tendance, heuresJour: null, tauxHoraireLh: null,
   };
+}
+
+/**
+ * Conso à retenir pour prévoir. Un zéro du BILAN est une mesure : le groupe n'a
+ * pas tourné. Un zéro des autres méthodes trahit une donnée absente : on prend
+ * alors la formule théorique.
+ */
+export function consoRetenue(est: EstimationConso, consoTheoriqueJour: number): number {
+  return est.source === 'bilan' || est.consoJour > 0 ? est.consoJour : consoTheoriqueJour;
+}
+
+/**
+ * Autonomie en jours. Groupe à l'arrêt : null, pas de rupture à prévoir - SAUF
+ * cuve déjà vide. Le bilan ignore les intervalles finissant à sec : sans cette
+ * exception, une cuve vide et un groupe muet sortiraient des sites à livrer.
+ */
+export function autonomieDe(stock: number, consoJour: number): number | null {
+  if (consoJour > 0) return Math.round((stock / consoJour) * 10) / 10;
+  return stock <= SEUIL_VIDE_L ? 0 : null;
 }
 
 /** Pente d'une régression linéaire simple y = a·x + b (moindres carrés). */
@@ -542,7 +577,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   const horizon = opts.horizonJours ?? getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const leadSec = getNum('appro.leadTimeJours', env.APPRO_LEAD_TIME_JOURS) + getNum('appro.securiteJours', env.APPRO_STOCK_SECURITE_JOURS);
   const now = Date.now();
-  const fenetre = new Date(now - 120 * DAY); // historique de conso sur 120 j
+  const fenetre = new Date(now - FENETRE_HISTORIQUE_JOURS * DAY);
 
   const sites = await prisma.site.findMany({
     where: { isActive: true, ...(opts.region ? { region: opts.region } : {}) },
@@ -653,28 +688,34 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
 
     const { consoTheoriqueJour, litresParHeure, heuresJourTheorique, nbGroupes } = theoriqueSite(site, gp);
 
-    // Estimation découplée : débit réel × heures mesurées (compteur horaire),
-    // avec replis successifs (EWMA litres → médiane régionale → théorique kVA).
+    const capacite = site.cuveVolumeLitres != null ? n(site.cuveVolumeLitres) : null;
+    const entreesSorties = [...depotsSite, ...(mouvements.get(site.id) ?? [])];
+
+    // Bilan de cuve d'abord ; à défaut de jauges, débit réel × heures mesurées
+    // puis replis successifs (EWMA litres → médiane régionale → théorique kVA).
     const est = estimerConsoJour({
       releves: toLite(hist),
       litresParHeureTheorique: litresParHeure,
       heuresJourTheorique,
       nbGroupes,
       groupesActifs: idsGroupes(site),
+      bilanCuveJour: consoBilanCuve(
+        visitesCuve(hist.map((r) => ({ date: r.dateReleve, litres: r.volumeGasoilLitres != null ? n(r.volumeGasoilLitres) : null })), capacite),
+        entreesSorties, new Date(now),
+      ),
       heuresJourRegion: secouruCEET(site) ? mediane(heuresParRegion.get(site.region) ?? []) : null,
     });
-    let consoJour = est.consoJour;
+    const consoJour = consoRetenue(est, consoTheoriqueJour);
     const { source, tendance } = est;
-    if (consoJour <= 0) consoJour = consoTheoriqueJour;
 
-    if (consoJour <= 0) continue; // pas de GE / pas de conso → pas concerné
+    if (consoJour <= 0 && consoTheoriqueJour <= 0) continue; // pas de GE / pas de conso → pas concerné
     // Aucune donnée de niveau (jamais de relevé de cuve ni de dépotage) → stock inconnu,
     // on ne peut pas prévoir. Un relevé mesurant 0 L, lui, reste classé (cuve vide réelle).
     if (!etat) continue;
 
     // Stock ESTIMÉ aujourd'hui : le dernier stock connu, moins la conso écoulée
     // depuis la mesure. L'autonomie et la date de rupture en découlent.
-    const depuisRef = [...depotsSite, ...(mouvements.get(site.id) ?? [])].filter((e) => e.date > etat.reference);
+    const depuisRef = entreesSorties.filter((e) => e.date > etat.reference);
     const stockMesure = etat.litres + (mouvements.get(site.id) ?? [])
       .filter((m) => m.date > etat.reference).reduce((s, m) => s + m.litres, 0);
     // Niveau AU JOUR de la référence (etat.litres compte déjà les livraisons suivantes).
@@ -683,22 +724,21 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       { date: etat.reference, litres: litresReference }, depuisRef, consoJour, new Date(now),
     );
 
-    const autonomieJours = Math.round((stockActuel / consoJour) * 10) / 10;
+    const autonomieJours = autonomieDe(stockActuel, consoJour);
     // Cuve déjà vide selon l'estimation : la rupture est PASSÉE, à sa date.
-    const dateRupture = videDepuis ? videDepuis.getTime() : now + autonomieJours * DAY;
-    const dateLivraison = dateRupture - leadSec * DAY;
+    const dateRupture = videDepuis ? videDepuis.getTime() : autonomieJours != null ? now + autonomieJours * DAY : null;
+    const dateLivraison = dateRupture != null ? dateRupture - leadSec * DAY : null;
 
     // Temps de marche du GE (h/jour) : mesuré si disponible, sinon dérivé du débit.
     const heuresGEJour = est.heuresJour != null
       ? Math.round(est.heuresJour * 10) / 10
       : litresParHeure > 0 ? Math.round((consoJour / litresParHeure) * 10) / 10 : null;
-    const joursAvantLivraison = Math.round(((dateLivraison - now) / DAY) * 10) / 10;
+    const joursAvantLivraison = dateLivraison != null ? Math.round(((dateLivraison - now) / DAY) * 10) / 10 : null;
 
     // On ne retient que les sites dus dans l'horizon (sauf scan complet pour anomalies).
-    if (!opts.all && autonomieJours > horizon) continue;
+    if (!opts.all && (autonomieJours == null || autonomieJours > horizon)) continue;
 
-    const capacite = site.cuveVolumeLitres != null ? n(site.cuveVolumeLitres) : null;
-    const joursJusquaLivraison = Math.max(0, joursAvantLivraison);
+    const joursJusquaLivraison = Math.max(0, joursAvantLivraison ?? 0);
     const stockALivraison = Math.max(0, stockActuel - consoJour * joursJusquaLivraison);
     const cible = capacite ?? consoJour * (horizon + leadSec); // remplir la cuve, ou viser l'horizon
     // Le gasoil déjà en route ou planifié est déduit : sans cela le site
@@ -706,7 +746,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     const prevue = prevues.get(site.id) ?? null;
     const quantiteRecommandee = Math.max(0, Math.round(cible - stockALivraison - (prevue?.litres ?? 0)));
     const livraisonPrevue: LivraisonPrevue | null = prevue
-      ? { ...prevue, apresRupture: prevue.date != null && new Date(prevue.date).getTime() > dateRupture }
+      ? { ...prevue, apresRupture: prevue.date != null && dateRupture != null && new Date(prevue.date).getTime() > dateRupture }
       : null;
 
     // Seuil DURCI pour un site 100 % gasoil : sans secteur pour encaisser un
@@ -714,7 +754,7 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
     // avec quelques jours d'avance (réglable, 0 = désactivé).
     const rang = rangEnergie(site.powerConfig, site.statutGE);
     const margeGasoil = rang === 0 ? getNum('appro.margeGePermanentJours', 2) : 0;
-    const priorite = prioriteAppro(autonomieJours, leadSec + margeGasoil, getNum('appro.margeUrgentJours', 5));
+    const priorite = prioriteAppro(autonomieJours ?? Infinity, leadSec + margeGasoil, getNum('appro.margeUrgentJours', 5));
 
     out.push({
       siteId: site.id, code: site.code, nom: site.nom, region: site.region,
@@ -730,8 +770,8 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
       derniereMesure: etat?.mesure ? etat.reference.toISOString() : null,
       heuresGEJour,
       autonomieJours,
-      dateRupture: new Date(dateRupture).toISOString(),
-      dateLivraisonCible: new Date(dateLivraison).toISOString(),
+      dateRupture: dateRupture != null ? new Date(dateRupture).toISOString() : null,
+      dateLivraisonCible: dateLivraison != null ? new Date(dateLivraison).toISOString() : null,
       joursAvantLivraison,
       quantiteRecommandee,
       priorite,
@@ -744,8 +784,9 @@ async function forecastSitesImpl(opts: { region?: string; horizonJours?: number;
   // requis), la dépendance au gasoil départage : un site sans secours passe
   // devant un site secouru par la CEET.
   return out.sort((a, b) => {
-    const ja = Math.ceil(a.joursAvantLivraison ?? 0);
-    const jb = Math.ceil(b.joursAvantLivraison ?? 0);
+    // Sans date de livraison (groupe à l'arrêt) : en fin de liste.
+    const ja = Math.ceil(a.joursAvantLivraison ?? Number.MAX_SAFE_INTEGER);
+    const jb = Math.ceil(b.joursAvantLivraison ?? Number.MAX_SAFE_INTEGER);
     if (ja !== jb) return ja - jb;
     if (a.rangEnergie !== b.rangEnergie) return a.rangEnergie - b.rangEnergie;
     return (a.autonomieJours ?? 0) - (b.autonomieJours ?? 0);

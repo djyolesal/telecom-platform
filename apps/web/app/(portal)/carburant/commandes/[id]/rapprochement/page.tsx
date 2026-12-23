@@ -13,6 +13,8 @@ import { defilable } from '@/lib/defilable';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
+const SOURCE_CONSO: Record<string, string> = { bilan: 'bilan de cuve', horametre: 'compteur horaire', historique: 'historique des relevés', regional: 'médiane régionale', theorique: 'formule théorique' };
+
 interface LigneMois {
   mois: number; commande: number; charge: number; planifie: number;
   livrePlan: number; livreHorsPlan: number; livreTotal: number;
@@ -206,7 +208,7 @@ export default function RapprochementPage() {
                   {data.arrete.anticipe && (
                     <td className="text-right text-blue-700">
                       {c.projectionLitres != null
-                        ? <span title={`Source : ${c.sourceProjection ?? '-'}`}>+{fmtNumber(c.projectionLitres)}</span>
+                        ? <span title={`Source : ${SOURCE_CONSO[c.sourceProjection ?? ''] ?? '-'}`}>+{fmtNumber(c.projectionLitres)}</span>
                         : <span className="text-gray-500">-</span>}
                     </td>
                   )}

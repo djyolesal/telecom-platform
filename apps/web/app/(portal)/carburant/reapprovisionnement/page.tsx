@@ -24,7 +24,8 @@ const PRIO_COLORS: Record<string, string> = { CRITIQUE: 'bg-red-600 text-white',
 const PRIO_LABEL: Record<string, string> = { CRITIQUE: 'Critique', URGENT: 'Urgent', A_PLANIFIER: 'À planifier' };
 
 const SOURCES_CONSO: Record<string, { label: string; classe: string; aide: string }> = {
-  horametre:  { label: 'Mesurée',    classe: 'bg-green-100 text-green-700', aide: 'Débit réel × heures de marche mesurées (compteur horaire)' },
+  bilan:      { label: 'Bilan de cuve', classe: 'bg-green-100 text-green-700', aide: 'Gasoil réellement sorti de la cuve entre les dernières visites : jauges, livraisons et mouvements' },
+  horametre:  { label: 'Mesurée',    classe: 'bg-blue-100 text-blue-700', aide: 'Débit réel × heures de marche mesurées (compteur horaire)' },
   historique: { label: 'Historique', classe: 'bg-blue-100 text-blue-700',   aide: "Moyenne mobile des litres/jour d'après les relevés de cuve" },
   regional:   { label: 'Régionale',  classe: 'bg-amber-100 text-amber-700', aide: 'Heures de coupure médianes de la région × débit du GE' },
   theorique:  { label: 'Théorique',  classe: 'bg-gray-200 text-gray-600',   aide: 'Formule kVA × facteur de charge - aucune mesure terrain disponible' },
@@ -102,7 +103,7 @@ export default function ReapprovisionnementPage() {
     ) },
     { key: 'consoJour', header: 'Conso/j (L)', align: 'right', render: (s) => fmtNumber(s.consoJour) },
     // La SOURCE du chiffre, en clair : un manager doit voir d'un coup d'œil si
-    // la conso d'un site est MESURÉE (compteur horaire), déduite de l'historique,
+    // la conso d'un site vient de sa cuve, du compteur horaire, est déduite de l'historique,
     // ou simplement supposée - l'infobulle au survol ne suffisait pas.
     { key: 'source', header: 'Source', align: 'center', render: (s) => {
       const src = SOURCES_CONSO[s.source] ?? SOURCES_CONSO.theorique;
@@ -189,7 +190,7 @@ export default function ReapprovisionnementPage() {
 
       {tab === 'sites' && (data?.sites.length
         ? <><DataTable columns={cols} data={data.sites} rowKey={(s) => s.siteId} rowClassName={(s) => s.priorite === 'CRITIQUE' ? 'bg-red-50' : undefined} />
-            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail. La quantité recommandée déduit le gasoil déjà prévu sur des camions planifiés ou en route, brouillons compris ; un bon planifié depuis plus de 15 jours sans livraison n&apos;est plus déduit.</p></>
+            <p className="text-xs text-gray-500 mt-2">Stock estimé = dernier stock connu moins la consommation depuis la mesure. Une date de rupture en rouge est déjà passée. La colonne « Source » indique d&apos;où vient chaque conso : bilan de cuve (gasoil sorti entre les dernières visites) ou, si les jauges manquent, mesurée (compteur horaire), historique (relevés de cuve), régionale (coupures médianes) ou théorique (formule kVA). Survolez le badge pour le détail. La quantité recommandée déduit le gasoil déjà prévu sur des camions planifiés ou en route, brouillons compris ; un bon planifié depuis plus de 15 jours sans livraison n&apos;est plus déduit.</p></>
         : <EmptyState title="Aucun site à livrer sur l'horizon" hint="Tous les sites ont une autonomie supérieure à l'horizon choisi." />)}
 
       {tab === 'tournees' && (

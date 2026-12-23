@@ -1,4 +1,5 @@
-import { estimerConsoJour, ReleveConsoLite, SiteForecast } from './replenishment.service';
+import { consoBilanCuve, entreesEntre, FENETRE_HISTORIQUE_JOURS, SEUIL_VIDE_L, TOLERANCE_REMONTEE_L, visiteAmbigue } from './bilanCuve.service';
+import { consoRetenue, estimerConsoJour, ReleveConsoLite, SiteForecast } from './replenishment.service';
 import { PointStock } from './stockCourant.service';
 
 /**
@@ -24,21 +25,11 @@ import { PointStock } from './stockCourant.service';
  */
 
 const DAY = 86_400_000;
-const FENETRE_HISTORIQUE_JOURS = 120; // même fenêtre que forecastSites
 export const ECART_MAX_JOURS = 45;    // au-delà, deux visites ne forment plus un intervalle utile
-/** Seuil sous lequel une cuve est tenue pour vide à la mesure : la vraie conso est alors inconnue. */
-const SEUIL_VIDE_L = 50;
-/** Remontée inexpliquée tolérée (bruit de jauge) avant de soupçonner une livraison non enregistrée. */
-const TOLERANCE_REMONTEE_L = 100;
-/** Livraison trop près d'une visite : on ne sait pas de quel côté de la jauge elle tombe (heure de saisie). */
-const AMBIGU_MS = DAY;
-const LIVRAISON_MIN_L = 100;
 /** Sous cette conso habituelle, une erreur en jours n'a pas de sens (site qui ne consomme presque rien). */
 export const CONSO_MIN_JOURS = 5;
-/** Bilan de cuve : nombre d'intervalles retenus, les plus récents. */
-const BILAN_NB_INTERVALLES = 3;
 
-export const METHODES_PREV = ['PLATEFORME', 'BILAN_CUVE', 'DERNIER_INTERVALLE', 'THEORIQUE'] as const;
+export const METHODES_PREV = ['PLATEFORME', 'ANCIEN_CALCUL', 'DERNIER_INTERVALLE', 'THEORIQUE'] as const;
 export type MethodePrev = (typeof METHODES_PREV)[number];
 
 export type Categorie = 'MESURABLE' | 'VIDE_A_LA_MESURE' | 'LIVRAISON_AMBIGUE' | 'REMONTEE_SANS_LIVRAISON';
@@ -79,47 +70,10 @@ export interface DonneesSite {
   heuresRegionAu: (d: Date) => number | null;
 }
 
-const entreesEntre = (ev: PointStock[], a: Date, b: Date) =>
-  ev.filter((e) => e.date > a && e.date <= b).reduce((s, e) => s + e.litres, 0);
-
 function prevoir(depart: number, entrees: number, jours: number, consoJour: number | null, mesure: number): PrevisionMethode {
   if (consoJour == null) return { consoJour: null, stockPrevu: null, ecartL: null, ecartJours: null };
   const stockPrevu = depart + entrees - consoJour * jours;
   return { consoJour, stockPrevu, ecartL: stockPrevu - mesure, ecartJours: null }; // jours : posés une fois la conso du site connue
-}
-
-/**
- * Livraison ou mouvement trop près de la visite : on ne sait pas s'il est déjà
- * dans la jauge (l'heure de saisie n'est pas l'heure de livraison).
- */
-const visiteAmbigue = (ev: PointStock[], v: PointStock) =>
-  ev.some((e) => Math.abs(e.litres) >= LIVRAISON_MIN_L && Math.abs(e.date.getTime() - v.date.getTime()) < AMBIGU_MS);
-
-/**
- * BILAN DE CUVE : gasoil réellement sorti de la cuve par jour, d'après les
- * jauges et les livraisons des `BILAN_NB_INTERVALLES` derniers intervalles
- * exploitables connus à `au` (120 jours au plus). Total des litres ÷ total des
- * jours : un intervalle court, dominé par le bruit de jauge, pèse peu.
- *
- * Une visite ambiguë est sautée (l'intervalle s'étend jusqu'à la suivante). Sont
- * écartés les intervalles finissant cuve vide (la vraie conso est inconnue) et
- * les remontées sans livraison enregistrée. Null si rien d'exploitable ; 0 est
- * une vraie réponse (groupe qui n'a pas tourné).
- */
-export function consoBilanCuve(visites: PointStock[], evenements: PointStock[], au: Date): number | null {
-  const debut = au.getTime() - FENETRE_HISTORIQUE_JOURS * DAY;
-  const sures = visites.filter((v) => v.date.getTime() >= debut && v.date <= au && !visiteAmbigue(evenements.filter((e) => e.date <= au), v));
-  let litres = 0, jours = 0, nb = 0;
-  for (let i = sures.length - 1; i >= 1 && nb < BILAN_NB_INTERVALLES; i--) {
-    const [a, b] = [sures[i - 1], sures[i]];
-    const j = (b.date.getTime() - a.date.getTime()) / DAY;
-    const sorti = a.litres + entreesEntre(evenements, a.date, b.date) - b.litres;
-    if (j < 1 || b.litres <= SEUIL_VIDE_L || sorti < -TOLERANCE_REMONTEE_L) continue;
-    litres += sorti;
-    jours += j;
-    nb += 1;
-  }
-  return nb ? Math.max(0, litres / jours) : null;
 }
 
 /** Rejoue la prévision à chaque visite de la période [depuis, jusqua). */
@@ -142,15 +96,19 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
     // Ce que la plateforme aurait estimé à T0, avec les seuls relevés connus alors.
     const debut = t0.date.getTime() - FENETRE_HISTORIQUE_JOURS * DAY;
     const connus = d.releves.filter((r) => r.date.getTime() >= debut && r.date <= t0.date);
-    const est = estimerConsoJour({
+    const donnees = {
       releves: connus,
       litresParHeureTheorique: d.theorique.litresParHeure,
       heuresJourTheorique: d.theorique.heuresJourTheorique,
       heuresJourRegion: d.heuresRegionAu(t0.date),
       nbGroupes: d.theorique.nbGroupes,
       groupesActifs: d.groupesActifs,
-    });
-    const consoPlateforme = est.consoJour > 0 ? est.consoJour : d.theorique.consoTheoriqueJour;
+    };
+    const theo = d.theorique.consoTheoriqueJour;
+    const est = estimerConsoJour({ ...donnees, bilanCuveJour: consoBilanCuve(d.visites, d.evenements, t0.date) });
+    const consoPlateforme = consoRetenue(est, theo);
+    // Calcul d'avant le 23/12/2026 (débit × heures d'abord), gardé comme repère.
+    const consoAncienne = consoRetenue(estimerConsoJour(donnees), theo);
 
     // Repère naïf : la conso réelle de l'intervalle précédent, telle quelle.
     let consoDernier: number | null = null;
@@ -169,10 +127,10 @@ export function essaisPrevisionSite(d: DonneesSite, depuis: Date, jusqua: Date):
       du: t0.date, au: t1.date, jours, depart: t0.litres, entrees, mesure: t1.litres,
       consoReelleJour, consoSiteJour: null, source: est.source, categorie,
       prevu: {
-        PLATEFORME: essai(positive(consoPlateforme)),
-        BILAN_CUVE: essai(consoBilanCuve(d.visites, d.evenements, t0.date)),
+        PLATEFORME: essai(est.source === 'bilan' ? consoPlateforme : positive(consoPlateforme)),
+        ANCIEN_CALCUL: essai(positive(consoAncienne)),
         DERNIER_INTERVALLE: essai(consoDernier),
-        THEORIQUE: essai(positive(d.theorique.consoTheoriqueJour)),
+        THEORIQUE: essai(positive(theo)),
       },
     });
   }
