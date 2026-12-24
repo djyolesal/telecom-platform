@@ -15,13 +15,14 @@ import { redisClient } from './config/redis';
 import { ensureBucket } from './config/minio';
 import { metricsMiddleware, metricsHandler } from './config/metrics';
 import { setupSocketIO } from './sockets';
-import { setupCronJobs } from './jobs/scheduler';
+import { setupCronJobs, arreterCronJobs } from './jobs/scheduler';
 import { loadSettings } from './services/settings.service';
 import { loadTacheOverrides } from './services/tachesPreventives.service';
 import { fermerConsole } from './services/consoleSql.service';
 import { router } from './routes';
 import { errorHandler } from './middlewares/errorHandler';
 import { logger } from './utils/logger';
+import { arreterProprement } from './utils/arret';
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -54,9 +55,13 @@ app.use(morgan('combined', { stream: { write: (msg) => logger.info(msg.trim()) }
 app.use(metricsMiddleware);
 
 // ── Métriques Prometheus ──────────────────────────────────────
-// Scrapées par Prometheus DANS le réseau Docker interne. Si METRICS_TOKEN est
-// défini, l'exiger (défense en profondeur au cas où /metrics serait exposé).
+// Scrapées par Prometheus DANS le réseau Docker interne, jamais depuis Internet.
+// Une requête publique passe forcément par nginx, qui pose `X-Forwarded-For` :
+// Prometheus, lui, interroge l'API en direct. nginx refuse déjà /api/metrics ;
+// ce contrôle tient même si sa configuration change. Si METRICS_TOKEN est
+// défini, il est exigé en plus.
 app.get('/metrics', (req, res) => {
+  if (req.headers['x-forwarded-for']) return res.status(404).end();
   const token = env.METRICS_TOKEN;
   if (token && req.header('Authorization') !== `Bearer ${token}`) {
     return res.status(401).end();
@@ -96,7 +101,10 @@ app.get('/health', async (_req, res) => {
     await redisClient.ping();
     res.json({ status: 'ok', timestamp: new Date().toISOString(), version: versionApi });
   } catch (err) {
-    res.status(503).json({ status: 'error', message: String(err) });
+    // Route publique : le détail (hôte, port, utilisateur de la base) reste
+    // dans le journal du serveur.
+    logger.error('[health] service indisponible', err);
+    res.status(503).json({ status: 'error', message: 'Service indisponible' });
   }
 });
 
@@ -140,13 +148,37 @@ async function bootstrap() {
   }
 }
 
-// Graceful shutdown
-process.on('SIGTERM', async () => {
-  logger.info('SIGTERM reçu - arrêt gracieux...');
-  await fermerConsole().catch(() => undefined);
-  await prisma.$disconnect();
-  await redisClient.quit();
-  httpServer.close(() => process.exit(0));
-});
+// ── Arrêt propre ──────────────────────────────────────────────
+// Le plafond reste SOUS `stop_grace_period` (30 s, docker-compose.yml) : au-delà
+// Docker tue le processus sans prévenir.
+const DELAI_ARRET_MS = 25_000;
+let arretEnCours = false;
+
+async function arreter(signal: string) {
+  if (arretEnCours) return;
+  arretEnCours = true;
+  logger.info(`${signal} reçu - arrêt propre...`);
+  const complet = await arreterProprement({
+    delaiMs: DELAI_ARRET_MS,
+    entrees: [
+      { nom: 'travaux planifiés', fermer: arreterCronJobs },
+      // Déconnecte les sockets PUIS ferme le serveur HTTP. `httpServer.close()`
+      // seul attendait que chaque portail et chaque téléphone connecté en temps
+      // réel se déconnecte de lui-même : il ne rendait jamais la main.
+      { nom: 'http', fermer: () => io.close() },
+    ],
+    ressources: [
+      { nom: 'console SQL', fermer: fermerConsole },
+      { nom: 'base', fermer: () => prisma.$disconnect() },
+      { nom: 'redis', fermer: () => redisClient.quit() },
+    ],
+    surErreur: (nom, err) => logger.error(`Arrêt : échec de fermeture (${nom})`, err),
+  });
+  if (complet) logger.info('Arrêt terminé');
+  else logger.warn(`Arrêt forcé après ${DELAI_ARRET_MS / 1000} s : des requêtes étaient encore en cours`);
+  process.exit(0);
+}
+process.on('SIGTERM', () => void arreter('SIGTERM'));
+process.on('SIGINT', () => void arreter('SIGINT'));
 
 bootstrap();

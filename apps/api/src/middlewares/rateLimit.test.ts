@@ -146,3 +146,15 @@ describe('rateLimit - refresh par empreinte de jeton', () => {
     expect([...store.keys()].some((k) => k.startsWith('rl:login'))).toBe(false);
   });
 });
+
+describe('rateLimit - opérations lourdes, par utilisateur', () => {
+  const lourd = () => rateLimit({ windowSec: 60, max: 3, keyPrefix: 'heavy', identite: (r: any) => r.user?.id ?? '' });
+  const reqDe = (id: string) => ({ ip: '41.0.0.1', socket: {}, body: {}, user: { id } });
+
+  it('un collègue du même bureau (même IP) garde son propre quota', async () => {
+    const mw = lourd();
+    for (let i = 0; i < 3; i++) await jouer(mw, reqDe('ama'));
+    expect(await jouer(mw, reqDe('ama'))).toBe(429);
+    expect(await jouer(mw, reqDe('koffi'))).toBe(200);
+  });
+});

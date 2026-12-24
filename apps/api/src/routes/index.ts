@@ -58,8 +58,11 @@ export const router = Router();
 // verrouillaient mutuellement alors que leurs identifiants étaient bons.
 const loginLimit = rateLimit({ windowSec: 900, max: 10, ipMax: 60, keyPrefix: 'login', failClosed: true, countOnlyFailures: true });
 const resetLimit = rateLimit({ windowSec: 3600, max: 5, keyPrefix: 'pwreset', failClosed: true });      // 5 / h
-// Génération lourde (PDF, exports xlsx/pdf, rapport mensuel) : plafond par IP anti-DoS applicatif.
-const heavyLimit = rateLimit({ windowSec: 60, max: 20, keyPrefix: 'heavy' });
+// Génération lourde (PDF, exports xlsx/pdf, tableaux de bord) : plafond PAR
+// UTILISATEUR. Compté par IP, il était partagé par tout un bureau (une seule
+// adresse publique) : quelques collègues sur leur tableau de bord suffisaient à
+// faire refuser l'export d'un autre.
+const heavyLimit = rateLimit({ windowSec: 60, max: 20, keyPrefix: 'heavy', identite: (req) => req.user?.id ?? '' });
 router.post('/auth/login', loginLimit, validate({ body: loginSchema }), authCtrl.login);
 // Le refresh a SON PROPRE compteur, par EMPREINTE DE JETON (une session = un
 // quota). Il partageait celui du login : sans champ `email`, toutes les sessions

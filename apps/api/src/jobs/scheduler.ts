@@ -136,3 +136,8 @@ export function setupCronJobs() {
 
   logger.info('✅ 12 cron jobs planifiés (TZ: Africa/Lome ; sauvegarde = cron système hôte)');
 }
+
+/** N'en démarre plus aucun (arrêt du serveur). Un travail déjà lancé va à son terme. */
+export function arreterCronJobs(): void {
+  cron.getTasks().forEach((t) => t.stop());
+}
