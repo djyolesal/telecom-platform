@@ -43,10 +43,29 @@ const DEPENDANCE: Record<number, { label: string; classe: string; aide: string }
   3: { label: 'Secouru CEET', classe: 'bg-gray-100 text-gray-600', aide: 'Cuve vide = risque seulement pendant les coupures secteur.' },
 };
 interface Anomalie { siteId: string; code: string; nom: string; region: string; consoReelleJour: number; consoTheoriqueJour: number; ecartPct: number; type: string; tendance: string; manquantAssocie: boolean; severite: string }
-interface Tournee { region: string; sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number }>; total: number; capacite: number; distanceKm: number; tauxRemplissage: number }
+interface Tournee {
+  region: string; total: number; complement: number; capacite: number; distanceKm: number; tauxRemplissage: number;
+  nbCritiques: number; livrerAvant: string | null;
+  sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number; complement?: { detourKm: number; autonomieJours: number } }>;
+}
+interface Flotte { capacites: number[]; source: 'FLOTTE' | 'PARAMETRE'; nbSansCapacite: number }
 interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' | 'DEJA_PREVU'; prevu?: number; date?: string | null }
-interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; hauteurRobinetCm: number; hauteurReserveCm: number; capaciteCamion: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbReserveSeule: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; totalKm: number; tauxRemplissageMoyen: number } }
+interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; hauteurRobinetCm: number; hauteurReserveCm: number; flotte: Flotte; complementJours: number; complementDetourKm: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbReserveSeule: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; volumeComplement: number; totalKm: number } }
 interface BCOption { id: string; numero: string }
+
+/** La tournée sans les compléments décochés. Chacun rend le détour qu'il ajoutait. */
+function sansRetires(tr: Tournee, retires: Set<string>): Tournee {
+  const otes = tr.sites.filter((s) => s.complement && retires.has(s.siteId));
+  if (!otes.length) return tr;
+  const litres = otes.reduce((s, x) => s + x.quantite, 0);
+  const total = tr.total - litres;
+  return {
+    ...tr, total, complement: tr.complement - litres,
+    sites: tr.sites.filter((s) => !otes.includes(s)),
+    distanceKm: Math.max(0, tr.distanceKm - otes.reduce((s, x) => s + x.complement!.detourKm, 0)),
+    tauxRemplissage: Math.round((total / tr.capacite) * 100),
+  };
+}
 
 export default function ReapprovisionnementPage() {
   const [tab, setTab] = useState<'sites' | 'tournees' | 'anomalies'>('sites');
@@ -57,6 +76,14 @@ export default function ReapprovisionnementPage() {
   // Brouillons créés ici. La tournée d'origine disparaît au recalcul (son gasoil
   // est désormais prévu) : un repère par numéro d'ordre désignerait la suivante.
   const [crees, setCrees] = useState<{ id: string; libelle: string }[]>([]);
+
+  // Compléments décochés par le responsable (un site ne complète qu'une tournée).
+  const [retires, setRetires] = useState<Set<string>>(new Set());
+  const basculer = (id: string) => setRetires((s) => {
+    const n = new Set(s);
+    if (!n.delete(id)) n.add(id);
+    return n;
+  });
 
   const { data: bcs = [] } = useQuery({
     queryKey: ['bcs-options'],
@@ -80,13 +107,18 @@ export default function ReapprovisionnementPage() {
 
   const createBrouillon = useMutation({
     mutationFn: (vars: { tournee: Tournee }) => api.post('/bons-livraison/brouillon', {
-      bonCommandeId: bcId, mois: parseInt(mois),
+      bonCommandeId: bcId, mois: parseInt(mois), citerneLitres: vars.tournee.capacite,
       lignes: vars.tournee.sites.map((s) => ({ siteId: s.siteId, volumePrevuLitres: s.quantite })),
     }).then((r) => r.data.data as { id: string }),
   });
 
   if (isLoading) return <Loading />;
   const t = data?.totaux;
+  const tournees = (data?.tournees ?? []).map((tr) => ({ complete: tr, retenue: sansRetires(tr, retires) }));
+  const somme = (f: (tr: Tournee) => number) => tournees.reduce((s, x) => s + f(x.retenue), 0);
+  const complements = somme((tr) => tr.complement);
+  const flotte = data?.params.flotte;
+  const nbCamions = flotte?.source === 'FLOTTE' ? flotte.capacites.length : 0;
 
   const cols: Column<SiteForecast>[] = [
     { key: 'nom', header: 'Site', render: (s) => <span className="font-medium text-gray-800">{s.nom}</span> },
@@ -198,14 +230,25 @@ export default function ReapprovisionnementPage() {
       {tab === 'tournees' && (
         <div>
           <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-gray-600">
-            <span><Truck size={14} className="inline -mt-0.5 mr-1 text-[rgb(var(--accent))]" /><b>{t?.nbTournees ?? 0}</b> tournées optimisées</span>
-            <span>≈ <b>{fmtNumber(t?.totalKm ?? 0)}</b> km au total</span>
-            <span>remplissage moyen <b>{t?.tauxRemplissageMoyen ?? 0} %</b></span>
-            <span className="text-xs text-gray-500">(regroupement par balayage géographique + 2-opt)</span>
+            <span><Truck size={14} className="inline -mt-0.5 mr-1 text-[rgb(var(--accent))]" /><b>{tournees.length}</b> tournées, les plus urgentes d&apos;abord</span>
+            <span>≈ <b>{fmtNumber(Math.round(somme((tr) => tr.distanceKm)))}</b> km au total</span>
+            <span>remplissage moyen <b>{tournees.length ? Math.round(somme((tr) => tr.tauxRemplissage) / tournees.length) : 0} %</b></span>
+            {complements > 0 && <span>dont <b>{fmtNumber(complements)} L</b> de compléments</span>}
             {(data?.params.pasTourneeLitres ?? 0) > 1 && (
               <span className="text-xs text-gray-500">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.</span>
             )}
           </div>
+
+          {flotte && (
+            <p className={`mb-3 rounded-lg border px-3 py-2 text-xs ${nbCamions ? 'border-gray-200 bg-gray-50 text-gray-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+              {nbCamions
+                ? <><b>{nbCamions} camion(s) de la flotte</b> à tour de rôle : {flotte.capacites.map((c) => `${fmtNumber(c)} L`).join(', ')}.{tournees.length > nbCamions ? ` Il faut environ ${Math.ceil(tournees.length / nbCamions)} voyages par camion.` : ''}</>
+                : <><b>Aucun camion actif n&apos;a de capacité renseignée</b> : tournées calculées avec {fmtNumber(flotte.capacites[0])} L par camion.</>}
+              {flotte.nbSansCapacite > 0 && ` ${flotte.nbSansCapacite} camion(s) actif(s) sans capacité exploitable ne sont pas comptés.`}
+              {' '}<Link href="/carburant/flotte" className="underline">Flotte transport</Link>
+              {data!.params.complementJours > 0 && <span className="mt-1 block">Un complément est un site pas encore à livrer, mais dont le tour vient dans les {fmtNumber(data!.params.complementJours)} jours après l&apos;horizon, à {fmtNumber(data!.params.complementDetourKm)} km de détour au plus. Sa quantité tient dans sa cuve aujourd&apos;hui. Décochez ceux que vous ne voulez pas.</span>}
+            </p>
+          )}
 
           {/* Un site à livrer absent des tournées doit se voir, surtout s'il est critique. */}
           {(() => {
@@ -248,33 +291,50 @@ export default function ReapprovisionnementPage() {
             </div>
           )}
 
-          {!data?.tournees.length ? (
+          {!tournees.length ? (
             <EmptyState title="Aucune tournée suggérée" />
           ) : (
             <div className="grid md:grid-cols-2 gap-4">
-              {data.tournees.map((tr, i) => {
+              {tournees.map(({ complete, retenue: tr }, i) => {
                 const pct = Math.min(100, Math.round((tr.total / tr.capacite) * 100));
                 return (
                   <div key={i} className="bg-white rounded-xl border border-gray-100 p-4">
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-semibold text-gray-800 text-sm">{tr.region} · {tr.sites.length} sites</h3>
+                      <h3 className="font-semibold text-gray-800 text-sm">
+                        {tr.region} · {tr.sites.length} site(s)
+                        {tr.nbCritiques > 0 && <Badge className={`ml-2 ${PRIO_COLORS.CRITIQUE}`}>{tr.nbCritiques} critique(s)</Badge>}
+                      </h3>
                       <span className="text-xs text-gray-500">{fmtNumber(tr.total)} / {fmtNumber(tr.capacite)} L · {tr.tauxRemplissage}%</span>
                     </div>
                     <div className="h-1.5 w-full rounded bg-gray-100 mb-1"><div className="h-1.5 rounded bg-[rgb(var(--accent))]" style={{ width: `${pct}%` }} /></div>
-                    <p className="text-xs text-gray-500 mb-3">≈ {fmtNumber(tr.distanceKm)} km de tournée</p>
-                    <div ref={defilable} aria-label="Sites de la tournée" className="mb-3 max-h-40 overflow-y-auto">
+                    <p className="text-xs text-gray-500 mb-3">
+                      Citerne de {fmtNumber(tr.capacite)} L · ≈ {fmtNumber(tr.distanceKm)} km
+                      {tr.livrerAvant && <> · <span className={new Date(tr.livrerAvant) <= new Date() ? 'font-medium text-red-600' : ''}>à livrer le {fmtDate(tr.livrerAvant)}</span></>}
+                    </p>
+                    <div ref={defilable} aria-label="Sites de la tournée" className="mb-3 max-h-56 overflow-y-auto">
                     <ul className="text-sm space-y-1">
-                      {tr.sites.map((s, si) => (
-                        <li key={`${s.siteId}-${si}`} className="flex justify-between">
-                          <span className="text-gray-700">
+                      {complete.sites.map((s, si) => {
+                        const retire = !!s.complement && retires.has(s.siteId);
+                        const libelle = (
+                          <span className={retire ? 'text-gray-500 line-through' : 'text-gray-700'}>
                             {s.nom}
                             {s.nbPassages && s.nbPassages > 1 && (
                               <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700" title="Ce site nécessite plusieurs camions">passage {s.passage}/{s.nbPassages}</span>
                             )}
                           </span>
-                          <span className="font-medium">{fmtNumber(s.quantite)} L</span>
-                        </li>
-                      ))}
+                        );
+                        return (
+                          <li key={`${s.siteId}-${si}`} className="flex justify-between gap-3">
+                            {s.complement ? (
+                              <label className="flex min-w-0 cursor-pointer items-start gap-2">
+                                <input type="checkbox" className="mt-1" checked={!retire} onChange={() => basculer(s.siteId)} />
+                                <span>{libelle}<span className="block text-xs text-gray-500">complément · autonomie {fmtNumber(s.complement.autonomieJours)} j · + {fmtNumber(s.complement.detourKm)} km</span></span>
+                              </label>
+                            ) : libelle}
+                            <span className={`whitespace-nowrap font-medium ${retire ? 'text-gray-500 line-through' : ''}`}>{fmtNumber(s.quantite)} L</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                     </div>
                     {/* Bloqué pendant le recalcul : la liste va changer sous le curseur. */}

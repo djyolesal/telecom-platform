@@ -2,7 +2,7 @@ import { prisma } from '../config/database';
 import { env } from '../config/env';
 import { getNum, loadSettings } from '../services/settings.service';
 import { logger } from '../utils/logger';
-import { auPas, autonomieDe, forecastSites, SiteForecast } from '../services/replenishment.service';
+import { auPas, autonomieDe, flotteCiternes, forecastSites, SiteForecast } from '../services/replenishment.service';
 import { chargerCuves, litresSousHauteur } from '../services/fondCuve.service';
 import { rejouerRegle } from '../services/precisionPrevisions.service';
 import { SEUIL_VIDE_L } from '../services/bilanCuve.service';
@@ -42,7 +42,9 @@ async function main() {
   await loadSettings();
   const horizon = getNum('appro.horizonJours', env.APPRO_HORIZON_JOURS);
   const pas = getNum('appro.pasTourneeLitres', 1000);
-  const camion = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES);
+  // Citerne moyenne de la flotte : les camions partent à tour de rôle.
+  const { capacites } = await flotteCiternes();
+  const camion = capacites.reduce((s, c) => s + c, 0) / capacites.length;
   const robinet = process.argv[2] ? Number(process.argv[2].replace(',', '.')) : getNum('carburant.hauteurRobinetCm', 7);
   if (!(robinet >= 0 && robinet <= 50)) throw new Error('Hauteur du robinet attendue en cm, entre 0 et 50.');
   const hauteurs = [3, 5, 8, 13].map((plus) => robinet + plus);

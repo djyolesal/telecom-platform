@@ -170,7 +170,9 @@ export function settingsCatalog(): SettingMeta[] {
     { key: 'appro.horizonJours', label: 'Horizon de planification', groupe: 'Carburant - réappro', unite: 'j', defaut: env.APPRO_HORIZON_JOURS },
     { key: 'appro.hauteurReserveCm', label: 'Réserve minimale : un site dont la cuve passe sous cette hauteur est à livrer, quelle que soit son autonomie (0 = désactivée)', groupe: 'Carburant - réappro', unite: 'cm', defaut: 10 },
     { key: 'appro.pasTourneeLitres', label: 'Pas des quantités par site dans les tournées suggérées (arrondi inférieur)', groupe: 'Carburant - réappro', unite: 'L', defaut: 1000 },
-    { key: 'appro.camionCapaciteLitres', label: 'Capacité camion', groupe: 'Carburant - réappro', unite: 'L', defaut: env.CAMION_CAPACITE_LITRES },
+    { key: 'appro.camionCapaciteLitres', label: 'Capacité camion, si aucun camion actif de la flotte transport n’a de capacité renseignée', groupe: 'Carburant - réappro', unite: 'L', defaut: env.CAMION_CAPACITE_LITRES },
+    { key: 'appro.complementJours', label: 'Compléter les camions avec les sites proches à livrer dans les jours qui suivent l’horizon (0 = désactivé)', groupe: 'Carburant - réappro', unite: 'j', defaut: 14 },
+    { key: 'appro.complementDetourKm', label: 'Détour maximal pour ajouter un site en complément (à vol d’oiseau)', groupe: 'Carburant - réappro', unite: 'km', defaut: 15 },
     // SLA prestataires (engagements contractuels + pénalités)
     { key: 'sla.delaiResolutionMaxH', label: 'Délai max de résolution incident', groupe: 'SLA prestataires', unite: 'h', defaut: 24 },
     { key: 'sla.tauxPreventifMinPct', label: 'Taux de préventif minimal', groupe: 'SLA prestataires', unite: '%', defaut: 95 },

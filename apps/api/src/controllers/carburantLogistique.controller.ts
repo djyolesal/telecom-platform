@@ -22,7 +22,7 @@ import { rapprochementBc } from '../services/rapprochement.service';
 import { resoudreVehicule, resoudreChauffeur, depassementCiterne } from '../services/referentielTransport.service';
 import { nomUtilisable, statutJaugeage } from '../utils/referentielTransport';
 import { verrouSiteCarburant } from '../services/verrou.service';
-import { estALivrer, forecastSites, sitesHorsTournees, suggestTournees } from '../services/replenishment.service';
+import { estALivrer, forecastSites, sitesHorsTournees, tourneesFlotte } from '../services/replenishment.service';
 import { detectAnomalies, generateSynthese } from '../services/intelligence.service';
 import { getNum } from '../services/settings.service';
 import { clearMemo } from '../utils/memo';
@@ -1566,7 +1566,7 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
     // forecast complet (mémoïsé) partagé avec la détection d'anomalies du même écran.
     const sitesAll = await forecastSites({ region: region || undefined, all: true });
     const sites = sitesAll.filter((s) => estALivrer(s, horizonJours));
-    const tournees = suggestTournees(sites);
+    const { tournees, flotte } = await tourneesFlotte(sitesAll, horizonJours);
     res.json({
       success: true,
       data: {
@@ -1580,7 +1580,9 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
           pasTourneeLitres: getNum('appro.pasTourneeLitres', 1000),
           hauteurRobinetCm: getNum('carburant.hauteurRobinetCm', 7),
           hauteurReserveCm: getNum('appro.hauteurReserveCm', 10),
-          capaciteCamion: getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES),
+          flotte,
+          complementJours: getNum('appro.complementJours', 14),
+          complementDetourKm: getNum('appro.complementDetourKm', 15),
         },
         totaux: {
           nbSites: sites.length,
@@ -1592,6 +1594,7 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
           nbReserveSeule: sites.filter((s) => !(s.autonomieJours != null && s.autonomieJours <= horizonJours)).length,
           volumeRecommande: sites.reduce((s, x) => s + x.quantiteRecommandee, 0),
           nbTournees: tournees.length,
+          volumeComplement: tournees.reduce((s, x) => s + x.complement, 0),
           totalKm: Math.round(tournees.reduce((s, x) => s + x.distanceKm, 0) * 10) / 10,
           tauxRemplissageMoyen: tournees.length ? Math.round(tournees.reduce((s, x) => s + x.tauxRemplissage, 0) / tournees.length) : 0,
         },
@@ -1633,7 +1636,7 @@ export async function getSyntheseAppro(req: Request, res: Response, next: NextFu
  */
 export async function createBrouillonLivraison(req: Request, res: Response, next: NextFunction) {
   try {
-    const { bonCommandeId, mois, annee, lignes } = req.body;
+    const { bonCommandeId, mois, annee, lignes, citerneLitres } = req.body;
     if (!bonCommandeId) throw new AppError('Bon de commande requis', 400);
     const bc = await prisma.bonCommande.findUnique({ where: { id: bonCommandeId } });
     if (!bc) throw new AppError('Bon de commande introuvable', 404);
@@ -1667,7 +1670,7 @@ export async function createBrouillonLivraison(req: Request, res: Response, next
         numeroClient: bc.numeroClient,
         dateChargement: new Date(),
         statut: 'PLANIFIE',
-        observations: 'Brouillon généré par le réapprovisionnement prédictif',
+        observations: `Brouillon généré par le réapprovisionnement prédictif${n(citerneLitres) > 0 ? ` - citerne conseillée : ${Math.round(n(citerneLitres))} L` : ''}`,
         lignes: { create: plan },
       },
       include: { lignes: true },

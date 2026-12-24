@@ -1,4 +1,4 @@
-import { livraisonsPrevuesParSite, LignePrevueLite, prioriteAppro, sitesHorsTournees, suggestTournees, SiteForecast } from './replenishment.service';
+import { candidatsComplement, livraisonsPrevuesParSite, LignePrevueLite, prioriteAppro, sitesHorsTournees, suggestTournees, SiteForecast } from './replenishment.service';
 
 let seq = 0;
 function site(p: Partial<SiteForecast>): SiteForecast {
@@ -7,10 +7,11 @@ function site(p: Partial<SiteForecast>): SiteForecast {
     siteId: p.siteId ?? `s${seq}`, code: p.code ?? `S${seq}`, nom: p.nom ?? `Site ${seq}`,
     region: p.region ?? 'Maritime',
     latitude: p.latitude ?? null, longitude: p.longitude ?? null,
-    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: 0, fondCuve: 0, niveauCuve: null, stockMesure: 0,
+    capaciteCuve: p.capaciteCuve === undefined ? 10000 : p.capaciteCuve, stockActuel: p.stockActuel ?? 0, fondCuve: 0, niveauCuve: p.niveauCuve ?? null, stockMesure: 0,
     consoJour: 100, consoTheoriqueJour: 100, tendance: 'STABLE', source: 'historique',
     derniereMesure: null, heuresGEJour: null,
-    autonomieJours: 5, dateRupture: null, dateLivraisonCible: null, joursAvantLivraison: 5,
+    autonomieJours: p.autonomieJours === undefined ? 5 : p.autonomieJours, dateRupture: null,
+    dateLivraisonCible: p.dateLivraisonCible ?? null, joursAvantLivraison: p.joursAvantLivraison ?? 5,
     quantiteRecommandee: p.quantiteRecommandee ?? 1000, priorite: 'URGENT',
     rangEnergie: p.rangEnergie ?? 0,
     livraisonPrevue: p.livraisonPrevue ?? null,
@@ -372,6 +373,74 @@ describe('tournées par pas de 1 000 L', () => {
     ];
     expect(suggestTournees(sites, 10000, 1000)).toHaveLength(0);
     expect(sitesHorsTournees(sites, 1000).map((h) => [h.nom, h.motif])).toEqual([['Petit', 'SOUS_PAS'], ['Sans cuve', 'SANS_CUVE']]);
+  });
+});
+
+describe('tournées avec la flotte réelle', () => {
+  const FLOTTE = [15000, 19000, 16000];
+  const ici = (i: number) => ({ latitude: 6.1 + i / 1000, longitude: 1.2 });
+
+  it('chaque camion part à son tour, sans dépasser sa citerne ni perdre de gasoil', () => {
+    const sites = Array.from({ length: 24 }, (_, i) => site({ quantiteRecommandee: 4000, latitude: 6 + (i % 5) / 10, longitude: 1 + i / 20 }));
+    const t = suggestTournees(sites, FLOTTE, 1000);
+    expect(t.every((x) => x.total <= x.capacite)).toBe(true);
+    expect(t.reduce((s, x) => s + x.total, 0)).toBe(96000);
+    const parCiterne = FLOTTE.map((c) => t.filter((x) => x.capacite === c).length);
+    expect(Math.max(...parCiterne) - Math.min(...parCiterne)).toBeLessThanOrEqual(1);
+  });
+
+  it('un besoin que seule la grande citerne porte part en un seul voyage', () => {
+    const t = suggestTournees([site({ quantiteRecommandee: 2000, region: 'Kara' }), site({ quantiteRecommandee: 18000, capaciteCuve: 20000 })], FLOTTE, 1000);
+    expect(t.flatMap((x) => x.sites).every((s) => s.nbPassages === undefined)).toBe(true);
+    expect(t.find((x) => x.total === 18000)?.capacite).toBe(19000);
+  });
+
+  it('un reliquat de région prend le plus petit camion en attente', () => {
+    const t = suggestTournees([site({ region: 'Kara', quantiteRecommandee: 3000 }), site({ region: 'Savanes', quantiteRecommandee: 9000 })], FLOTTE, 1000);
+    expect(t.map((x) => [x.total, x.capacite]).sort()).toEqual([[3000, 15000], [9000, 16000]]);
+  });
+
+  it('les tournées les plus urgentes passent devant, avec leurs sites critiques', () => {
+    const t = suggestTournees([
+      site({ region: 'Kara', quantiteRecommandee: 9000, joursAvantLivraison: 6 }),
+      { ...site({ region: 'Savanes', quantiteRecommandee: 2000, joursAvantLivraison: -1, dateLivraisonCible: '2026-12-23T00:00:00.000Z' }), priorite: 'CRITIQUE' },
+    ], FLOTTE, 1000);
+    expect(t.map((x) => [x.region, x.nbCritiques, x.livrerAvant])).toEqual([['Savanes', 1, '2026-12-23T00:00:00.000Z'], ['Kara', 0, null]]);
+  });
+
+  it('complète avec les sites proches, le plus tôt à sec d\'abord, sans déborder', () => {
+    const du = site({ quantiteRecommandee: 11000, ...ici(0) });
+    const candidats = [
+      site({ nom: 'Tard', autonomieJours: 27, ...ici(1) }),
+      site({ nom: 'Tôt', autonomieJours: 16, capaciteCuve: 5000, stockActuel: 2600, quantiteRecommandee: 4900, ...ici(2) }),
+      site({ nom: 'Loin', autonomieJours: 15, latitude: 6.6, longitude: 1.2 }),
+      site({ nom: 'Autre région', region: 'Kara', autonomieJours: 15, ...ici(3) }),
+      site({ nom: 'Pleine', autonomieJours: 15, capaciteCuve: 3000, stockActuel: 2100, ...ici(4) }),
+    ];
+    const [t] = suggestTournees([du], [15000], 1000, { candidats, detourMaxKm: 15 });
+    const comp = t.sites.filter((s) => s.complement).map((s) => [s.nom, s.quantite]).sort();
+    // Tôt : la place du jour (2 400 L), pas les 4 900 L recommandés à terme. Tard : le reste du camion.
+    expect(comp).toEqual([['Tard', 2000], ['Tôt', 2000]]);
+    expect([t.total, t.complement, t.tauxRemplissage]).toEqual([15000, 4000, 100]);
+  });
+
+  it('un site ne complète qu\'un seul camion, et rien ne part sans site à livrer', () => {
+    const candidats = [site({ nom: 'C', autonomieJours: 20, capaciteCuve: 2000, ...ici(1) })];
+    const t = suggestTournees([site({ quantiteRecommandee: 9000, ...ici(0) }), site({ quantiteRecommandee: 9000, ...ici(2) })], [10000 + 2000], 1000, { candidats, detourMaxKm: 15 });
+    expect(t.flatMap((x) => x.sites).filter((s) => s.nom === 'C')).toHaveLength(1);
+    expect(suggestTournees([], FLOTTE, 1000, { candidats, detourMaxKm: 15 })).toEqual([]);
+  });
+
+  it('candidats : tour proche, cuve et GPS connus, rien de déjà prévu', () => {
+    const prevue = { litres: 2000, date: null, bons: ['BR-1'], brouillon: true, apresRupture: false };
+    const l = [
+      site({ nom: 'Dû', autonomieJours: 14, ...ici(0) }), site({ nom: 'Réserve', autonomieJours: 20, niveauCuve: 'SOUS_RESERVE', ...ici(0) }),
+      site({ nom: 'Bon', autonomieJours: 28, ...ici(0) }), site({ nom: 'Lointain', autonomieJours: 29, ...ici(0) }),
+      site({ nom: 'Arrêté', autonomieJours: null, ...ici(0) }), site({ nom: 'Sans GPS', autonomieJours: 20 }),
+      site({ nom: 'Sans cuve', autonomieJours: 20, capaciteCuve: null, ...ici(0) }), site({ nom: 'Prévu', autonomieJours: 20, livraisonPrevue: prevue, ...ici(0) }),
+    ];
+    expect(candidatsComplement(l, 14, 14).map((s) => s.nom)).toEqual(['Bon']);
+    expect(candidatsComplement(l, 14, 0)).toEqual([]);
   });
 });
 

@@ -137,9 +137,19 @@ export interface Tournee {
   region: string;
   // passage/nbPassages : un site dont le besoin dépasse un camion est livré en
   // plusieurs fois (ex. passage 1/2) — plus de troncage silencieux du surplus.
-  sites: Array<{ siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number }>;
+  // complement : site ajouté pour remplir le camion, pas encore à livrer.
+  sites: Array<{
+    siteId: string; code: string; nom: string; quantite: number; passage?: number; nbPassages?: number;
+    complement?: { detourKm: number; autonomieJours: number };
+  }>;
   total: number;
+  /** Litres ajoutés par les compléments, compris dans `total`. */
+  complement: number;
+  /** Citerne conseillée : une capacité de la flotte. */
   capacite: number;
+  nbCritiques: number;
+  /** Date de livraison cible la plus proche parmi les sites à livrer. */
+  livrerAvant: string | null;
   distanceKm: number;        // longueur estimée de la tournée (route optimisée)
   tauxRemplissage: number;   // % de la capacité camion utilisée
 }
@@ -178,7 +188,11 @@ export function sitesHorsTournees(forecasts: SiteForecast[], pas = pasTournee())
 }
 
 // Demande unitaire ≤ capacité camion (part d'un site, avec son n° de passage).
-type Demande = SiteForecast & { _part: number; _passage: number; _nbPassages: number };
+type Demande = SiteForecast & {
+  _part: number; _passage: number; _nbPassages: number;
+  _complement?: { detourKm: number; autonomieJours: number };
+};
+type Chargement = { capacite: number; sites: Demande[] };
 
 /**
  * Découpe chaque besoin en demandes livrables par UN camion : un site nécessitant
@@ -823,15 +837,69 @@ async function forecastSitesImpl(opts: OptsPrevision): Promise<SiteForecast[]> {
   });
 }
 
+/** En dessous, une capacité est une erreur de saisie (« 19 » pour 19 000), pas une citerne. */
+const CITERNE_MIN_L = 1000;
+/** Un arrêt de plus ne se justifie pas pour moins que cela. */
+const COMPLEMENT_MIN_L = 500;
+
+export interface Flotte {
+  /** Une capacité par camion utilisable, de la plus grande à la plus petite. */
+  capacites: number[];
+  /** PARAMETRE : aucun camion actif n'a de capacité, on prend celle des paramètres. */
+  source: 'FLOTTE' | 'PARAMETRE';
+  /** Camions actifs laissés de côté, faute de capacité exploitable. */
+  nbSansCapacite: number;
+}
+
+/** Citernes ACTIVES de la flotte transport : un camion ajouté, retiré ou corrigé change les tournées. */
+export async function flotteCiternes(): Promise<Flotte> {
+  const camions = await prisma.vehicule.findMany({ where: { isActive: true }, select: { capaciteCiterneLitres: true } });
+  const capacites = camions.map((c) => n(c.capaciteCiterneLitres)).filter((c) => c >= CITERNE_MIN_L).sort((a, b) => b - a);
+  const nbSansCapacite = camions.length - capacites.length;
+  return capacites.length
+    ? { capacites, source: 'FLOTTE', nbSansCapacite }
+    : { capacites: [getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES)], source: 'PARAMETRE', nbSansCapacite };
+}
+
+/**
+ * Sites qui peuvent COMPLÉTER un camion : pas encore à livrer, mais dont le tour
+ * vient dans les `jours` qui suivent l'horizon. Un site déjà sur un bon est exclu.
+ */
+export function candidatsComplement(sites: SiteForecast[], horizonJours: number, jours: number): SiteForecast[] {
+  if (!(jours > 0)) return [];
+  return sites.filter((s) => !estALivrer(s, horizonJours) && estALivrer(s, horizonJours + jours)
+    && !s.livraisonPrevue && s.latitude != null && s.longitude != null && (s.capaciteCuve ?? 0) > 0);
+}
+
+/** Tournées de la page et de la synthèse : flotte réelle, camions complétés. `sites` : le parc entier. */
+export async function tourneesFlotte(sites: SiteForecast[], horizonJours: number): Promise<{ tournees: Tournee[]; flotte: Flotte }> {
+  const flotte = await flotteCiternes();
+  const tournees = suggestTournees(sites.filter((s) => estALivrer(s, horizonJours)), flotte.capacites, pasTournee(), {
+    candidats: candidatsComplement(sites, horizonJours, getNum('appro.complementJours', 14)),
+    detourMaxKm: getNum('appro.complementDetourKm', 15),
+  });
+  return { tournees, flotte };
+}
+
 /**
  * Optimisation des tournées (Phase 2) : par région, on minimise le NOMBRE de
  * camions (regroupement capacitaire par balayage angulaire « sweep ») et les
  * KILOMÈTRES (ordre intra-tournée par plus-proche-voisin puis amélioration 2-opt).
+ *
+ * `capacites` : une valeur par camion. Chacun part à son tour, sinon la plus
+ * grande citerne ferait toutes les tournées pendant que les autres attendent.
+ * `complement` : sites proches ajoutés dans la place restante.
  */
-export function suggestTournees(forecasts: SiteForecast[], capacite = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES), pas = pasTournee()): Tournee[] {
-  // Découpe d'abord les besoins en demandes ≤ capacité (gros site = plusieurs
-  // passages), PUIS regroupe — le surplus n'est plus jamais perdu.
-  const dus = explodeDemandes(forecasts, capacite, pas);
+export function suggestTournees(
+  forecasts: SiteForecast[],
+  capacites: number | number[] = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES),
+  pas = pasTournee(),
+  complement?: { candidats: SiteForecast[]; detourMaxKm: number },
+): Tournee[] {
+  const parc = (Array.isArray(capacites) ? [...capacites] : [capacites]).sort((a, b) => b - a);
+  // Découpe d'abord les besoins en demandes ≤ la plus grande citerne (gros site =
+  // plusieurs passages), PUIS regroupe — le surplus n'est plus jamais perdu.
+  const dus = explodeDemandes(forecasts, parc[0], pas);
   const parRegion = new Map<string, Demande[]>();
   for (const f of dus) {
     const arr = parRegion.get(f.region) ?? [];
@@ -839,43 +907,119 @@ export function suggestTournees(forecasts: SiteForecast[], capacite = getNum('ap
     parRegion.set(f.region, arr);
   }
 
-  const tournees: Tournee[] = [];
-  for (const [region, list] of parRegion) {
+  // Prochain camion du tour de rôle capable de porter la demande.
+  let enAttente: number[] = [];
+  const prochaineCiterne = (litres: number): number => {
+    let i = enAttente.findIndex((c) => c >= litres);
+    if (i < 0) { i = enAttente.length; enAttente = [...enAttente, ...parc]; } // parc[0] porte toute demande
+    return enAttente.splice(i, 1)[0];
+  };
+  /** Rend la citerne `c` au tour de rôle contre la plus petite en attente qui suffit. */
+  const plusPetite = (c: number, litres: number): number => {
+    const choix = Math.min(...enAttente.filter((x) => x >= litres && x < c));
+    if (!Number.isFinite(choix)) return c;
+    enAttente[enAttente.indexOf(choix)] = c;
+    return choix;
+  };
+
+  const chargements: Chargement[] = [];
+  for (const list of parRegion.values()) {
     const geo = list.filter((f) => f.latitude != null && f.longitude != null);
     const sansGeo = list.filter((f) => f.latitude == null || f.longitude == null);
 
     // 1) Regroupement capacitaire par balayage angulaire autour du barycentre.
-    const loads = sweepCapacitated(geo, capacite) as Demande[][];
+    const loads = sweepCapacitated(geo, prochaineCiterne);
     // 2) Sites sans coordonnées : placés au mieux (premier camion ayant de la place).
     for (const f of sansGeo) {
-      const q = f._part;
-      const slot = loads.find((l) => l.reduce((s, x) => s + x._part, 0) + q <= capacite);
-      if (slot) slot.push(f); else loads.push([f]);
+      const slot = loads.find((l) => volumeCharge(l.sites) + f._part <= l.capacite);
+      if (slot) slot.sites.push(f); else loads.push({ capacite: prochaineCiterne(f._part), sites: [f] });
     }
-
-    // 3) Pour chaque camion : ordre optimisé + distance.
-    for (const load of loads) {
-      const ordered = twoOpt(nearestNeighbour(load)) as Demande[];
-      const total = ordered.reduce((s, f) => s + f._part, 0);
-      tournees.push({
-        region,
-        sites: ordered.map((f) => ({
-          siteId: f.siteId, code: f.code, nom: f.nom, quantite: f._part,
-          ...(f._nbPassages > 1 ? { passage: f._passage, nbPassages: f._nbPassages } : {}),
-        })),
-        total,
-        capacite,
-        distanceKm: Math.round(pathDistance(ordered) * 10) / 10,
-        tauxRemplissage: Math.round((total / capacite) * 100),
-      });
-    }
+    // 3) Le dernier chargement d'une région est un reliquat : inutile d'y
+    // envoyer un 19 000 L si un plus petit camion attend son tour.
+    const dernier = loads[loads.length - 1];
+    dernier.capacite = plusPetite(dernier.capacite, volumeCharge(dernier.sites));
+    chargements.push(...loads);
   }
-  // Tournées les plus remplies / urgentes d'abord.
-  return tournees.sort((a, b) => b.tauxRemplissage - a.tauxRemplissage);
+
+  // 4) Les plus urgentes d'abord : elles partent en premier, et choisissent en
+  // premier leurs compléments.
+  const urgence = (c: Chargement) => Math.min(...c.sites.map((s) => s.joursAvantLivraison ?? Number.MAX_SAFE_INTEGER));
+  chargements.sort((a, b) => urgence(a) - urgence(b) || volumeCharge(b.sites) - volumeCharge(a.sites));
+
+  // 5) Pour chaque camion : ordre optimisé, compléments, distance.
+  const disponibles = new Set(complement?.candidats ?? []);
+  return chargements.map(({ capacite, sites }) => {
+    let ordered = twoOpt(nearestNeighbour(sites));
+    if (complement) ordered = completer(ordered, capacite, disponibles, complement.detourMaxKm, pas);
+    const total = volumeCharge(ordered);
+    const dates = sites.flatMap((f) => (f.dateLivraisonCible ? [f.dateLivraisonCible] : [])).sort();
+    return {
+      region: sites[0].region,
+      sites: ordered.map((f) => ({
+        siteId: f.siteId, code: f.code, nom: f.nom, quantite: f._part,
+        ...(f._nbPassages > 1 ? { passage: f._passage, nbPassages: f._nbPassages } : {}),
+        ...(f._complement ? { complement: f._complement } : {}),
+      })),
+      total,
+      complement: volumeCharge(ordered.filter((f) => f._complement)),
+      capacite,
+      nbCritiques: new Set(sites.filter((f) => f.priorite === 'CRITIQUE').map((f) => f.siteId)).size,
+      livrerAvant: dates[0] ?? null,
+      distanceKm: Math.round(pathDistance(ordered) * 10) / 10,
+      tauxRemplissage: Math.round((total / capacite) * 100),
+    };
+  });
 }
 
-/** Découpe des sites (avec GPS) en camions ≤ capacité par balayage angulaire (sweep CVRP). */
-function sweepCapacitated(sites: SiteForecast[], capacite: number): SiteForecast[][] {
+const volumeCharge = (sites: Demande[]): number => sites.reduce((s, f) => s + f._part, 0);
+
+/**
+ * Remplit la place restante avec des sites de la même région, sur la route ou
+ * tout près (`detourMaxKm`, à vol d'oiseau), le plus tôt à sec d'abord. Les
+ * retenus sont retirés de `disponibles` : un site ne complète qu'un camion.
+ *
+ * Quantité = place dans la cuve AUJOURD'HUI. `quantiteRecommandee` vaut pour la
+ * date de livraison cible, plusieurs semaines plus tard : elle ferait déborder.
+ */
+function completer(route: Demande[], capacite: number, disponibles: Set<SiteForecast>, detourMaxKm: number, pas: number): Demande[] {
+  const out = [...route];
+  for (;;) {
+    const libre = capacite - volumeCharge(out);
+    let choix: { site: SiteForecast; part: number; detour: number; position: number } | null = null;
+    for (const c of disponibles) {
+      if (c.region !== route[0].region || c.autonomieJours == null) continue;
+      const part = auPas(Math.floor(Math.min(libre, (c.capaciteCuve ?? 0) - c.stockActuel)), pas);
+      if (part < Math.max(pas, COMPLEMENT_MIN_L)) continue;
+      const ins = insertion(out, c);
+      if (!ins || ins.detour > detourMaxKm) continue;
+      const ecart = choix ? c.autonomieJours - choix.site.autonomieJours! : -1;
+      if (ecart < 0 || (ecart === 0 && ins.detour < choix!.detour)) choix = { site: c, part, ...ins };
+    }
+    if (!choix) return out;
+    disponibles.delete(choix.site);
+    out.splice(choix.position, 0, {
+      ...choix.site, _part: choix.part, _passage: 1, _nbPassages: 1,
+      _complement: { detourKm: Math.round(choix.detour * 10) / 10, autonomieJours: choix.site.autonomieJours! },
+    });
+  }
+}
+
+/** Meilleure place d'un site dans une route ouverte, et kilomètres ajoutés. Null : aucun point GPS sur la route. */
+function insertion(route: SiteForecast[], site: SiteForecast): { position: number; detour: number } | null {
+  // twoOpt et nearestNeighbour rangent les sites sans GPS en fin de route.
+  const pts = route.filter((f) => f.latitude != null && f.longitude != null);
+  if (!pts.length) return null;
+  const d = (a: SiteForecast, b: SiteForecast) => distanceKm(a.latitude!, a.longitude!, b.latitude!, b.longitude!);
+  let meilleur = { position: 0, detour: d(site, pts[0]) };
+  for (let i = 1; i <= pts.length; i++) {
+    const detour = i === pts.length ? d(pts[i - 1], site) : d(pts[i - 1], site) + d(site, pts[i]) - d(pts[i - 1], pts[i]);
+    if (detour < meilleur.detour) meilleur = { position: i, detour };
+  }
+  return meilleur;
+}
+
+/** Découpe des sites (avec GPS) en camions par balayage angulaire (sweep CVRP) ; `citerne` donne la capacité du suivant. */
+function sweepCapacitated(sites: Demande[], citerne: (litres: number) => number): Chargement[] {
   if (!sites.length) return [];
   const cLat = sites.reduce((s, f) => s + (f.latitude as number), 0) / sites.length;
   const cLng = sites.reduce((s, f) => s + (f.longitude as number), 0) / sites.length;
@@ -883,25 +1027,25 @@ function sweepCapacitated(sites: SiteForecast[], capacite: number): SiteForecast
     (a, b) => Math.atan2((a.latitude as number) - cLat, (a.longitude as number) - cLng)
       - Math.atan2((b.latitude as number) - cLat, (b.longitude as number) - cLng)
   );
-  const loads: SiteForecast[][] = [];
-  let cur: SiteForecast[] = [];
-  let curTotal = 0;
+  const loads: Chargement[] = [];
+  let cur: Chargement | null = null;
   for (const f of byAngle) {
-    const q = Math.min(f.quantiteRecommandee, capacite);
-    if (curTotal + q > capacite && cur.length) { loads.push(cur); cur = []; curTotal = 0; }
-    cur.push(f); curTotal += q;
+    if (!cur || volumeCharge(cur.sites) + f._part > cur.capacite) {
+      cur = { capacite: citerne(f._part), sites: [] };
+      loads.push(cur);
+    }
+    cur.sites.push(f);
   }
-  if (cur.length) loads.push(cur);
   return loads;
 }
 
 /** Ordonne un camion par plus-proche-voisin (route ouverte). */
-function nearestNeighbour(load: SiteForecast[]): SiteForecast[] {
+function nearestNeighbour<S extends SiteForecast>(load: S[]): S[] {
   const geo = load.filter((f) => f.latitude != null && f.longitude != null);
   const sansGeo = load.filter((f) => f.latitude == null || f.longitude == null);
-  if (geo.length <= 2) return [...load];
+  if (geo.length <= 2) return [...geo, ...sansGeo];
   const remaining = [...geo];
-  const route: SiteForecast[] = [remaining.shift()!];
+  const route: S[] = [remaining.shift()!];
   while (remaining.length) {
     const last = route[route.length - 1];
     let bestIdx = 0, bestDist = Infinity;
@@ -915,7 +1059,7 @@ function nearestNeighbour(load: SiteForecast[]): SiteForecast[] {
 }
 
 /** Amélioration 2-opt d'une route ouverte (réduit les croisements). */
-function twoOpt(route: SiteForecast[]): SiteForecast[] {
+function twoOpt<S extends SiteForecast>(route: S[]): S[] {
   const pts = route.filter((f) => f.latitude != null && f.longitude != null);
   const rest = route.filter((f) => f.latitude == null || f.longitude == null);
   if (pts.length < 4) return route;

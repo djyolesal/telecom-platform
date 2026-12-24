@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../config/env';
 import { logger } from '../utils/logger';
-import { estALivrer, forecastSites, suggestTournees, SiteForecast } from './replenishment.service';
+import { estALivrer, forecastSites, tourneesFlotte, SiteForecast, Tournee } from './replenishment.service';
 import { computeManquants } from './manquants.service';
 import { getNum } from './settings.service';
 
@@ -59,7 +59,7 @@ export async function detectAnomalies(opts: { region?: string; sitesAll?: SiteFo
 const L = (v: number) => `${Math.round(v).toLocaleString('fr-FR')} L`;
 
 /** Construit le briefing déterministe (sert de repli ET de contexte pour Claude). */
-function buildBriefing(sites: SiteForecast[], tournees: ReturnType<typeof suggestTournees>, anomalies: AnomalieConso[], manquantsTotaux: { manquantSitesLitres: number; nbSitesManquants: number }) {
+function buildBriefing(sites: SiteForecast[], tournees: Tournee[], anomalies: AnomalieConso[], manquantsTotaux: { manquantSitesLitres: number; nbSitesManquants: number }) {
   const critiques = sites.filter((s) => s.priorite === 'CRITIQUE');
   const volume = sites.reduce((s, x) => s + x.quantiteRecommandee, 0);
   const km = Math.round(tournees.reduce((s, t) => s + t.distanceKm, 0));
@@ -109,7 +109,7 @@ export async function generateSynthese(opts: { region?: string } = {}): Promise<
   ]);
   const due = sitesAll.filter((s) => estALivrer(s, horizon));
   const anomalies = await detectAnomalies({ region: opts.region, sitesAll, manquants });
-  const tournees = suggestTournees(due);
+  const { tournees } = await tourneesFlotte(sitesAll, horizon);
   const briefing = buildBriefing(due, tournees, anomalies, manquants.totaux);
 
   if (!env.ANTHROPIC_API_KEY) {
