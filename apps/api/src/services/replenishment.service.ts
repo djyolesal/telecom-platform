@@ -156,6 +156,9 @@ export interface Tournee {
 
 const pasTournee = () => getNum('appro.pasTourneeLitres', 1000);
 
+/** Arrêts qu'un camion peut faire en un voyage ; 0 = sans limite. */
+const sitesMaxTournee = () => getNum('appro.sitesMaxParTournee', 19) || Infinity;
+
 /** Arrondi au multiple INFÉRIEUR du pas (pas ≤ 1 : litre près). */
 export function auPas(litres: number, pas: number): number {
   return pas > 1 ? Math.floor(litres / pas) * pas : Math.round(litres);
@@ -889,12 +892,14 @@ export async function tourneesFlotte(sites: SiteForecast[], horizonJours: number
  * `capacites` : une valeur par camion. Chacun part à son tour, sinon la plus
  * grande citerne ferait toutes les tournées pendant que les autres attendent.
  * `complement` : sites proches ajoutés dans la place restante.
+ * `sitesMax` : arrêts par voyage, compléments compris.
  */
 export function suggestTournees(
   forecasts: SiteForecast[],
   capacites: number | number[] = getNum('appro.camionCapaciteLitres', env.CAMION_CAPACITE_LITRES),
   pas = pasTournee(),
   complement?: { candidats: SiteForecast[]; detourMaxKm: number },
+  sitesMax = sitesMaxTournee(),
 ): Tournee[] {
   const parc = (Array.isArray(capacites) ? [...capacites] : [capacites]).sort((a, b) => b - a);
   // Découpe d'abord les besoins en demandes ≤ la plus grande citerne (gros site =
@@ -928,10 +933,10 @@ export function suggestTournees(
     const sansGeo = list.filter((f) => f.latitude == null || f.longitude == null);
 
     // 1) Regroupement capacitaire par balayage angulaire autour du barycentre.
-    const loads = sweepCapacitated(geo, prochaineCiterne);
+    const loads = sweepCapacitated(geo, prochaineCiterne, sitesMax);
     // 2) Sites sans coordonnées : placés au mieux (premier camion ayant de la place).
     for (const f of sansGeo) {
-      const slot = loads.find((l) => volumeCharge(l.sites) + f._part <= l.capacite);
+      const slot = loads.find((l) => l.sites.length < sitesMax && volumeCharge(l.sites) + f._part <= l.capacite);
       if (slot) slot.sites.push(f); else loads.push({ capacite: prochaineCiterne(f._part), sites: [f] });
     }
     // 3) Le dernier chargement d'une région est un reliquat : inutile d'y
@@ -950,7 +955,7 @@ export function suggestTournees(
   const disponibles = new Set(complement?.candidats ?? []);
   return chargements.map(({ capacite, sites }) => {
     let ordered = twoOpt(nearestNeighbour(sites));
-    if (complement) ordered = completer(ordered, capacite, disponibles, complement.detourMaxKm, pas);
+    if (complement) ordered = completer(ordered, capacite, disponibles, complement.detourMaxKm, pas, sitesMax);
     const total = volumeCharge(ordered);
     const dates = sites.flatMap((f) => (f.dateLivraisonCible ? [f.dateLivraisonCible] : [])).sort();
     return {
@@ -981,9 +986,9 @@ const volumeCharge = (sites: Demande[]): number => sites.reduce((s, f) => s + f.
  * Quantité = place dans la cuve AUJOURD'HUI. `quantiteRecommandee` vaut pour la
  * date de livraison cible, plusieurs semaines plus tard : elle ferait déborder.
  */
-function completer(route: Demande[], capacite: number, disponibles: Set<SiteForecast>, detourMaxKm: number, pas: number): Demande[] {
+function completer(route: Demande[], capacite: number, disponibles: Set<SiteForecast>, detourMaxKm: number, pas: number, sitesMax: number): Demande[] {
   const out = [...route];
-  for (;;) {
+  while (out.length < sitesMax) {
     const libre = capacite - volumeCharge(out);
     let choix: { site: SiteForecast; part: number; detour: number; position: number } | null = null;
     for (const c of disponibles) {
@@ -1002,6 +1007,7 @@ function completer(route: Demande[], capacite: number, disponibles: Set<SiteFore
       _complement: { detourKm: Math.round(choix.detour * 10) / 10, autonomieJours: choix.site.autonomieJours! },
     });
   }
+  return out;
 }
 
 /** Meilleure place d'un site dans une route ouverte, et kilomètres ajoutés. Null : aucun point GPS sur la route. */
@@ -1019,7 +1025,7 @@ function insertion(route: SiteForecast[], site: SiteForecast): { position: numbe
 }
 
 /** Découpe des sites (avec GPS) en camions par balayage angulaire (sweep CVRP) ; `citerne` donne la capacité du suivant. */
-function sweepCapacitated(sites: Demande[], citerne: (litres: number) => number): Chargement[] {
+function sweepCapacitated(sites: Demande[], citerne: (litres: number) => number, sitesMax: number): Chargement[] {
   if (!sites.length) return [];
   const cLat = sites.reduce((s, f) => s + (f.latitude as number), 0) / sites.length;
   const cLng = sites.reduce((s, f) => s + (f.longitude as number), 0) / sites.length;
@@ -1030,7 +1036,7 @@ function sweepCapacitated(sites: Demande[], citerne: (litres: number) => number)
   const loads: Chargement[] = [];
   let cur: Chargement | null = null;
   for (const f of byAngle) {
-    if (!cur || volumeCharge(cur.sites) + f._part > cur.capacite) {
+    if (!cur || cur.sites.length >= sitesMax || volumeCharge(cur.sites) + f._part > cur.capacite) {
       cur = { capacite: citerne(f._part), sites: [] };
       loads.push(cur);
     }

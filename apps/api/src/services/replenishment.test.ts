@@ -431,6 +431,16 @@ describe('tournées avec la flotte réelle', () => {
     expect(suggestTournees([], FLOTTE, 1000, { candidats, detourMaxKm: 15 })).toEqual([]);
   });
 
+  it('jamais plus d\'arrêts que la limite, compléments compris ; 19 par défaut', () => {
+    const dus = Array.from({ length: 25 }, (_, i) => site({ quantiteRecommandee: 1000, ...(i < 20 ? ici(i) : {}) }));
+    const arrets = (t: ReturnType<typeof suggestTournees>) => t.map((x) => x.sites.length).sort((a, b) => b - a);
+    expect(arrets(suggestTournees(dus, [30000], 1000))).toEqual([19, 6]);
+    const candidats = [30, 31, 32].map((i) => site({ autonomieJours: 20, capaciteCuve: 1000, ...ici(i) }));
+    const t = suggestTournees(dus.slice(0, 4), [30000], 1000, { candidats, detourMaxKm: 15 }, 5);
+    expect([arrets(t), t[0].complement]).toEqual([[5], 1000]);
+    expect(arrets(suggestTournees(dus, [30000], 1000, undefined, Infinity))).toEqual([25]);
+  });
+
   it('candidats : tour proche, cuve et GPS connus, rien de déjà prévu', () => {
     const prevue = { litres: 2000, date: null, bons: ['BR-1'], brouillon: true, apresRupture: false };
     const l = [

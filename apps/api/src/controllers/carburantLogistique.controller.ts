@@ -1581,6 +1581,7 @@ export async function getReapprovisionnement(req: Request, res: Response, next: 
           hauteurRobinetCm: getNum('carburant.hauteurRobinetCm', 7),
           hauteurReserveCm: getNum('appro.hauteurReserveCm', 10),
           flotte,
+          sitesMaxParTournee: getNum('appro.sitesMaxParTournee', 19),
           complementJours: getNum('appro.complementJours', 14),
           complementDetourKm: getNum('appro.complementDetourKm', 15),
         },

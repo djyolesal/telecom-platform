@@ -50,7 +50,7 @@ interface Tournee {
 }
 interface Flotte { capacites: number[]; source: 'FLOTTE' | 'PARAMETRE'; nbSansCapacite: number }
 interface HorsTournee { siteId: string; nom: string; quantite: number; priorite: string; motif: 'SANS_CUVE' | 'SOUS_PAS' | 'DEJA_PREVU'; prevu?: number; date?: string | null }
-interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; hauteurRobinetCm: number; hauteurReserveCm: number; flotte: Flotte; complementJours: number; complementDetourKm: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbReserveSeule: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; volumeComplement: number; totalKm: number } }
+interface ReapproData { sites: SiteForecast[]; tournees: Tournee[]; horsTournees: HorsTournee[]; params: { horizonJours: number; hauteurRobinetCm: number; hauteurReserveCm: number; flotte: Flotte; sitesMaxParTournee: number; complementJours: number; complementDetourKm: number; pasTourneeLitres: number }; totaux: { nbSites: number; nbReserveSeule: number; nbCritiques: number; nbCritiquesSansCamion?: number; volumeRecommande: number; nbTournees: number; volumeComplement: number; totalKm: number } }
 interface BCOption { id: string; numero: string }
 
 /** La tournée sans les compléments décochés. Chacun rend le détour qu'il ajoutait. */
@@ -235,7 +235,7 @@ export default function ReapprovisionnementPage() {
             <span>remplissage moyen <b>{tournees.length ? Math.round(somme((tr) => tr.tauxRemplissage) / tournees.length) : 0} %</b></span>
             {complements > 0 && <span>dont <b>{fmtNumber(complements)} L</b> de compléments</span>}
             {(data?.params.pasTourneeLitres ?? 0) > 1 && (
-              <span className="text-xs text-gray-500">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.</span>
+              <span className="text-xs text-gray-500">Quantités par pas de {fmtNumber(data!.params.pasTourneeLitres)} L, arrondies en dessous pour ne pas dépasser la cuve.{data!.params.sitesMaxParTournee > 0 ? ` ${data!.params.sitesMaxParTournee} sites au plus par tournée.` : ''}</span>
             )}
           </div>
 
