@@ -97,7 +97,7 @@ systemctl enable --now fail2ban -q
 # ── 7. Répertoires de données ─────────────────────────────────
 log "Création des répertoires de données..."
 mkdir -p /opt/telecom/data/{postgres,redis,minio,grafana,prometheus}
-mkdir -p /opt/telecom/{logs,backups,ssl,app}
+mkdir -p /opt/telecom/{logs,backups,ssl,app,metrics}
 chown -R deploy:deploy /opt/telecom
 chmod -R 755 /opt/telecom
 chmod 700 /opt/telecom/backups

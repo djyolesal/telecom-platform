@@ -88,6 +88,7 @@ make logs-api      # Logs API
 make backup        # Backup BDD
 make restore       # Restaurer backup
 make update        # Mise à jour (git pull + rebuild)
+make update-infra  # Mise à jour de nginx, Grafana et de la surveillance
 make migrate       # Appliquer migrations Prisma
 make ssl           # Renouveler SSL
 make purge-mise-en-service  # Bascule TEST → EXPLOITATION (voir ci-dessous)
@@ -140,7 +141,7 @@ flutter run --dart-define=API_URL=https://votre-domaine.tg/api/v1
 |-----|-------|
 | `https://votre-domaine.tg` | Portail web principal |
 | `https://votre-domaine.tg/api/docs` | Documentation API Swagger |
-| `https://votre-domaine.tg/grafana` | Monitoring Grafana (admin) |
+| `http://localhost:3030/grafana/` | Monitoring Grafana, par tunnel SSH (voir `infra/MONITORING.md`) |
 | `https://votre-domaine.tg/minio` | MinIO console (admin) |
 | `https://votre-domaine.tg/administration/base-de-donnees` | Console base de données (admin) |
 

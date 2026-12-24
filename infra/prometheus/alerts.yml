@@ -105,3 +105,54 @@ groups:
         annotations:
           summary: "Sonde blackbox-exporter injoignable"
           description: "Plus de sondes HTTPS/TCP externes — angle mort sur la disponibilité publique."
+
+  # Horodatages déposés par infra/scripts/backup.sh, lus par node-exporter.
+  # Sauvegarde quotidienne à 3 h : 26 h laissent deux heures de marge.
+  - name: sauvegardes
+    rules:
+      - alert: SauvegardeBaseEnRetard
+        expr: time() - telecom_sauvegarde_base_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "Pas de sauvegarde de la base depuis plus de 26 h"
+          description: "La dernière sauvegarde réussie date de {{ $value | humanizeDuration }}. Lancer `make backup` et lire l'erreur."
+
+      - alert: SauvegardeFichiersEnRetard
+        expr: time() - telecom_sauvegarde_fichiers_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "Pas de sauvegarde des photos et documents depuis plus de 26 h"
+          description: "La dernière archive réussie date de {{ $value | humanizeDuration }}. Vérifier MINIO_VOLUME et l'espace disque, puis `make backup`."
+
+      # Jamais vue du tout : cron absent, ou dossier de métriques manquant.
+      - alert: SauvegardeInconnue
+        expr: absent(telecom_sauvegarde_base_timestamp_seconds) or absent(telecom_sauvegarde_fichiers_timestamp_seconds)
+        for: 2h
+        labels: { severity: warning }
+        annotations:
+          summary: "Aucune trace de sauvegarde (base ou fichiers)"
+          description: "backup.sh n'a jamais signalé de réussite. Vérifier le cron de 3 h et le dossier /opt/telecom/metrics (infra/MONITORING.md)."
+
+      # En retard, ou configurée mais jamais aboutie.
+      - alert: CopieExterneEnRetard
+        expr: >
+          (time() - telecom_sauvegarde_externe_timestamp_seconds > 26 * 3600
+          and on(instance) telecom_sauvegarde_externe_configuree == 1)
+          or (telecom_sauvegarde_externe_configuree == 1
+          unless on(instance) telecom_sauvegarde_externe_timestamp_seconds)
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "La copie des sauvegardes hors du serveur échoue"
+          description: "Une panne de disque emporterait la base et ses sauvegardes. Vérifier l'accès à BACKUP_REMOTE."
+
+      # Rappel hebdomadaire (lundi, 8 h) et non toutes les 6 h : c'est un choix
+      # de configuration à faire, pas une panne.
+      - alert: AucuneCopieExterne
+        expr: telecom_sauvegarde_externe_configuree == 0 and on() (day_of_week() == 1) and on() (hour() == 8)
+        labels: { severity: warning }
+        annotations:
+          summary: "Les sauvegardes ne quittent pas le serveur"
+          description: "BACKUP_REMOTE n'est pas défini dans .env : une panne de disque emporterait la base ET ses sauvegardes."

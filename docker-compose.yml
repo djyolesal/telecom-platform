@@ -23,7 +23,10 @@ services:
 
   # ── NGINX ─────────────────────────────────────────────────────
   nginx:
-    image: nginx:1.25-alpine
+    # Branche STABLE, à tenir à jour : c'est le seul service exposé à Internet.
+    # 1.25 (abandonnée) était touchée par CVE-2026-123007 (HTTP/2). Avis :
+    # https://nginx.org/en/security_advisories.html - appliquer : make update-infra
+    image: nginx:1.30.9-alpine
     container_name: telecom_nginx
     logging: *default-logging
     mem_limit: 128m
@@ -97,6 +100,9 @@ services:
     logging: *default-logging
     mem_limit: 1g
     restart: unless-stopped
+    # Laisse finir les requêtes en cours à l'arrêt (10 s par défaut). L'API
+    # s'impose 25 s : voir DELAI_ARRET_MS dans apps/api/src/server.ts.
+    stop_grace_period: 30s
     env_file: .env
     environment:
       NODE_ENV: production
@@ -263,6 +269,8 @@ services:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
       - '--path.rootfs=/host'
+      # Horodatage des sauvegardes, déposé par infra/scripts/backup.sh.
+      - '--collector.textfile.directory=/host/opt/telecom/metrics'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
     volumes:
       - /proc:/host/proc:ro
@@ -299,7 +307,7 @@ services:
 
   # ── GRAFANA ───────────────────────────────────────────────────
   grafana:
-    image: grafana/grafana:11.5.2
+    image: grafana/grafana:11.6.16
     container_name: telecom_grafana
     logging: *default-logging
     mem_limit: 256m
@@ -307,7 +315,11 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
-      GF_SERVER_ROOT_URL: https://${DOMAIN}/grafana
+      # FERMÉ au public : même adresse que le portail, donc une faille de Grafana
+      # exposait les sessions du portail. Accès par tunnel SSH uniquement :
+      #   ssh -L 3030:localhost:3030 <utilisateur>@<serveur>
+      #   puis http://localhost:3030/grafana/
+      GF_SERVER_ROOT_URL: http://localhost:3030/grafana/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
@@ -316,6 +328,8 @@ services:
       - ./infra/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
       # Datasource Prometheus provisionnée (sinon les dashboards n'ont aucune source).
       - ./infra/grafana/datasources:/etc/grafana/provisioning/datasources:ro
-    expose: ["3000"]
+    # 127.0.0.1 et rien d'autre : sans lui, Docker ouvre le port à tout Internet
+    # en passant DEVANT le pare-feu UFW.
+    ports: ["127.0.0.1:3030:3000"]
     depends_on: [prometheus]
     networks: [telecom_net]

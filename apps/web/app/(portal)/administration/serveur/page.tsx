@@ -1,12 +1,11 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, MemoryStick, Server, Activity, ExternalLink } from 'lucide-react';
+import { Cpu, MemoryStick, Server, Activity } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { Loading } from '@/components/shared/states';
-import { ButtonLink } from '@/components/shared/Button';
 
 interface ServiceHealth { service: string; status: 'up' | 'down' | 'degraded'; latencyMs: number }
 
@@ -36,9 +35,6 @@ export default function ServeurPage() {
         title="Santé du serveur"
         subtitle={health ? `État global : ${health.status}` : 'Monitoring temps réel'}
         backHref="/administration"
-        actions={
-          <ButtonLink href="/grafana" externe variant="secondary" icon={ExternalLink}>Ouvrir Grafana</ButtonLink>
-        }
       />
 
       {/* Services Docker */}
@@ -66,10 +62,13 @@ export default function ServeurPage() {
         </div>
       )}
 
-      {/* Grafana embarqué */}
-      <h3 className="font-semibold text-gray-700 text-sm mb-3">Monitoring Grafana</h3>
-      <div className="rounded-xl border border-gray-200 overflow-hidden bg-white" style={{ height: 600 }}>
-        <iframe src="/grafana/d/telecom-api/api-telecom-vue-d-ensemble?kiosk" title="Grafana" className="w-full h-full" />
+      {/* Grafana n'est plus servi à l'adresse du portail : une faille chez lui
+          aurait exposé la session des utilisateurs (voir infra/nginx). */}
+      <h3 className="font-semibold text-gray-700 text-sm mb-3">Historique et courbes (Grafana)</h3>
+      <div className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
+        <p>Grafana n&apos;est pas accessible depuis Internet. Pour l&apos;ouvrir, lancez cette commande sur votre ordinateur, avec votre accès au serveur :</p>
+        <code className="mt-2 block overflow-x-auto rounded-lg bg-gray-100 px-3 py-2 text-xs">ssh -L 3030:localhost:3030 utilisateur@serveur</code>
+        <p className="mt-2">Laissez-la ouverte, puis allez sur <span className="font-medium">http://localhost:3030/grafana/</span></p>
       </div>
     </div>
   );

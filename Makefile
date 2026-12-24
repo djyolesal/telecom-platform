@@ -1,4 +1,4 @@
-.PHONY: help install start stop restart logs backup restore reset-sites purge-mise-en-service update status migrate ssl clean
+.PHONY: help install start stop restart logs backup restore reset-sites purge-mise-en-service update update-infra status migrate ssl clean
 
 help:
 	@echo ""
@@ -20,6 +20,7 @@ help:
 	@echo "  make reset-sites Vider sites + données liées (sauvegarde auto)"
 	@echo "  make purge-mise-en-service   Bascule TEST → EXPLOITATION (purge de l'activité)"
 	@echo "  make update      Mettre à jour l'application"
+	@echo "  make update-infra  Mettre à jour nginx, Grafana et la surveillance"
 	@echo "  make ssl         Renouveler certificats SSL"
 	@echo "  make clean       Nettoyer images/conteneurs inutilisés"
 	@echo ""
@@ -27,7 +28,7 @@ help:
 install:
 	@echo "--- [1/6] Création des répertoires de données ---"
 	@mkdir -p /opt/telecom/data/{postgres,redis,minio,grafana,prometheus}
-	@mkdir -p /opt/telecom/{logs,backups,ssl}
+	@mkdir -p /opt/telecom/{logs,backups,ssl,metrics}
 	@chmod -R 755 /opt/telecom
 	@chmod 700 /opt/telecom/backups
 	@echo "--- [2/6] Vérification du fichier .env ---"
@@ -47,7 +48,7 @@ install:
 	@echo "✅ Installation terminée !"
 	@echo "   Portail web  : https://$$(grep DOMAIN .env | cut -d= -f2)"
 	@echo "   (Swagger désactivé en production — disponible sur /docs en dev)"
-	@echo "   Grafana      : https://$$(grep DOMAIN .env | cut -d= -f2)/grafana"
+	@echo "   Grafana      : par tunnel SSH, http://localhost:3030/grafana/ (infra/MONITORING.md)"
 
 start:
 	@docker compose up -d
@@ -145,10 +146,14 @@ update:
 	@git pull origin develop
 	@echo "--- Rebuild images ---"
 	@docker compose build api web
-	@echo "--- Redémarrage sans interruption ---"
-	@docker compose up -d --no-deps --build api web
+	@# Migrations AVANT la nouvelle API, dans un conteneur jetable de la nouvelle
+	@# image : lancée la première, elle cherchait des colonnes pas encore créées.
+	@# En cas d'échec, on s'arrête là et l'ancienne version reste en service.
 	@echo "--- Migrations BDD ---"
-	@docker compose exec api npx prisma migrate deploy
+	@docker compose run --rm -T --no-deps api npx prisma migrate deploy \
+		|| { echo "❌ Migration échouée : l'ancienne version reste en service."; exit 1; }
+	@echo "--- Redémarrage de l'API et du portail ---"
+	@docker compose up -d --no-deps api web
 	@# Le cache BuildKit grossit à CHAQUE construction et n'est jamais purgé
 	@# tout seul : constaté en production, 260 Go de cache pour 12 Go de
 	@# données réelles, soit 64 % du disque. On en garde 10 Go (les couches
@@ -158,6 +163,21 @@ update:
 		|| docker builder prune -f --max-used-space 10GB 2>/dev/null \
 		|| docker builder prune -f
 	@echo "✅ Mise à jour terminée"
+
+update-infra:
+	@# nginx, Grafana et la surveillance : `make update` n'y touche pas.
+	@# Les configurations sont vérifiées par les NOUVELLES images avant de
+	@# remplacer quoi que ce soit ; une erreur arrête tout, rien n'est coupé.
+	@echo "--- Téléchargement des images ---"
+	@docker compose pull nginx grafana prometheus node-exporter
+	@echo "--- Vérification des configurations ---"
+	@docker compose run --rm -T --no-deps nginx nginx -t
+	@docker compose run --rm -T --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+	@echo "--- Remplacement (nginx : quelques secondes d'interruption) ---"
+	@docker compose up -d --no-deps --force-recreate nginx grafana prometheus node-exporter
+	@test -d /opt/telecom/metrics || echo "⚠️  /opt/telecom/metrics absent : l'alerte de sauvegarde ne fonctionnera pas (voir infra/MONITORING.md)."
+	@docker compose ps nginx grafana prometheus node-exporter
+	@echo "✅ Infrastructure à jour"
 
 ssl:
 	@# WEBROOT : nginx tourne dans un conteneur et garde le port 80 (le plugin

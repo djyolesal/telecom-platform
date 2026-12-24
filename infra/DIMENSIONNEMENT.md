@@ -186,7 +186,7 @@ vnstat -d    # par jour
 vnstat -h    # par heure : c'est là qu'apparaît le pic de synchronisation du soir
 ```
 
-**Dans Grafana, historisé sur 30 jours** — https://emops.uk/grafana/ →
+**Dans Grafana, historisé sur 30 jours** (par tunnel SSH, voir `MONITORING.md`) →
 dossier **Télécom** → **Infrastructure — Santé serveur**. Deux panneaux
 provisionnés en bas du tableau de bord : « Bande passante (bit/s) » pour le
 débit, « Volume échangé sur la période » pour le cumul (passez la fenêtre en
