@@ -11,7 +11,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { ButtonLink, Pastille } from '@/components/shared/Button';
 import { Loading, EmptyState, ErrorState } from '@/components/shared/states';
-import { NiveauStockBadge } from '@/components/shared/Badge';
+import { NiveauCuveBadge, NiveauStockBadge } from '@/components/shared/Badge';
 import { regionOptions } from '@/lib/constants';
 import { compter, fmtNumber, fmtDate } from '@/lib/utils';
 import { useFiltresUrl } from '@/lib/hooks/useFiltresUrl';
@@ -38,6 +38,7 @@ interface SiteStock {
   autonomieJours: number | null;
   /** Litres sous le robinet de sortie, inutilisables ; null si le stock n'est pas estimé. */
   fondCuve: number | null;
+  niveauCuve: 'SOUS_ROBINET' | 'SOUS_RESERVE' | null;
   niveauAlerte: string;
   /** Saisies encore à vérifier sur ce site (contrôle de vraisemblance). */
   saisiesSignalees: { nb: number; codes: string[] } | null;
@@ -92,7 +93,7 @@ function StockCarburantPageInner() {
         ? (
           <span title={s.estime ? `Dernier stock connu, moins la consommation écoulée depuis. Gasoil sous le robinet, inutilisable : ${fmtNumber(s.fondCuve)} L` : 'Dernier stock connu : pas de mesure assez récente pour estimer celui d’aujourd’hui'}>
             {fmtNumber(Math.round(s.stockLitres))}
-            {s.fondCuve != null && s.stockLitres > 0 && s.stockLitres <= s.fondCuve && <span className="block whitespace-nowrap text-xs text-red-600">sous le robinet</span>}
+            {s.niveauCuve && <span className="block whitespace-nowrap"><NiveauCuveBadge value={s.niveauCuve} /></span>}
             {!s.estime && <span className="block whitespace-nowrap text-xs text-gray-500">non estimé</span>}
           </span>
         )
@@ -171,7 +172,7 @@ function StockCarburantPageInner() {
       )}
 
       <p className="mb-3 text-xs text-gray-500">
-        L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Le gasoil sous le robinet de sortie n&apos;est pas compté dans l&apos;autonomie : une cuve descendue à ce niveau est classée vide. Même calcul que « Réapprovisionnement ».
+        L&apos;autonomie et le niveau partent du stock estimé aujourd&apos;hui : dernier stock connu moins la consommation depuis. Le gasoil sous le robinet de sortie n&apos;est pas compté dans l&apos;autonomie : une cuve descendue à ce niveau est classée vide, et critique dès qu&apos;elle passe sous la réserve minimale. Même calcul que « Réapprovisionnement ».
       </p>
 
       <div className="flex flex-wrap items-start justify-between gap-x-4">

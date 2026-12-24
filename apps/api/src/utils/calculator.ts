@@ -70,8 +70,12 @@ export function calculerStockSite(
   site: SiteGE,
   dernierReleve: ReleveGE | null,
   params = GE_PARAMS,
-  /** Litres sous le robinet de sortie : à ce niveau, la cuve est vide pour le groupe. */
-  fondCuve = 0,
+  /**
+   * Position dans la cuve (prévision) : `fondCuve`, les litres sous le robinet de
+   * sortie - à ce niveau, elle est vide pour le groupe ; sous la réserve minimale,
+   * elle est critique même si le fond la porte au-dessus du seuil en litres.
+   */
+  cuve: { fondCuve: number; niveauCuve: 'SOUS_ROBINET' | 'SOUS_RESERVE' | null } | null = null,
 ): StockSite {
   const kva = toNum(site.puissanceGEkva);
   const mesure = dernierReleve != null;
@@ -113,8 +117,8 @@ export function calculerStockSite(
   let niveauAlerte: StockSite['niveauAlerte'] = 'OK';
   // JAMAIS RELEVÉ ≠ VIDE : sans mesure, on ne déclare pas une cuve vide.
   if (!mesure) niveauAlerte = 'NA';
-  else if (stockLitres <= fondCuve) niveauAlerte = 'VIDE';
-  else if (stockLitres <= params.seuilCritiqueLitres) niveauAlerte = 'CRITIQUE';
+  else if (stockLitres <= (cuve?.fondCuve ?? 0)) niveauAlerte = 'VIDE';
+  else if (stockLitres <= params.seuilCritiqueLitres || cuve?.niveauCuve) niveauAlerte = 'CRITIQUE';
   else if (stockLitres <= params.seuilFaibleLitres) niveauAlerte = 'FAIBLE';
 
   return { stockLitres, mesure, facteurCharge, kwActif, heuresMois, litresMois, coutMoisFCFA, autonomieJours, niveauAlerte };

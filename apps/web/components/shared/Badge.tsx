@@ -52,3 +52,14 @@ const NIVEAU_STOCK: Record<string, string> = {
 export function NiveauStockBadge({ value }: { value: string }) {
   return <Badge className={`whitespace-nowrap ${NIVEAU_STOCK[value] || 'bg-gray-100 text-gray-600'}`}>{L_NIVEAU_STOCK[value] ?? value}</Badge>;
 }
+
+// Position du stock dans la cuve : ce qui est sous le robinet ne sert pas au groupe.
+const NIVEAUX_CUVE: Record<string, { label: string; classe: string; aide: string }> = {
+  SOUS_ROBINET: { label: 'Sous le robinet', classe: 'bg-red-100 text-red-700', aide: 'Le gasoil est descendu au robinet de sortie ou en dessous : la cuve est vide pour le groupe.' },
+  SOUS_RESERVE: { label: 'Sous la réserve', classe: 'bg-amber-100 text-amber-700', aide: 'Juste au-dessus du robinet : à livrer même si l\'autonomie est longue, une coupure CEET suffirait à vider la cuve.' },
+};
+
+export function NiveauCuveBadge({ value }: { value: string }) {
+  const n = NIVEAUX_CUVE[value];
+  return n ? <Badge className={n.classe}><span title={n.aide}>{n.label}</span></Badge> : null;
+}

@@ -14,7 +14,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { BoutonTexte, Button, ButtonLink } from '@/components/shared/Button';
 import { Loading, ErrorState, EmptyState } from '@/components/shared/states';
 import { DataTable } from '@/components/shared/DataTable';
-import { NiveauStockBadge, StatutMaintBadge, StatutIncidentBadge, SeveriteBadge } from '@/components/shared/Badge';
+import { NiveauCuveBadge, NiveauStockBadge, StatutMaintBadge, StatutIncidentBadge, SeveriteBadge } from '@/components/shared/Badge';
 import { litresPourHauteur, hauteurMaxCm, type ConfigCuve } from '@/lib/cuve';
 import { PhotoGallery } from '@/components/shared/PhotoGallery';
 import { POWER_CONFIGS, STATUTS_GE, TYPES_PYLONE, FORMES_CUVE } from '@/lib/constants';
@@ -392,6 +392,7 @@ export default function SiteDetailPage() {
         <div className="mb-6 flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-4 text-sm">
           <span className="text-gray-600">Niveau d&apos;alerte stock :</span>
           <NiveauStockBadge value={stock.niveauAlerte} />
+          {stock.niveauCuve && <NiveauCuveBadge value={stock.niveauCuve} />}
           <span className="text-gray-500">·</span>
           <span className="text-gray-600">Conso estimée : <b>{fmtNumber(stock.litresMois)} L/mois</b></span>
           <span className="text-gray-500">·</span>

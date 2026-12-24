@@ -25,17 +25,19 @@ export interface EtatCarburant extends StockSite {
   dateStock: Date | null;
   /** Litres sous le robinet de sortie, que le groupe ne peut pas utiliser ; null sans prévision. */
   fondCuve: number | null;
+  /** Au robinet ou sous la réserve minimale : à livrer, comme sur « Réapprovisionnement ». */
+  niveauCuve: SiteForecast['niveauCuve'];
 }
 
 export function etatCarburant(
   site: SiteGE,
   connu: number | null,
   dateStock: Date | null,
-  prevision: Pick<SiteForecast, 'stockActuel' | 'autonomieJours' | 'fondCuve'> | null,
+  prevision: Pick<SiteForecast, 'stockActuel' | 'autonomieJours' | 'fondCuve' | 'niveauCuve'> | null,
   params = GE_PARAMS,
 ): EtatCarburant {
   const retenu = connu == null ? null : prevision ? prevision.stockActuel : connu;
-  const stock = calculerStockSite(site, retenu == null ? null : { volumeGasoilLitres: retenu }, params, prevision?.fondCuve ?? 0);
+  const stock = calculerStockSite(site, retenu == null ? null : { volumeGasoilLitres: retenu }, params, prevision);
   const estime = connu != null && prevision != null;
   return {
     ...stock,
@@ -46,6 +48,7 @@ export function etatCarburant(
     stockConnu: connu != null ? Math.round(connu) : null,
     dateStock: connu != null ? dateStock : null,
     fondCuve: estime ? prevision.fondCuve : null,
+    niveauCuve: estime ? prevision.niveauCuve : null,
   };
 }
 

@@ -11,7 +11,7 @@ import { MenuExport } from '@/components/shared/MenuExport';
 import { StatCard } from '@/components/shared/StatCard';
 import { DataTable, Column } from '@/components/shared/DataTable';
 import { Loading, EmptyState } from '@/components/shared/states';
-import { Badge } from '@/components/shared/Badge';
+import { Badge, NiveauCuveBadge } from '@/components/shared/Badge';
 import { Button } from '@/components/shared/Button';
 import { Select } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
@@ -33,12 +33,6 @@ const SOURCES_CONSO: Record<string, { label: string; classe: string; aide: strin
 
 interface SiteForecast { siteId: string; code: string; nom: string; region: string; stockActuel: number; fondCuve: number; niveauCuve: 'SOUS_ROBINET' | 'SOUS_RESERVE' | null; stockMesure: number; derniereMesure: string | null; dateRupture: string | null; consoJour: number; source: string; tendance: string; autonomieJours: number | null; dateLivraisonCible: string | null; joursAvantLivraison: number | null; quantiteRecommandee: number; priorite: string; rangEnergie?: number; livraisonPrevue?: LivraisonPrevue | null }
 interface LivraisonPrevue { litres: number; date: string | null; bons: string[]; brouillon: boolean; apresRupture: boolean }
-
-// Position du stock dans la cuve : ce qui est sous le robinet ne sert pas au groupe.
-const NIVEAUX_CUVE: Record<string, { label: string; classe: string; aide: string }> = {
-  SOUS_ROBINET: { label: 'Sous le robinet', classe: 'bg-red-100 text-red-700', aide: 'Le gasoil est descendu au robinet de sortie ou en dessous : la cuve est vide pour le groupe.' },
-  SOUS_RESERVE: { label: 'Sous la réserve', classe: 'bg-amber-100 text-amber-700', aide: 'Juste au-dessus du robinet : à livrer même si l\'autonomie est longue, une coupure CEET suffirait à vider la cuve.' },
-};
 
 // Dépendance au gasoil (ordre exploitant) : plus le rang est bas, plus la
 // panne sèche est grave — départage l'ordre à urgence temporelle égale.
@@ -102,7 +96,7 @@ export default function ReapprovisionnementPage() {
     { key: 'stockActuel', header: 'Stock estimé (L)', align: 'right', render: (s) => (
       <span title={`Dernier stock connu, moins la consommation écoulée depuis. Gasoil sous le robinet, inutilisable : ${fmtNumber(s.fondCuve)} L`}>
         {fmtNumber(s.stockActuel)}
-        {s.niveauCuve && <span className="block"><Badge className={NIVEAUX_CUVE[s.niveauCuve].classe}><span title={NIVEAUX_CUVE[s.niveauCuve].aide}>{NIVEAUX_CUVE[s.niveauCuve].label}</span></Badge></span>}
+        {s.niveauCuve && <span className="block"><NiveauCuveBadge value={s.niveauCuve} /></span>}
         <span className="block whitespace-nowrap text-xs text-gray-500">
           {s.derniereMesure ? `${fmtNumber(s.stockMesure)} L le ${fmtDate(s.derniereMesure)}` : `${fmtNumber(s.stockMesure)} L livrés, jamais mesuré`}
         </span>

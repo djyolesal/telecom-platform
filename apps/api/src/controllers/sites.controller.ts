@@ -1185,7 +1185,7 @@ export async function getSitesGeoJSON(req: Request, res: Response, next: NextFun
         // Niveau d'alerte (couleur marqueur + filtre) basé sur le stock ESTIMÉ à date,
         // avec repli sur la dernière jauge mesurée si aucune prévision.
         const stockRef = fc ? fc.stockActuel : rawStock;
-        const niveau = calculerStockSite(site, stockRef != null ? { volumeGasoilLitres: stockRef } : null, gp, fc?.fondCuve ?? 0);
+        const niveau = calculerStockSite(site, stockRef != null ? { volumeGasoilLitres: stockRef } : null, gp, fc ?? null);
         return {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [Number(site.longitude), Number(site.latitude)] },
@@ -1201,7 +1201,7 @@ export async function getSitesGeoJSON(req: Request, res: Response, next: NextFun
             // Estimation à date (prévision) — null si site sans GE / sans données exploitables.
             derniereMesure: fc?.derniereMesure ?? dateMap.get(site.id)?.toISOString() ?? null,
             stockEstime: fc ? fc.stockActuel : null,
-            fondCuve: fc?.fondCuve ?? null,
+            niveauCuve: fc?.niveauCuve ?? null,
             autonomieJours: fc?.autonomieJours ?? null,
             dateRupture: fc?.dateRupture ?? null,
             tendance: fc?.tendance ?? null,
