@@ -104,3 +104,11 @@ export function contradictionEnergie(s: SiteEnergie): TypeContradiction | null {
   const premier = Math.min(...s.groupes.map((g) => g.numero));
   return s.groupes.some((g) => !rolesPossibles(s.powerConfig, g.numero === premier).includes(g.statut)) ? 'ROLE' : null;
 }
+
+/**
+ * Site sans aucun groupe à alimenter : la configuration n'en prévoit pas ET
+ * aucun n'est en service. Les deux conditions comptent : un GE provisoire posé
+ * sur un site « CEET uniquement » brûle du gasoil et doit rester livré.
+ */
+export const sansGroupeAAlimenter = (s: { powerConfig: PowerConfig; groupes: readonly unknown[] }): boolean =>
+  roleGE(s.powerConfig) === 'PAS_DE_GE' && s.groupes.length === 0;

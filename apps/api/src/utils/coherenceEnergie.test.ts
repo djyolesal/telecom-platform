@@ -1,5 +1,5 @@
 import { PowerConfig, StatutGE } from '@prisma/client';
-import { contradictionEnergie, roleGE, roleGroupeVerifie, roleVerifie } from './coherenceEnergie';
+import { contradictionEnergie, roleGE, roleGroupeVerifie, roleVerifie, sansGroupeAAlimenter } from './coherenceEnergie';
 import { sourcesForConfig } from './energy';
 
 const site = (powerConfig: PowerConfig, statutGE: StatutGE, ...groupes: StatutGE[]) =>
@@ -43,5 +43,13 @@ describe('cohérence configuration / rôle du GE', () => {
     expect(contradictionEnergie(site('CEET_GE', 'GE_SECOURS', 'GE_SECOURS', 'GE_PERMANENT'))).toBe('ROLE');
     expect(contradictionEnergie(site('SOLAIRE_UNIQUEMENT', 'PAS_DE_GE', 'GE_SECOURS'))).toBe('GE_NON_PREVU');
     expect(contradictionEnergie(site('HYBRIDE_GE', 'PAS_DE_GE'))).toBe('GE_ABSENT');
+  });
+
+  it('plus de gasoil à prévoir sans groupe, sauf si un GE provisoire est en service', () => {
+    expect(sansGroupeAAlimenter(site('CEET_UNIQUEMENT', 'PAS_DE_GE'))).toBe(true);
+    expect(sansGroupeAAlimenter(site('SOLAIRE_UNIQUEMENT', 'PAS_DE_GE'))).toBe(true);
+    expect(sansGroupeAAlimenter(site('CEET_UNIQUEMENT', 'PAS_DE_GE', 'GE_SECOURS'))).toBe(false);
+    // Groupe non enregistré sur une configuration avec GE : fiche incomplète, pas un site sans gasoil.
+    expect(sansGroupeAAlimenter(site('CEET_GE', 'GE_SECOURS'))).toBe(false);
   });
 });

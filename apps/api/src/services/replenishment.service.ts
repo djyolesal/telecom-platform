@@ -1,6 +1,7 @@
 import { prisma } from '../config/database';
 import { env } from '../config/env';
 import { calculerStockSite, litresMoisGE, litresParHeureGE } from '../utils/calculator';
+import { sansGroupeAAlimenter } from '../utils/coherenceEnergie';
 import { getNum, geParams } from './settings.service';
 import { memo } from '../utils/memo';
 import { mediane } from '../utils/mediane';
@@ -612,7 +613,7 @@ async function forecastSitesImpl(opts: OptsPrevision): Promise<SiteForecast[]> {
   const now = Date.now();
   const fenetre = new Date(now - FENETRE_HISTORIQUE_JOURS * DAY);
 
-  const sites = await prisma.site.findMany({
+  const parc = await prisma.site.findMany({
     where: { isActive: true, ...(opts.region ? { region: opts.region } : {}) },
     select: {
       id: true, code: true, nom: true, region: true, latitude: true, longitude: true,
@@ -620,6 +621,9 @@ async function forecastSitesImpl(opts: OptsPrevision): Promise<SiteForecast[]> {
       groupes: { where: { isActive: true }, select: { id: true, puissanceKva: true, statut: true } },
     },
   });
+  // Un site passé en « CEET uniquement » garde des mois de relevés et de jauges :
+  // son ancienne consommation le laissait dans les sites à livrer.
+  const sites = parc.filter((s) => !sansGroupeAAlimenter(s));
   if (!sites.length) return [];
   const ids = sites.map((s) => s.id);
 
