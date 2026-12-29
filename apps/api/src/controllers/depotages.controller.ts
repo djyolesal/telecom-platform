@@ -331,9 +331,15 @@ export async function createDepotage(req: Request, res: Response, next: NextFunc
 
     // Une ligne de plan ciblée doit appartenir AU MÊME site (anti-corruption croisée).
     if (ligneLivraisonId) {
-      const ligne = await prisma.ligneLivraison.findUnique({ where: { id: ligneLivraisonId }, select: { siteId: true } });
-      if (!ligne) throw new AppError('Ligne de livraison introuvable', 404);
-      if (ligne.siteId !== siteId) throw new AppError('La ligne de plan ne correspond pas au site du dépotage', 400);
+      const ligne = await prisma.ligneLivraison.findUnique({
+        where: { id: ligneLivraisonId },
+        select: { siteId: true, bonLivraison: { select: { statut: true } } },
+      });
+      if (ligne && ligne.siteId !== siteId) throw new AppError('La ligne de plan ne correspond pas au site du dépotage', 400);
+      // Bon annulé ou supprimé pendant que le technicien était hors réseau : le
+      // gasoil est bien dans la cuve, le dépotage ne doit pas rester bloqué dans
+      // le téléphone. Il suit alors le rattachement automatique ci-dessous.
+      if (!ligne || ligne.bonLivraison.statut === 'ANNULE') ligneLivraisonId = null;
     }
 
     // RATTACHEMENT AUTOMATIQUE : un dépotage saisi hors-ligne arrive sans ligne

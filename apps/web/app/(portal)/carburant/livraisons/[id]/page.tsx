@@ -5,16 +5,17 @@ import { L_STATUT_BL, L_STATUT_LIGNE } from '@/lib/constants';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, AlertTriangle, Plus, X, Trash2, Download, FileText, Pencil, Navigation, Truck } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Plus, X, Trash2, Download, FileText, Ban, Pencil, Navigation, Truck } from 'lucide-react';
 import { api } from '@/lib/api';
 import { downloadFile } from '@/lib/download';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Loading, ErrorState } from '@/components/shared/states';
 import { Badge } from '@/components/shared/Badge';
 import { BoutonIcone, BoutonTexte, Button } from '@/components/shared/Button';
-import { Field, Input, Select } from '@/components/shared/Form';
+import { Field, Input, Select, Textarea } from '@/components/shared/Form';
 import { SearchSelect } from '@/components/shared/SearchSelect';
-import { fmtNumber, fmtDate } from '@/lib/utils';
+import { compter, fmtNumber, fmtDate } from '@/lib/utils';
+import { errorMessage, toast } from '@/lib/toast';
 import { Modale } from '@/components/shared/Modale';
 
 const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -253,7 +254,8 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
             <Input list="chauffeurs-connus-bl" value={form.nomChauffeur} onChange={(e) => set('nomChauffeur', e.target.value)} placeholder="Nom et prénom" />
             <datalist id="chauffeurs-connus-bl">{chauffeurs.map((c) => <option key={c.id} value={c.nom} />)}</datalist>
           </Field>
-          <Field label="Statut"><Select value={form.statut} onChange={(e) => set('statut', e.target.value)} options={['PLANIFIE', 'CHARGE', 'LIVRE', 'ANNULE'].map((s) => ({ value: s, label: L_STATUT_BL[s] ?? s }))} /></Field>
+          {/* « Annulé » ne se choisit pas ici : l'annulation exige un motif et a son propre bouton. */}
+          <Field label="Statut"><Select value={form.statut} onChange={(e) => set('statut', e.target.value)} options={['PLANIFIE', 'CHARGE', 'LIVRE', ...(bl.statut === 'ANNULE' ? ['ANNULE'] : [])].map((s) => ({ value: s, label: L_STATUT_BL[s] ?? s }))} /></Field>
           <div className="col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={onClose}>Annuler</Button>
             <Button type="submit" loading={mutation.isPending}>Enregistrer</Button>
@@ -445,6 +447,39 @@ function ClotureModal({ bl, reste, onClose }: { bl: BL; reste: number; onClose: 
   );
 }
 
+/** Annulation d'un bon réel : il reste consultable mais sort de tous les calculs. */
+function AnnulationModal({ bl, onClose, onFait }: { bl: BL; onClose: () => void; onFait: () => void }) {
+  const [motif, setMotif] = useState('');
+  const [error, setError] = useState('');
+  const mutation = useMutation({
+    mutationFn: () => api.put(`/bons-livraison/${bl.id}`, { statut: 'ANNULE', motifAnnulation: motif.trim() }),
+    onSuccess: () => { toast(`Bon de livraison ${bl.numeroBL} annulé`, 'success'); onFait(); onClose(); },
+    onError: (e) => setError(errorMessage(e, 'Annulation impossible')),
+  });
+  return (
+    <Modale onClose={onClose} fermerAuFond={false} className="max-w-lg">
+      <div className="mb-1 flex items-center justify-between">
+        <h2 className="text-lg font-bold text-gray-800">Annuler le bon {bl.numeroBL}</h2>
+        <BoutonIcone label="Fermer" icon={X} onClick={onClose} />
+      </div>
+      <p className="mb-4 text-sm text-gray-600">
+        Le bon reste consultable, avec son motif, mais ses {fmtNumber(Number(bl.volumeChargeLitres))} L ne comptent plus
+        dans le bon de commande ni dans les rapports. Son numéro reste pris.
+      </p>
+      <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="space-y-3">
+        <Field label="Motif de l'annulation" required hint="5 caractères minimum.">
+          <Textarea rows={3} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. camion non parti du dépôt" />
+        </Field>
+        {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button type="button" variant="secondary" onClick={onClose}>Retour</Button>
+          <Button type="submit" variant="danger" loading={mutation.isPending} disabled={motif.trim().length < 5}>Annuler le bon</Button>
+        </div>
+      </form>
+    </Modale>
+  );
+}
+
 export default function BonLivraisonDetailPage() {
   const { id } = useParams<{ id: string }>();
   // Ouvert depuis un bon de commande : « Retour » y ramène, pas à la liste des BL.
@@ -458,23 +493,26 @@ export default function BonLivraisonDetailPage() {
   const [showPlan, setShowPlan] = useState(false);
   const [showHeader, setShowHeader] = useState(false);
   const [showCloture, setShowCloture] = useState(false);
+  const [showAnnulation, setShowAnnulation] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['bon-livraison', id],
     queryFn: () => api.get(`/bons-livraison/${id}`).then((r) => r.data.data as BL),
   });
 
-  // Annulation d'un BROUILLON : il n'existait aucune action pour écarter une
-  // proposition du réappro prédictif. Réservée aux brouillons - l'API refuse la
-  // suppression d'un BL réel (hors admin) et de tout BL portant des dépotages.
-  const supprimerBrouillon = useMutation({
+  // Les litres du bon sont repris par les listes, le bon de commande et ses rapports.
+  const rafraichir = () => {
+    for (const cle of ['bons-livraison', 'bon-commande', 'bons-commande', 'rapprochement', 'manquants']) {
+      queryClient.invalidateQueries({ queryKey: [cle] });
+    }
+  };
+
+  // Suppression définitive : brouillon par le manager, bon réel par
+  // l'administrateur seul. L'API refuse tout bon portant des dépotages.
+  const supprimer = useMutation({
     mutationFn: () => api.delete(`/bons-livraison/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['bons-livraison'] });
-      router.push(retour);
-    },
-    onError: (e: { response?: { data?: { error?: string } } }) =>
-      window.alert(e.response?.data?.error ?? 'Suppression impossible'),
+    onSuccess: () => { rafraichir(); router.push(retour); },
+    onError: (e) => toast(errorMessage(e, 'Suppression impossible'), 'error'),
   });
 
   if (isLoading) return <Loading />;
@@ -490,6 +528,7 @@ export default function BonLivraisonDetailPage() {
   const volumeDisponible = Number(data.volumeChargeLitres) + reportRecu;
   const resteCiterne = Math.max(0, volumeDisponible - totalLivreReel);
   const hasPlan = data.lignes.length > 0;
+  const nbDepotages = data.lignes.reduce((s, l) => s + l.depotages.length, 0);
   const clos = !!data.dateCloture;
   // Clôturable : un chargement réel, non annulé, pas déjà soldé.
   const peutCloturer = isManager && !clos && !data.isBrouillon && data.statut !== 'ANNULE';
@@ -510,10 +549,10 @@ export default function BonLivraisonDetailPage() {
               <Button variant="secondary" icon={CheckCircle2} onClick={() => setShowCloture(true)}>Clôturer</Button>
             )}
             {isManager && data.isBrouillon && (
-              <Button variant="secondary" icon={Trash2} loading={supprimerBrouillon.isPending}
+              <Button variant="secondary" icon={Trash2} loading={supprimer.isPending}
                 onClick={() => {
                   if (window.confirm(`Annuler le brouillon ${data.numeroBL} ? Il sera supprimé du plan d'approvisionnement.`)) {
-                    supprimerBrouillon.mutate();
+                    supprimer.mutate();
                   }
                 }}>
                 Annuler le brouillon
@@ -522,6 +561,12 @@ export default function BonLivraisonDetailPage() {
           </div>
         }
       />
+
+      {data.statut === 'ANNULE' && (
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          Bon annulé : ses litres ne comptent plus dans le bon de commande ni dans les rapports. Le motif figure dans les observations.
+        </div>
+      )}
 
       {clos && (
         <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
@@ -636,12 +681,55 @@ export default function BonLivraisonDetailPage() {
       {data.observations && (
         <div className="bg-white rounded-xl border border-gray-100 p-5 mt-4">
           <h3 className="font-semibold text-gray-700 text-sm mb-1">Observations</h3>
-          <p className="text-sm text-gray-600">{data.observations}</p>
+          <p className="text-sm text-gray-600 whitespace-pre-line">{data.observations}</p>
+        </div>
+      )}
+
+      {/* Retirer un bon réel : en bas de page, à l'écart des actions courantes. */}
+      {!data.isBrouillon && (role === 'ADMIN' || (isManager && data.statut !== 'ANNULE')) && (
+        <div className="bg-white rounded-xl border border-gray-100 p-5 mt-4">
+          <h3 className="font-semibold text-gray-700 text-sm mb-1">Bon erroné ?</h3>
+          {nbDepotages > 0 ? (
+            <p className="text-sm text-gray-600">
+              Ce bon ne peut être ni annulé ni supprimé : {compter(nbDepotages, 'dépotage y est rattaché', 'dépotages y sont rattachés')} et
+              ce carburant compte dans le stock des sites. Corrigez ou supprimez d’abord les dépotages concernés.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-gray-600">
+                {data.statut !== 'ANNULE' && 'Annuler garde le bon et son motif, sans compter ses litres. '}
+                {role === 'ADMIN' && 'Supprimer l’efface définitivement et libère son numéro.'}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {data.statut !== 'ANNULE' && (
+                  <Button variant="secondary" icon={Ban} onClick={() => setShowAnnulation(true)}>Annuler le bon</Button>
+                )}
+                {role === 'ADMIN' && (
+                  <Button variant="danger" icon={Trash2} loading={supprimer.isPending}
+                    onClick={() => {
+                      if (window.confirm(
+                        `Supprimer définitivement le bon ${data.numeroBL} (${fmtNumber(Number(data.volumeChargeLitres))} L, camion ${data.immatriculation}) ?\n`
+                        + 'Il ne pourra pas être récupéré.'
+                      )) supprimer.mutate();
+                    }}>
+                    Supprimer
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {showPlan && <EditPlanModal bl={data} onClose={() => setShowPlan(false)} />}
       {showHeader && <EditHeaderModal bl={data} onClose={() => setShowHeader(false)} />}
+      {showAnnulation && (
+        <AnnulationModal
+          bl={data}
+          onClose={() => setShowAnnulation(false)}
+          onFait={() => { rafraichir(); queryClient.invalidateQueries({ queryKey: ['bon-livraison', id] }); }}
+        />
+      )}
       {showCloture && <ClotureModal bl={data} reste={resteCiterne} onClose={() => setShowCloture(false)} />}
     </div>
   );

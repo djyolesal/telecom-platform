@@ -655,6 +655,34 @@ export async function createBonLivraison(req: Request, res: Response, next: Next
   } catch (err) { next(mapKnownError(err, 'Un bon de livraison avec ce numéro existe déjà')); }
 }
 
+/**
+ * Un bon de livraison ne se retire (annulation ou suppression) que si AUCUN
+ * litre ne dépend de lui : ni livré sur un site, ni échangé avec un autre
+ * chargement par un report de clôture. Sinon ces litres resteraient dans le
+ * stock ou dans l'autre camion sans plus rien pour les justifier.
+ */
+async function refuserSiLitresEngages(
+  bl: { id: string; dateCloture: Date | null; resteReportLitres: unknown },
+  action: 'Annulation' | 'Suppression'
+) {
+  const depotagesLies = await prisma.depotage.count({ where: { ligneLivraison: { bonLivraisonId: bl.id } } });
+  if (depotagesLies > 0) {
+    throw new AppError(
+      `${action} refusée : ${depotagesLies} dépotage(s) sont rattachés à ce bon de livraison. ` +
+      `Ce carburant compte dans le stock des sites : corrigez ou supprimez d'abord ces dépotages.`,
+      409
+    );
+  }
+  const reportsRecus = await prisma.bonLivraison.count({ where: { reportSurBlId: bl.id } });
+  if (reportsRecus > 0 || (bl.dateCloture && n(bl.resteReportLitres) > TOLERANCE_L)) {
+    throw new AppError(
+      `${action} refusée : du carburant a été reporté entre ce chargement et un autre lors d'une clôture. ` +
+      `La clôture concernée doit d'abord être rouverte par un administrateur.`,
+      409
+    );
+  }
+}
+
 export async function updateBonLivraison(req: Request, res: Response, next: NextFunction) {
   try {
     const existing = await prisma.bonLivraison.findUnique({ where: { id: req.params.id } });
@@ -736,7 +764,9 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
     }
     const volumeEffectif = volumeChargeLitres != null ? n(volumeChargeLitres) : n(existing.volumeChargeLitres);
     const depMaj = depassementCiterne(volumeEffectif, vehiculeCourant?.capaciteCiterneLitres as never);
-    if (depMaj.depasse) {
+    // Annuler reste possible quand le volume saisi est faux : c'est souvent la
+    // raison même de l'annulation.
+    if (depMaj.depasse && statut !== 'ANNULE') {
       throw new AppError(
         `Volume chargé (${volumeEffectif.toLocaleString('fr-FR')} L) supérieur à la capacité de la citerne ` +
         `(${depMaj.capacite.toLocaleString('fr-FR')} L). Corrigez le volume, ou la capacité dans la fiche du véhicule.`,
@@ -753,17 +783,14 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
       // manquant d'un clic — la suppression était protégée, pas l'annulation.
       if (statut === 'ANNULE' && existing.statut !== 'ANNULE') {
         if (isTransporteur) throw new AppError("L'annulation d'un bon de livraison est réservée au pilotage.", 403);
-        const depotagesLies = await prisma.depotage.count({ where: { ligneLivraison: { bonLivraisonId: existing.id } } });
-        if (depotagesLies > 0) {
-          throw new AppError(
-            `Annulation refusée : ${depotagesLies} dépotage(s) sont rattachés à ce bon de livraison. ` +
-            `Le carburant a été livré - corrigez les dépotages avant d'annuler.`,
-            409
-          );
-        }
+        await refuserSiLitresEngages(existing, 'Annulation');
         const motif = String((req.body as Record<string, unknown>).motifAnnulation ?? '').trim();
         if (motif.length < 5) throw new AppError("Motif d'annulation requis (5 caractères minimum).", 400);
         data.observations = `${existing.observations ? existing.observations + '\n' : ''}[ANNULÉ] ${motif}`;
+      }
+      // Même raison à l'envers : lever une annulation est une décision du pilotage.
+      if (existing.statut === 'ANNULE' && statut !== 'ANNULE' && isTransporteur) {
+        throw new AppError('Ce bon de livraison est annulé : seul le pilotage peut le rétablir.', 403);
       }
       data.statut = statut;
     }
@@ -831,7 +858,12 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
     // Recopié dans la réponse, sinon l'écran réaffiche l'ancien statut.
     const statutSync = await syncStatutBonLivraison(bl.id);
     if (statutSync) bl.statut = statutSync;
-    await auditLog(req.user!.id, 'UPDATE', 'bons_livraison', bl.id, { updated: Object.keys(data) }, req);
+    await auditLog(req.user!.id, 'UPDATE', 'bons_livraison', bl.id, {
+      updated: Object.keys(data),
+      ...(statut === 'ANNULE' && existing.statut !== 'ANNULE' && {
+        annulation: String((req.body as Record<string, unknown>).motifAnnulation).trim(),
+      }),
+    }, req);
     clearMemo();
     // Brouillon devenu chargement réel : c'est MAINTENANT qu'il entre dans le
     // circuit, pas à la génération prédictive.
@@ -854,12 +886,14 @@ export async function deleteBonLivraison(req: Request, res: Response, next: Next
     }
     // Refus si des dépotages réels sont rattachés à ce BL : la cascade détacherait
     // les livraisons (ligneLivraisonId → NULL) et fausserait manquants/stocks.
-    const depotagesLies = await prisma.depotage.count({ where: { ligneLivraison: { bonLivraisonId: existing.id } } });
-    if (depotagesLies > 0) {
-      throw new AppError(`Suppression refusée : ${depotagesLies} dépotage(s) sont rattachés à ce bon de livraison.`, 409);
-    }
+    await refuserSiLitresEngages(existing, 'Suppression');
     await prisma.bonLivraison.delete({ where: { id: existing.id } });
-    await auditLog(req.user!.id, 'DELETE', 'bons_livraison', existing.id, {}, req);
+    // Le bon n'existe plus : le journal est la seule trace de ce qu'il contenait.
+    await auditLog(req.user!.id, 'DELETE', 'bons_livraison', existing.id, {
+      numeroBL: existing.numeroBL, bonCommandeId: existing.bonCommandeId, mois: existing.mois, annee: existing.annee,
+      immatriculation: existing.immatriculation, volumeChargeLitres: n(existing.volumeChargeLitres),
+      dateChargement: existing.dateChargement, statut: existing.statut, brouillon: existing.isBrouillon,
+    }, req);
     clearMemo();
     res.json({ success: true, message: 'Bon de livraison supprimé' });
   } catch (err) { next(err); }
