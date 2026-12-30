@@ -37,6 +37,7 @@ interface BL {
   blPdfPath?: string; bordereauPdfPath?: string;
   /** URLs signées fournies par l'API (le bucket n'est plus lisible par son chemin). */
   blPdfUrl?: string | null; bordereauPdfUrl?: string | null;
+  bonCommandeId: string;
   bonCommande?: { numero: string; annee: number; trimestre: number };
   transporteur?: { id: string; nom: string };
   chauffeur?: { id: string; nom: string } | null;
@@ -195,6 +196,7 @@ function EditPlanModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
 }
 
 interface Transporteur { id: string; nom: string }
+interface BCOption { id: string; numero: string; annee: number; trimestre: number; volumesMensuels: { mois: number }[] }
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
 // Édition de l'entête du BL (manager) - sert à finaliser un brouillon.
@@ -211,6 +213,8 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
     transporteurId: bl.transporteur?.id ?? '',
     nomChauffeur: bl.chauffeur?.nom ?? '',
     statut: bl.statut,
+    bonCommandeId: bl.bonCommandeId,
+    mois: '',
   });
   const [error, setError] = useState('');
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -224,8 +228,20 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
     queryFn: () => api.get('/chauffeurs', { params: { actifs: true, limit: 200 } }).then((r) => r.data.data as { id: string; nom: string }[]),
   });
 
+  // Seuls les bons de commande ouverts acceptent un chargement ; si celui du BL
+  // est clôturé, il n'est pas dans la liste et le BL ne peut plus en sortir.
+  const { data: commandes = [] } = useQuery({
+    queryKey: ['bons-commande', { ouverts: true }],
+    queryFn: () => api.get('/bons-commande', { params: { statut: 'OUVERT', limit: 100 } }).then((r) => r.data.data as BCOption[]),
+  });
+  const bcOuvert = commandes.some((c) => c.id === bl.bonCommandeId);
+  const cible = form.bonCommandeId !== bl.bonCommandeId ? commandes.find((c) => c.id === form.bonCommandeId) : undefined;
+  // Le mois du BL n'existe pas dans la commande choisie : il faut l'y replacer.
+  const moisAChoisir = !!cible?.volumesMensuels.length && !cible.volumesMensuels.some((v) => v.mois === bl.mois);
+
   const mutation = useMutation({
     mutationFn: () => api.put(`/bons-livraison/${bl.id}`, {
+      ...(cible && { bonCommandeId: cible.id, ...(moisAChoisir && { mois: Number(form.mois) }) }),
       numeroBL: form.numeroBL, immatriculation: form.immatriculation,
       volumeChargeLitres: Number(form.volumeChargeLitres) || 0,
       dateChargement: form.dateChargement,
@@ -233,7 +249,16 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
       nomChauffeur: form.nomChauffeur || undefined,
       statut: form.statut,
     }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['bon-livraison', bl.id] }); onClose(); },
+    onSuccess: (r) => {
+      for (const cle of ['bon-livraison', 'bons-livraison', 'bon-commande', 'bons-commande', 'rapprochement', 'manquants']) {
+        queryClient.invalidateQueries({ queryKey: [cle] });
+      }
+      if (cible) {
+        toast(`${bl.numeroBL} rattaché au bon de commande ${cible.numero}`, 'success');
+        ((r.data.warnings ?? []) as string[]).forEach((w) => toast(w, 'info'));
+      }
+      onClose();
+    },
     onError: (e: { response?: { data?: { error?: string } } }) => setError(e.response?.data?.error || 'Erreur'),
   });
 
@@ -246,6 +271,21 @@ function EditHeaderModal({ bl, onClose }: { bl: BL; onClose: () => void }) {
         {error && <div className="mb-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); setError(''); mutation.mutate(); }} className="grid grid-cols-2 gap-3">
           <Field label="N° bon de livraison" required><Input value={form.numeroBL} onChange={(e) => set('numeroBL', e.target.value)} required placeholder="BL-00123" /></Field>
+          <Field label="Bon de commande"
+            hint={!bcOuvert && commandes.length ? 'Commande clôturée ou annulée : ce bon ne peut plus en être retiré.' : undefined}>
+            <Select value={form.bonCommandeId} disabled={!bcOuvert}
+              onChange={(e) => setForm((f) => ({ ...f, bonCommandeId: e.target.value, mois: '' }))}
+              options={bcOuvert
+                ? commandes.map((c) => ({ value: c.id, label: `${c.numero} (T${c.trimestre} ${c.annee})` }))
+                : [{ value: bl.bonCommandeId, label: bl.bonCommande?.numero ?? '-' }]} />
+          </Field>
+          {moisAChoisir && (
+            <Field label="Mois dans cette commande" required className="col-span-2"
+              hint={`La commande ${cible.numero} ne prévoit rien en ${MOIS[bl.mois].toLowerCase()}.`}>
+              <Select value={form.mois} required placeholder="Choisir le mois" onChange={(e) => set('mois', e.target.value)}
+                options={cible.volumesMensuels.map((v) => ({ value: String(v.mois), label: MOIS[v.mois] }))} />
+            </Field>
+          )}
           <Field label="Immatriculation" required><Input value={form.immatriculation} onChange={(e) => set('immatriculation', e.target.value)} required placeholder="TG-1234-AB" /></Field>
           <Field label="Volume chargé (L)" required><Input type="number" value={form.volumeChargeLitres} onChange={(e) => set('volumeChargeLitres', e.target.value)} required /></Field>
           <Field label="Date chargement" required><Input type="date" max={todayStr()} value={form.dateChargement} onChange={(e) => set('dateChargement', e.target.value)} required /></Field>

@@ -805,7 +805,7 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
     // qui déplacerait des litres dans un trimestre déjà soldé.
     const bcParent = await prisma.bonCommande.findUnique({
       where: { id: existing.bonCommandeId },
-      select: { numero: true, statut: true },
+      select: { numero: true, statut: true, numeroClient: true },
     });
     if (bcParent && bcParent.statut !== 'OUVERT') {
       const bloquants = ['volumeChargeLitres', 'mois', 'annee', 'lignes'].filter((k) => req.body[k] !== undefined);
@@ -817,6 +817,46 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
           409
         );
       }
+    }
+
+    // CHANGER DE BON DE COMMANDE (BL saisi sur le mauvais BC). Les dépotages ne
+    // bougent pas : seule l'imputation des litres passe d'un BC à l'autre, d'où
+    // l'exigence que les DEUX soient ouverts.
+    const nouveauBcId = req.body.bonCommandeId ? String(req.body.bonCommandeId) : existing.bonCommandeId;
+    let changementBc: { de?: string; vers: string } | null = null;
+    if (nouveauBcId !== existing.bonCommandeId) {
+      if (isTransporteur) throw new AppError('Le changement de bon de commande est réservé au pilotage.', 403);
+      if (bcParent && bcParent.statut !== 'OUVERT') {
+        throw new AppError(
+          `Le bon de commande ${bcParent.numero} est ${libelle(L_STATUT_BC, bcParent.statut)} : ce chargement ne peut plus en être retiré.`,
+          409
+        );
+      }
+      const cible = await prisma.bonCommande.findUnique({
+        where: { id: nouveauBcId },
+        select: { numero: true, statut: true, annee: true, numeroClient: true, volumesMensuels: { select: { mois: true } } },
+      });
+      if (!cible) throw new AppError('Bon de commande introuvable', 404);
+      if (cible.statut !== 'OUVERT') {
+        throw new AppError(
+          `Le bon de commande ${cible.numero} est ${libelle(L_STATUT_BC, cible.statut)} : il n'accepte plus de chargement.`,
+          409
+        );
+      }
+      const moisVise = data.mois != null ? (data.mois as number) : existing.mois;
+      if (cible.volumesMensuels.length && !cible.volumesMensuels.some((v) => v.mois === moisVise)) {
+        throw new AppError(
+          `Le bon de commande ${cible.numero} ne prévoit rien en ${(MOIS[moisVise] ?? String(moisVise)).toLowerCase()} : choisissez l'un de ses mois.`,
+          400
+        );
+      }
+      data.bonCommande = { connect: { id: nouveauBcId } };
+      if (data.annee == null) data.annee = cible.annee;
+      // Un n° client hérité de l'ancien BC suit le nouveau ; celui lu sur le BL reste.
+      if (cible.numeroClient && (!existing.numeroClient || existing.numeroClient === bcParent?.numeroClient)) {
+        data.numeroClient = cible.numeroClient;
+      }
+      changementBc = { de: bcParent?.numero, vers: cible.numero };
     }
 
     let warnings: string[] = [];
@@ -832,13 +872,13 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
     if (req.body.lignes !== undefined && !isTransporteur) {
       nouvellesLignes = parseLignes(req.body.lignes);
       await exigerSitesACuve(nouvellesLignes.map((l) => l.siteId), await sitesDuPlan(existing.id));
-      ({ warnings } = await validatePlan(existing.bonCommandeId, effMois, effVolume, nouvellesLignes, existing.id, recu));
+      ({ warnings } = await validatePlan(nouveauBcId, effMois, effVolume, nouvellesLignes, existing.id, recu));
       // Les lignes sont remplacées en préservant les dépotages (hors bloc update ci-dessous).
-    } else if (data.mois != null || data.volumeChargeLitres != null) {
-      // Volume/mois changé sans toucher aux lignes : re-vérifie cohérence sur les lignes existantes.
+    } else if (changementBc || data.mois != null || data.volumeChargeLitres != null) {
+      // Volume/mois/BC changé sans toucher aux lignes : re-vérifie cohérence sur les lignes existantes.
       const lignes = await prisma.ligneLivraison.findMany({ where: { bonLivraisonId: existing.id } });
       ({ warnings } = await validatePlan(
-        existing.bonCommandeId, effMois, effVolume,
+        nouveauBcId, effMois, effVolume,
         lignes.map((l) => ({ volumePrevuLitres: n(l.volumePrevuLitres) })), existing.id, recu
       ));
     }
@@ -860,6 +900,7 @@ export async function updateBonLivraison(req: Request, res: Response, next: Next
     if (statutSync) bl.statut = statutSync;
     await auditLog(req.user!.id, 'UPDATE', 'bons_livraison', bl.id, {
       updated: Object.keys(data),
+      ...(changementBc && { bonCommande: changementBc }),
       ...(statut === 'ANNULE' && existing.statut !== 'ANNULE' && {
         annulation: String((req.body as Record<string, unknown>).motifAnnulation).trim(),
       }),
